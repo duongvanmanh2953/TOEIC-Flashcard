@@ -155,10 +155,10 @@ export const DashboardPage: React.FC = () => {
               {activeLanguage.name} · {activeProfile.level}
               {activeProfile.currentStreak > 0 && <span className="ml-1 text-amber-700 dark:text-amber-300">· {activeProfile.currentStreak} ngày học liên tục</span>}
             </p>
-            <h1 id="today-plan-title" className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white">
+            <h1 id="today-plan-title" className="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white">
               Buổi học hôm nay
             </h1>
-            <p className="max-w-2xl text-base leading-7 text-slate-700 dark:text-slate-300">
+            <p className="max-w-2xl text-sm sm:text-base leading-6 sm:leading-7 text-slate-700 dark:text-slate-300">
               Một lộ trình ngắn để ôn điều đã học, tiếp nhận tiếng Anh trong ngữ cảnh và tự dùng điều mới.
               {dailyPlan?.totalBudgetMinutes ? ` Khoảng ${dailyPlan.totalBudgetMinutes} phút.` : ' Bắt đầu với bài tiếp theo trong lộ trình.'}
             </p>
@@ -209,10 +209,10 @@ export const DashboardPage: React.FC = () => {
                 );
               })}
             </ol>
-            <p className="mt-4 text-sm leading-6 text-slate-700 dark:text-slate-300">
+            <p className="dashboard-study-plan-guidance mt-4 text-sm leading-6 text-slate-700 dark:text-slate-300">
               Sau bài học, thử nói hoặc viết một câu với điều mới trước khi xem gợi ý. Khi nghe lại, chọn nội dung bạn hiểu phần lớn; không cần dừng để tra từng từ.
             </p>
-            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+            <div className="dashboard-study-plan-links mt-3 flex flex-wrap gap-x-5 gap-y-2">
               <button onClick={() => navigate('/listening?mode=PASSIVE')} className="min-h-11 text-sm font-semibold text-emerald-900 underline decoration-emerald-700 underline-offset-4 hover:text-emerald-700 dark:text-emerald-300">
                 Nghe thêm khi rảnh
               </button>
@@ -318,7 +318,7 @@ export const DashboardPage: React.FC = () => {
 
       {/* Empty State Banner if no words learned yet in this language */}
       {localWords.length === 0 && (
-        <GlassCard variant="liquid" className="p-6 sm:p-8 rounded-3xl border-2 border-dashed border-slate-400/40 bg-white/95 dark:bg-slate-900/95 text-center space-y-3">
+        <GlassCard variant="liquid" className="p-4 sm:p-8 rounded-3xl border-2 border-dashed border-slate-400/40 bg-white/95 dark:bg-slate-900/95 text-center space-y-3">
           <div className="w-14 h-14 rounded-2xl bg-slate-50 dark:bg-slate-950/60 text-slate-600 dark:text-slate-400 flex items-center justify-center mx-auto shadow-sm">
             <CountryFlag languageId={activeLanguage.id} countryCode={activeLanguage.countryCode} size="lg" />
           </div>
@@ -523,7 +523,7 @@ export const DashboardPage: React.FC = () => {
 
       {/* 2.5. MY LEARNING JOURNEY */}
       <div className="space-y-5">
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center gap-5 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center gap-4 sm:gap-5 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300 text-xs font-semibold border border-emerald-200 dark:border-emerald-900">
@@ -588,7 +588,7 @@ export const DashboardPage: React.FC = () => {
         {/* Weekly Retention & Review Activity Chart (Violet / Indigo Accent) */}
         <GlassCard
           variant="liquid"
-          className="lg:col-span-2 p-5 md:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/95 shadow-sm"
+          className="lg:col-span-2 p-4 md:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/95 shadow-sm"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
             <div>
@@ -656,7 +656,7 @@ export const DashboardPage: React.FC = () => {
         {/* CEFR Level Mastery Distribution Chart (Purple / Magenta Accent) */}
         <GlassCard
           variant="liquid"
-          className="p-5 md:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/95 shadow-sm flex flex-col justify-between"
+          className="p-4 md:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/95 shadow-sm flex flex-col justify-between"
         >
           <div>
             <div className="flex items-center justify-between mb-3">
@@ -710,7 +710,7 @@ export const DashboardPage: React.FC = () => {
         {/* Today's Learning Plan Checklist */}
         <GlassCard
           variant="liquid"
-          className="lg:col-span-2 p-5 md:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/95 shadow-sm"
+          className="lg:col-span-2 p-4 md:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/95 shadow-sm"
         >
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 leading-snug">

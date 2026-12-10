@@ -456,14 +456,14 @@ export const ListeningLabPage: React.FC = () => {
   };
 
   return (
-    <div className="w-full space-y-6 animate-fade-in pb-16">
+    <div className="w-full space-y-4 sm:space-y-6 animate-fade-in pb-16">
       <audio
         ref={audioRef}
         src={selectedTrack?.audioUrl}
         preload="metadata"
       />
 
-      <div className="p-5 sm:p-6 rounded-3xl bg-slate-900 dark:bg-slate-950 text-white relative overflow-hidden">
+      <div className="p-4 sm:p-6 rounded-3xl bg-slate-900 dark:bg-slate-950 text-white relative overflow-hidden">
 
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 relative z-10">
           <div className="space-y-2">
@@ -560,7 +560,7 @@ export const ListeningLabPage: React.FC = () => {
       {activeTab === 'ACTIVE' && selectedTrack && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-8 space-y-6">
-            <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5">
+            <div className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 sm:space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
@@ -982,7 +982,7 @@ export const ListeningLabPage: React.FC = () => {
             </div>
 
             {selectedTrack.dictationSentence && (
-              <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+              <div className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                     <PenTool className="w-4 h-4 text-emerald-800" />
@@ -1050,7 +1050,7 @@ export const ListeningLabPage: React.FC = () => {
 
           <div className="lg:col-span-4 space-y-6">
             {selectedTrack.quizzes && selectedTrack.quizzes.length > 0 && (
-              <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5">
+              <div className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 sm:space-y-5">
                 <div className="flex items-center justify-between">
                   <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                     <Award className="w-4 h-4 text-amber-500" />

@@ -2505,7 +2505,7 @@ export const MyWordBankPage: React.FC = () => {
   }, [selectedWordCert]);
 
   return (
-    <div className="w-full space-y-6 animate-fade-in pb-16">
+    <div className="w-full space-y-4 sm:space-y-6 animate-fade-in pb-16">
       {/* =============================================================================
           LEVEL 1: HEADER (CONSOLIDATED ACTIONS - NO DUPLICATION)
           ============================================================================= */}

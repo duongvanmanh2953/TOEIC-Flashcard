@@ -1547,7 +1547,7 @@ export const AppShell: React.FC = () => {
           className={`flex-1 w-full min-h-0 ${
             isFullHeightPage
               ? 'flex flex-col overflow-hidden p-0 max-w-none h-full pb-20 lg:pb-0'
-              : 'max-w-[1680px] mx-auto p-4 sm:p-6 lg:p-8 pb-28 lg:pb-8'
+              : 'max-w-[1680px] mx-auto p-3 sm:p-6 lg:p-8 pb-28 lg:pb-8'
           }`}
         >
           <Outlet context={arenaHours} />

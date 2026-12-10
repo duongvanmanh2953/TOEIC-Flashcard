@@ -411,7 +411,7 @@ export const LearningJourneyPage: React.FC = () => {
   }
 
   return (
-    <div className="w-full space-y-7 animate-fade-in pb-16">
+    <div className="w-full space-y-5 sm:space-y-7 animate-fade-in pb-16">
       <header className="flex flex-col gap-5 border-b border-slate-200 pb-6 dark:border-slate-800 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
           <p className="flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
@@ -438,9 +438,9 @@ export const LearningJourneyPage: React.FC = () => {
         </div>
       </header>
 
-      <section className="rounded-2xl bg-emerald-950 px-5 py-6 text-white sm:px-7" aria-labelledby="next-lesson-title">
+      <section className="rounded-2xl bg-emerald-950 px-4 py-4 text-white sm:px-7 sm:py-6" aria-labelledby="next-lesson-title">
         {firstAvailableNode ? (
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.65fr)] lg:items-center">
+          <div className="grid gap-4 lg:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.65fr)] lg:items-center">
             <div className="space-y-3">
               <p className="text-sm font-semibold text-emerald-200">Bài tiếp theo · {firstAvailableNode.node.durationMinutes} phút</p>
               <h2 id="next-lesson-title" className="text-2xl font-bold tracking-tight sm:text-3xl">{firstAvailableNode.node.title}</h2>
@@ -530,7 +530,7 @@ export const LearningJourneyPage: React.FC = () => {
               {stage.chapters.map((chapter) => (
                 <div
                   key={chapter.id}
-                  className="p-5 sm:p-6 rounded-3xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden space-y-6"
+                  className="p-4 sm:p-6 rounded-3xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden space-y-4 sm:space-y-6"
                 >
                   {/* Chapter Header */}
                   <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">

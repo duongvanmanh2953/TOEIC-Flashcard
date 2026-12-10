@@ -411,7 +411,7 @@ export const LearningJourneyPage: React.FC = () => {
   }
 
   return (
-    <div className="w-full space-y-7 animate-fade-in pb-16">
+    <div className="w-full space-y-5 sm:space-y-7 animate-fade-in pb-16">
       <header className="flex flex-col gap-5 border-b border-slate-200 pb-6 dark:border-slate-800 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
           <p className="flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
@@ -530,7 +530,7 @@ export const LearningJourneyPage: React.FC = () => {
               {stage.chapters.map((chapter) => (
                 <div
                   key={chapter.id}
-                  className="p-5 sm:p-6 rounded-3xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden space-y-6"
+                  className="p-4 sm:p-6 rounded-3xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden space-y-4 sm:space-y-6"
                 >
                   {/* Chapter Header */}
                   <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">

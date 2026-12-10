@@ -49,7 +49,10 @@
 .progress-curve-dot { fill: var(--progress-accent); stroke: var(--color-surface); stroke-width: 3; transition: r .18s ease; }
 .progress-curve-dot:hover { r: 7; }
 @media (max-width: 640px) {
-  .progress-analytics { border-radius: 0; padding: 8px; }
+  .progress-analytics { border-radius: 0; padding: 0; }
+  .progress-analytics .progress-ums-banner,
+  .progress-analytics .progress-chart-panel,
+  .progress-analytics .progress-stat-card { padding: 16px; }
   .progress-curve { min-width: 480px; }
 }
 @media (prefers-reduced-motion: reduce) {

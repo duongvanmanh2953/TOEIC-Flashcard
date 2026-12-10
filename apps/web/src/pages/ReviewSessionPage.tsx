@@ -1385,8 +1385,8 @@ export const ReviewSessionPage: React.FC = () => {
   // Summary Screen
   if (summary) {
     return (
-      <div className="max-w-2xl mx-auto py-10 px-4 text-center animate-fade-in">
-        <div className="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-6">
+      <div className="max-w-2xl mx-auto py-8 sm:py-10 px-4 text-center animate-fade-in">
+        <div className="p-4 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4 sm:space-y-6">
           <div className="w-16 h-16 rounded-3xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white mx-auto flex items-center justify-center shadow-lg shadow-indigo-500/30">
             <Sparkles className="w-8 h-8" />
           </div>
@@ -1519,8 +1519,8 @@ export const ReviewSessionPage: React.FC = () => {
   {/* Empty Queue State: No cards available for this topic or language */}
   if (items.length === 0) {
     return (
-      <div className="max-w-md mx-auto py-16 px-4 text-center animate-fade-in">
-        <div className="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl space-y-5">
+      <div className="max-w-md mx-auto py-10 sm:py-16 px-4 text-center animate-fade-in">
+        <div className="p-4 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4 sm:space-y-5">
           <div className="w-16 h-16 rounded-3xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 mx-auto flex items-center justify-center">
             <BookOpen className="w-8 h-8" />
           </div>
@@ -1968,7 +1968,7 @@ export const ReviewSessionPage: React.FC = () => {
       {/* MODE 2: MULTIPLE CHOICE QUIZ & RESPONSE CHECKING                          */}
       {/* ========================================================================= */}
       {effectiveExerciseMode === 'quiz' && (
-        <div className="p-6 md:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl space-y-6">
+        <div className="p-4 sm:p-6 md:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4 sm:space-y-6">
           <div className="flex items-center justify-between">
             <span className="px-2.5 py-1 rounded-md text-[11px] font-extrabold uppercase tracking-wider bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
               {currentItem.topic} • {currentItem.cefrLevel}
@@ -2053,7 +2053,7 @@ export const ReviewSessionPage: React.FC = () => {
       {/* MODE 3: TYPING / SPELLING TEST WITH LEVENSHTEIN FUZZY CHECK (PROMPT 3)   */}
       {/* ========================================================================= */}
       {effectiveExerciseMode === 'typing' && (
-        <div className="p-6 md:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl space-y-6">
+        <div className="p-4 sm:p-6 md:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4 sm:space-y-6">
           <div className="flex items-center justify-between">
             <span className="px-2.5 py-1 rounded-md text-[11px] font-extrabold uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
               {currentItem.topic} • Luyện Gõ Chính Tả
@@ -2160,7 +2160,7 @@ export const ReviewSessionPage: React.FC = () => {
       {/* MODE 4: LISTENING COMPREHENSION WITH SPEED CONTROL (PROMPT 3)             */}
       {/* ========================================================================= */}
       {effectiveExerciseMode === 'listening' && (
-        <div className="p-6 md:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl space-y-6">
+        <div className="p-4 sm:p-6 md:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4 sm:space-y-6">
           <div className="flex items-center justify-between">
             <span className="px-2.5 py-1 rounded-md text-[11px] font-extrabold uppercase tracking-wider bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 border border-purple-200 dark:border-purple-800">
               {currentItem.topic} • Luyện Nghe Phản Xạ

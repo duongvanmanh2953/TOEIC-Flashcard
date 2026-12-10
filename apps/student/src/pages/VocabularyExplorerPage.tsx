@@ -589,7 +589,7 @@ export const VocabularyExplorerPage: React.FC = () => {
       </div>
 
       {/* Elevated Active Level Banner / Quick Review Action Card */}
-      <div className="relative overflow-hidden rounded-3xl p-6 sm:p-7 border border-brand-500/25 bg-gradient-to-br from-brand-500/[0.08] via-indigo-500/[0.04] to-slate-50 dark:from-brand-950/40 dark:via-slate-900/60 dark:to-slate-900/80 shadow-sm">
+      <div className="relative overflow-hidden rounded-3xl p-4 sm:p-7 border border-brand-500/25 bg-gradient-to-br from-brand-500/[0.08] via-indigo-500/[0.04] to-slate-50 dark:from-brand-950/40 dark:via-slate-900/60 dark:to-slate-900/80 shadow-sm">
         <div className="absolute top-0 right-0 w-80 h-80 bg-brand-500/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20"></div>
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">

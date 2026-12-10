@@ -1272,6 +1272,66 @@ button:not(.btn-multiline):not([data-multiline="true"]) > span,
 /* Ambient Dashboard Tinted Canvas */
 .dashboard-canvas {
   border: none;
+  min-width: 0;
+}
+
+.dashboard-canvas > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 767px) {
+  .dashboard-canvas {
+    overflow-x: clip;
+  }
+
+  .dashboard-study-plan.learning-feature {
+    --feature-mobile-height: auto;
+    --feature-mobile-art-space: 0px;
+    height: auto;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 14px;
+    background: var(--learning-panel, #fff);
+  }
+
+  .dashboard-study-plan > .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .dashboard-study-plan > .grid > div {
+    min-width: 0;
+  }
+
+  .dashboard-study-plan.learning-feature > :first-child,
+  .dashboard-study-plan > .grid > div:last-child {
+    padding: 14px;
+  }
+
+  .dashboard-study-plan h1 {
+    font-size: 1.5rem;
+    line-height: 1.15;
+  }
+
+  .dashboard-study-plan ol {
+    margin-top: 8px;
+  }
+
+  .dashboard-study-plan ol button {
+    min-height: 44px;
+    padding-block: 5px;
+    font-size: 13px;
+  }
+
+  .dashboard-study-plan ol button > span:nth-child(2) {
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-study-plan > .grid > div:first-child > p:nth-of-type(2) {
+    font-size: 0.875rem;
+    line-height: 1.5rem;
+  }
 }
 
 /* Glass Shine Reflection Hover Effect */

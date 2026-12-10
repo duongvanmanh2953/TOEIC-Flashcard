@@ -2514,7 +2514,7 @@ export const MyWordBankPage: React.FC = () => {
   }, [selectedWordCert]);
 
   return (
-    <div className="w-full space-y-6 animate-fade-in pb-16">
+    <div className="w-full space-y-4 sm:space-y-6 animate-fade-in pb-16">
       {/* =============================================================================
           LEVEL 1: HEADER (CONSOLIDATED ACTIONS - NO DUPLICATION)
           ============================================================================= */}
@@ -3019,7 +3019,7 @@ export const MyWordBankPage: React.FC = () => {
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
             </div>
           ) : filteredDecks.length === 0 ? (
-            <div className="text-center py-16 px-6 text-slate-400 space-y-4 bg-white/70 dark:bg-slate-900/60 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 max-w-xl mx-auto my-6 shadow-sm">
+            <div className="text-center py-10 sm:py-16 px-4 sm:px-6 text-slate-400 space-y-4 bg-white/70 dark:bg-slate-900/60 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 max-w-xl mx-auto my-4 sm:my-6 shadow-sm">
               <div className="w-16 h-16 rounded-3xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center mx-auto shadow-inner">
                 <FolderKanban className="w-8 h-8" />
               </div>
@@ -3169,7 +3169,7 @@ export const MyWordBankPage: React.FC = () => {
              Deleting DOM elements in DevTools CANNOT reveal words because words are not in DOM
              and not yet fetched from API!
              ============================================================================= */
-          <div className="max-w-md mx-auto my-12 p-7 sm:p-9 rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border border-amber-200/90 dark:border-amber-900/60 shadow-2xl text-center space-y-6 animate-fade-in">
+          <div className="max-w-md mx-auto my-8 sm:my-12 p-4 sm:p-9 rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border border-amber-200/90 dark:border-amber-900/60 shadow-2xl text-center space-y-4 sm:space-y-6 animate-fade-in">
             <div className="w-16 h-16 mx-auto rounded-3xl bg-gradient-to-tr from-amber-500 to-orange-500 flex items-center justify-center text-white shadow-xl shadow-amber-500/25">
               <Lock className="w-8 h-8" />
             </div>
@@ -3555,7 +3555,7 @@ export const MyWordBankPage: React.FC = () => {
 
           {/* Word Display inside Deck: Empty, List, or Grid */}
           {filteredWordsInDeck.length === 0 ? (
-            <div className="text-center py-16 text-slate-400 space-y-4 bg-white/50 dark:bg-slate-900/50 rounded-3xl border border-slate-200/60 dark:border-slate-800/60 p-8 max-w-xl mx-auto my-6">
+            <div className="text-center py-10 sm:py-16 text-slate-400 space-y-4 bg-white/50 dark:bg-slate-900/50 rounded-3xl border border-slate-200/60 dark:border-slate-800/60 p-4 sm:p-8 max-w-xl mx-auto my-4 sm:my-6">
               <div className="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-900/40 flex items-center justify-center mx-auto text-indigo-500">
                 <BookOpen className="w-7 h-7" />
               </div>
@@ -3840,7 +3840,7 @@ export const MyWordBankPage: React.FC = () => {
 
           {/* Words Display for "Tất cả từ": Empty, List, or Grid */}
           {allFilteredWords.length === 0 ? (
-            <div className="text-center py-20 text-slate-400 space-y-3 bg-white/50 dark:bg-slate-900/50 rounded-3xl border border-slate-200/60 dark:border-slate-800/60 p-8">
+            <div className="text-center py-12 sm:py-20 text-slate-400 space-y-3 bg-white/50 dark:bg-slate-900/50 rounded-3xl border border-slate-200/60 dark:border-slate-800/60 p-4 sm:p-8">
               <BookOpen className="w-10 h-10 mx-auto text-slate-300 dark:text-slate-700" />
               <p className="text-sm font-medium">Chưa có từ vựng nào phù hợp với bộ lọc.</p>
               <button

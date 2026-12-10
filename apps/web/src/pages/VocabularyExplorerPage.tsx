@@ -589,7 +589,7 @@ export const VocabularyExplorerPage: React.FC = () => {
       </div>
 
       {/* Elevated Active Level Banner / Quick Review Action Card */}
-      <div className="relative overflow-hidden rounded-3xl p-6 sm:p-7 border border-brand-500/25 bg-gradient-to-br from-brand-500/[0.08] via-indigo-500/[0.04] to-slate-50 dark:from-brand-950/40 dark:via-slate-900/60 dark:to-slate-900/80 shadow-sm">
+      <div className="relative overflow-hidden rounded-3xl p-4 sm:p-7 border border-brand-500/25 bg-gradient-to-br from-brand-500/[0.08] via-indigo-500/[0.04] to-slate-50 dark:from-brand-950/40 dark:via-slate-900/60 dark:to-slate-900/80 shadow-sm">
         <div className="absolute top-0 right-0 w-80 h-80 bg-brand-500/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20"></div>
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -642,7 +642,7 @@ export const VocabularyExplorerPage: React.FC = () => {
           <div className="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0 self-start lg:self-center w-full sm:w-auto">
             <button
               onClick={() => handleStartLevelReview()}
-              className="px-6 py-3 rounded-2xl bg-gradient-to-r from-brand-600 via-indigo-600 to-brand-700 hover:from-brand-500 hover:to-indigo-500 text-white font-extrabold text-sm shadow-lg shadow-brand-500/25 hover:shadow-brand-500/40 transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
+              className="min-h-11 px-4 py-2.5 sm:px-6 sm:py-3 rounded-2xl bg-gradient-to-r from-brand-600 via-indigo-600 to-brand-700 hover:from-brand-500 hover:to-indigo-500 text-white font-extrabold text-sm shadow-lg shadow-brand-500/25 hover:shadow-brand-500/40 transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
             >
               <Sparkles className="w-4 h-4 fill-white" />
               <span>Ôn tập cấp độ {activeLevelObj?.badge || activeCertificate.name}</span>

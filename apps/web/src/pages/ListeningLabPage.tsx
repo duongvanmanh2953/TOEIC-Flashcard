@@ -462,7 +462,7 @@ export const ListeningLabPage: React.FC = () => {
   };
 
   return (
-    <div className="w-full space-y-6 animate-fade-in pb-16">
+    <div className="w-full space-y-4 sm:space-y-6 animate-fade-in pb-16">
       {/* Real HTML5 Audio Element */}
       <audio
         ref={audioRef}
@@ -471,7 +471,7 @@ export const ListeningLabPage: React.FC = () => {
       />
 
       {/* 1. Header & Navigation Hub Bar */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-slate-900 dark:bg-slate-950 text-white relative overflow-hidden">
+      <div className="p-4 sm:p-6 rounded-3xl bg-slate-900 dark:bg-slate-950 text-white relative overflow-hidden">
 
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 relative z-10">
           <div className="space-y-2">
@@ -570,10 +570,10 @@ export const ListeningLabPage: React.FC = () => {
 
       {/* 2. MODE: ACTIVE LISTENING ENGINE */}
       {activeTab === 'ACTIVE' && selectedTrack && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
           {/* Main Player & Interactive Segmentation (8 cols) */}
           <div className="lg:col-span-8 space-y-6">
-            <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5">
+            <div className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 sm:space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
@@ -1000,7 +1000,7 @@ export const ListeningLabPage: React.FC = () => {
 
             {/* Dictation Mode (Gõ lại chính xác câu nghe được) */}
             {selectedTrack.dictationSentence && (
-              <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+              <div className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                     <PenTool className="w-4 h-4 text-emerald-800" />
@@ -1070,7 +1070,7 @@ export const ListeningLabPage: React.FC = () => {
           <div className="lg:col-span-4 space-y-6">
             {/* Comprehension Quiz Card */}
             {selectedTrack.quizzes && selectedTrack.quizzes.length > 0 && (
-              <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5">
+              <div className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 sm:space-y-5">
                 <div className="flex items-center justify-between">
                   <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                     <Award className="w-4 h-4 text-amber-500" />
@@ -1214,7 +1214,7 @@ export const ListeningLabPage: React.FC = () => {
           </p>
 
           {/* Active Passive Player Card */}
-          <div className="p-6 sm:p-8 rounded-3xl bg-slate-900 text-white relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="p-4 sm:p-8 rounded-3xl bg-slate-900 text-white relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
             <div className="space-y-2">
               <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                 Background Audio & Lock-Screen Ready
@@ -1248,7 +1248,7 @@ export const ListeningLabPage: React.FC = () => {
 
       {/* 4. MODE: DEEP FOCUS MODE (SYNCHRONIZED WITH GLOBAL LAYOUT HEADER CLOCK) */}
       {activeTab === 'FOCUS' && (
-        <div className="max-w-2xl mx-auto p-6 sm:p-10 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-8 animate-fade-in">
+        <div className="max-w-2xl mx-auto p-4 sm:p-10 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-6 sm:space-y-8 animate-fade-in">
           <div>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-700/10 text-emerald-800 dark:text-emerald-300 font-semibold text-sm mb-2">
               <Coffee className="w-3.5 h-3.5" />
@@ -1264,12 +1264,12 @@ export const ListeningLabPage: React.FC = () => {
 
           {/* Time Preset Buttons */}
           {!focusRunning && (
-            <div className="flex items-center justify-center gap-3">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center gap-2 sm:gap-3">
               {[15, 25, 45, 60].map((mins) => (
                 <button
                   key={mins}
                   onClick={() => setFocusSelectedTarget(mins)}
-                  className={`px-4 py-2.5 rounded-2xl text-xs font-black transition border ${
+                  className={`min-h-11 px-3 py-2 rounded-2xl text-xs font-black transition border ${
                     focusSelectedTarget === mins
                       ? 'bg-emerald-800 text-white border-emerald-800 '
                       : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
