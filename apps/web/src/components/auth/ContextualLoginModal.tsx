@@ -1,52 +1,91 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { ModalPortal } from '../common/ModalPortal';
+import { arenaLoginReturn } from '@vocabflow/shared/src/arena/arenaLoginReturn';
 import { VocabFlowLogo } from '@vocabflow/shared';
-import { X, CheckCircle2 } from 'lucide-react';
+import { X } from 'lucide-react';
 
 export const ContextualLoginModal: React.FC = () => {
   const navigate = useNavigate();
-  const { loginPromptOpen, loginPromptReason, closeLoginPrompt, loginWithGoogle, loginWithFacebook } =
-    useAuth();
+  const { pathname, search, hash } = useLocation();
+  const { authState, loginPromptOpen, loginPromptReason, promptLogin, closeLoginPrompt, loginWithGoogle, loginWithFacebook } = useAuth();
   const [loadingProvider, setLoadingProvider] = useState<'google' | 'facebook' | null>(null);
+  const [error, setError] = useState('');
+  const [awaitingCallback, setAwaitingCallback] = useState(false);
 
-  if (!loginPromptOpen) return null;
-
-  const handleGoogleLogin = async () => {
-    setLoadingProvider('google');
-    try {
-      await loginWithGoogle();
+  useEffect(() => {
+    if (loginPromptOpen && authState === 'AUTHENTICATED') {
+      setError('');
+      setAwaitingCallback(false);
       closeLoginPrompt();
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoadingProvider(null);
     }
+  }, [authState, closeLoginPrompt, loginPromptOpen]);
+
+  useEffect(() => {
+    const onOAuthError = (event: Event) => {
+      setAwaitingCallback(false);
+      setError((event as CustomEvent<string>).detail || 'Không thể hoàn tất đăng nhập.');
+      if (!loginPromptOpen && authState !== 'AUTHENTICATED' && arenaLoginReturn(pathname + search)) {
+        promptLogin('Tiếp tục đăng nhập vào Đấu trường');
+      }
+    };
+    window.addEventListener('vocabflow:oauth-error', onOAuthError);
+    return () => window.removeEventListener('vocabflow:oauth-error', onOAuthError);
+  }, [authState, loginPromptOpen, pathname, promptLogin, search]);
+
+  if (!loginPromptOpen || authState === 'AUTHENTICATED') return null;
+
+  const resetPrompt = () => {
+    setError('');
+    setAwaitingCallback(false);
+    closeLoginPrompt();
   };
 
-  const handleFacebookLogin = async () => {
-    setLoadingProvider('facebook');
+  const dismiss = () => {
+    resetPrompt();
+    if (pathname !== '/games') return;
+    const query = new URLSearchParams(search);
+    if (!query.has('arenaAction')) return;
+    query.delete('arenaAction');
+    navigate({ pathname, search: query.toString(), hash }, { replace: true });
+  };
+
+  const openAccountPage = (path: '/login' | '/register') => {
+    const redirect = arenaLoginReturn(pathname + search + hash);
+    resetPrompt();
+    navigate(redirect ? path + '?' + new URLSearchParams({ redirect }) : path);
+  };
+
+  const signIn = async (provider: 'google' | 'facebook') => {
+    setError('');
+    setAwaitingCallback(false);
+    setLoadingProvider(provider);
     try {
-      await loginWithFacebook();
-      closeLoginPrompt();
-    } catch (err) {
-      console.error(err);
+      await (provider === 'google' ? loginWithGoogle() : loginWithFacebook());
+      setAwaitingCallback(true);
+    } catch (error) {
+      const failure = error as { isOffline?: boolean; message?: string } | null;
+      setError(failure?.isOffline
+        ? 'Không kết nối được máy chủ. Vui lòng thử lại.'
+        : failure?.message || 'Không thể hoàn tất đăng nhập. Vui lòng thử lại.');
     } finally {
       setLoadingProvider(null);
     }
   };
 
   return (
-    <ModalPortal isOpen={loginPromptOpen} onClose={closeLoginPrompt}>
+    <ModalPortal isOpen={loginPromptOpen} onClose={dismiss} ariaLabelledBy="contextual-login-title">
       <div
         className="m-auto relative w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-2xl space-y-6"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
         <button
-          onClick={closeLoginPrompt}
-          className="absolute top-5 right-5 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+          type="button"
+          aria-label="Đóng đăng nhập"
+          onClick={dismiss}
+          className="absolute top-3 right-3 w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
         >
           <X className="w-4 h-4" />
         </button>
@@ -58,38 +97,25 @@ export const ContextualLoginModal: React.FC = () => {
           </div>
 
           <div>
-            <h3 className="text-xl font-bold text-slate-900 dark:text-white leading-snug">
+            <h3 id="contextual-login-title" className="text-xl font-bold text-slate-900 dark:text-white leading-snug">
               {loginPromptReason || 'Lưu Tiến Trình Học Của Bạn'}
             </h3>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
-              Tạo tài khoản miễn phí trong 5 giây. Toàn bộ từ vựng bạn vừa trải nghiệm sẽ được tự động đồng bộ và lưu giữ trọn đời.
+              Chọn cách đăng nhập để tiếp tục và lưu tiến độ vào tài khoản VocabFlow.
             </p>
           </div>
         </div>
 
-        {/* Value Highlights */}
-        <div className="space-y-2 py-1 text-xs text-slate-600 dark:text-slate-300">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-            <span>Đồng bộ tiến độ học ngắt quãng (SRS) trên mọi thiết bị</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-            <span>Lưu kho từ cá nhân và tạo bộ từ vựng riêng</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-            <span>Kích hoạt gia sư AI phân tích ngữ cảnh học tập</span>
-          </div>
-        </div>
+        {error && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:bg-rose-950 dark:text-rose-100">{error}</p>}
+        {!error && (loadingProvider || awaitingCallback) && <p role="status" className="text-sm text-slate-600 dark:text-slate-300">{loadingProvider ? 'Đang chờ xác nhận đăng nhập…' : 'Hoàn tất đăng nhập trong cửa sổ Google hoặc Facebook.'}</p>}
 
         {/* OAuth Buttons */}
         <div className="space-y-3 pt-2">
           {/* Google Button */}
           <button
-            onClick={handleGoogleLogin}
+            onClick={() => void signIn('google')}
             disabled={loadingProvider !== null}
-            className="w-full py-3 px-4 rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-xs sm:text-sm border border-slate-300 dark:border-slate-700 shadow-xs flex items-center justify-center gap-3 transition disabled:opacity-50"
+            className="w-full min-h-11 py-3 px-4 rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-xs sm:text-sm border border-slate-300 dark:border-slate-700 shadow-xs flex items-center justify-center gap-3 transition disabled:opacity-50"
           >
             <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
               <path
@@ -116,11 +142,11 @@ export const ContextualLoginModal: React.FC = () => {
 
           {/* Facebook Button */}
           <button
-            onClick={handleFacebookLogin}
+            onClick={() => void signIn('facebook')}
             disabled={loadingProvider !== null}
-            className="w-full py-3 px-4 rounded-2xl bg-[#1877F2] hover:bg-[#166fe5] text-white font-bold text-xs sm:text-sm shadow-xs flex items-center justify-center gap-3 transition disabled:opacity-50"
+            className="w-full min-h-11 py-3 px-4 rounded-2xl bg-[#1464cc] hover:bg-[#1055b2] text-white font-bold text-xs sm:text-sm shadow-xs flex items-center justify-center gap-3 transition disabled:opacity-50"
           >
-            <img src="/facebook-logo.png" alt="Facebook" className="w-4 h-4 object-contain shrink-0" />
+            <img src="/facebook-logo.png" alt="" className="w-4 h-4 object-contain shrink-0" />
             <span>
               {loadingProvider === 'facebook' ? 'Đang kết nối Facebook...' : 'Tiếp tục với Facebook'}
             </span>
@@ -129,21 +155,15 @@ export const ContextualLoginModal: React.FC = () => {
           {/* Email / Password Options */}
           <div className="pt-2 flex items-center justify-center gap-4 text-xs font-semibold text-slate-500 dark:text-slate-400">
             <button
-              onClick={() => {
-                closeLoginPrompt();
-                navigate('/login');
-              }}
-              className="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline transition"
+              onClick={() => openAccountPage('/login')}
+              className="min-h-11 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline transition"
             >
               Đăng nhập với Email
             </button>
             <span>•</span>
             <button
-              onClick={() => {
-                closeLoginPrompt();
-                navigate('/register');
-              }}
-              className="text-indigo-600 dark:text-indigo-400 hover:underline transition font-bold"
+              onClick={() => openAccountPage('/register')}
+              className="min-h-11 text-indigo-600 dark:text-indigo-400 hover:underline transition font-bold"
             >
               Tạo tài khoản mới
             </button>
@@ -152,10 +172,10 @@ export const ContextualLoginModal: React.FC = () => {
           {/* Maybe Later Button (Dismiss without friction) */}
           <div className="pt-1 text-center">
             <button
-              onClick={closeLoginPrompt}
-              className="text-xs font-medium text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition"
+              onClick={dismiss}
+              className="min-h-11 px-4 text-xs font-medium text-slate-500 dark:text-slate-300 hover:text-slate-600 dark:hover:text-slate-200 transition"
             >
-              Để sau (Tiếp tục học thử)
+              Để sau
             </button>
           </div>
         </div>

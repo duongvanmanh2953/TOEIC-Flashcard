@@ -33,7 +33,7 @@ export const ArenaInGameHeader: React.FC<ArenaInGameHeaderProps> = ({
 
   return (
     <header
-      className={`relative z-20 flex items-center justify-between gap-3 px-3 sm:px-6 py-2.5 max-w-6xl mx-auto w-full ${className}`}
+      className={`relative z-20 flex items-center justify-between gap-3 px-3 sm:px-6 py-2.5 w-full mx-auto w-full ${className}`}
     >
       {/* 1. LEFT PILLS: 🔴 LIVE + 👁️ VIEWER COUNT (CHỈ HIỆN KHI isLive) HOẶC ⚔️ PHÒNG ĐẤU */}
       <div className="flex items-center gap-2 sm:gap-2.5">

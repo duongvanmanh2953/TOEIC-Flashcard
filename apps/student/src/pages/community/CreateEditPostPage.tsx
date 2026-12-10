@@ -181,14 +181,14 @@ export const CreateEditPostPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="w-full max-w-7xl mx-auto py-16 flex items-center justify-center">
+      <div className="w-full w-full mx-auto py-16 flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
       </div>
     );
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6 animate-fade-in pb-16">
+    <div className="w-full w-full mx-auto space-y-6 animate-fade-in pb-16">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800/80 pb-3">
           <button

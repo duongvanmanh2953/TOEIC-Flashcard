@@ -305,6 +305,7 @@ api.interceptors.response.use(
     if (is401 && !originalRequest?._retry) {
       if (
         (originalRequest as any)?._skipAuthRedirect ||
+        originalRequest?.url === '/auth/login' ||
         originalRequest?.url?.includes('/auth/me') ||
         originalRequest?.url?.includes('/auth/refresh')
       ) {

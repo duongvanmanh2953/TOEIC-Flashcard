@@ -140,6 +140,7 @@ services:
       - .env
     environment:
       PORT: 4200
+      ADMIN_PORT: 4200
       APP_URL: ${ADMIN_API_URL:-https://admin-api.vocalflow.site}
       CLIENT_URL: ${ADMIN_CLIENT_URL:-https://admin.vocalflow.site}
       DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:postgrespassword@postgres:5432/vocabflow_db?schema=public}

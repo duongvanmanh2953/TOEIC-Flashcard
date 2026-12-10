@@ -1,0 +1,57 @@
+.progress-analytics {
+  --progress-surface: var(--learning-panel);
+  --progress-ink: var(--color-text);
+  --progress-muted: var(--color-text-muted);
+  --progress-line: var(--learning-line);
+  --progress-accent: var(--primary-hover);
+  color: var(--progress-ink);
+  border-radius: 24px;
+  min-width: 0;
+  isolation: isolate;
+  padding: clamp(8px, 1.4vw, 18px);
+}
+.progress-analytics h2,
+.progress-analytics h3,
+.progress-analytics h4 { color: var(--progress-ink); }
+.progress-analytics h1 { color: var(--progress-ink); font-size: clamp(1.6rem, 2.5vw, 2.2rem); line-height: 1.1; letter-spacing: -.04em; }
+.progress-analytics p { color: var(--progress-muted); }
+.progress-ums-banner {
+  background: var(--progress-surface);
+  border: 1px solid var(--progress-line);
+  color: var(--progress-ink);
+  border-radius: 20px !important;
+}
+.progress-ums-banner,
+.progress-chart-panel,
+.progress-stat-card {
+  background: var(--progress-surface);
+}
+.progress-ums-track { background: var(--color-border-subtle); }
+.progress-ums-fill { background: var(--progress-accent); }
+.progress-chart-panel {
+  min-width: 0;
+  color: var(--progress-ink);
+  border: 1px solid var(--progress-line) !important;
+  border-radius: 20px !important;
+  box-shadow: none !important;
+}
+.progress-chart-panel > div:first-child p { color: var(--progress-muted); }
+.progress-curve-wrap {
+  width: 100%;
+  overflow-x: auto;
+  padding: 8px 0 0;
+}
+.progress-curve { display: block; width: 100%; min-width: 420px; overflow: visible; }
+.progress-curve-grid { stroke: var(--progress-line); stroke-width: 1; }
+.progress-curve-axis { fill: var(--progress-muted); font: 12px var(--learning-font); }
+.progress-curve-area { fill: var(--color-primary-soft); }
+.progress-curve-line { fill: none; stroke: var(--progress-accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.progress-curve-dot { fill: var(--progress-accent); stroke: var(--color-surface); stroke-width: 3; transition: r .18s ease; }
+.progress-curve-dot:hover { r: 7; }
+@media (max-width: 640px) {
+  .progress-analytics { border-radius: 0; padding: 8px; }
+  .progress-curve { min-width: 480px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress-curve-dot { transition: none; }
+}

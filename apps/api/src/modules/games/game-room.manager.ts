@@ -1,11 +1,20 @@
 import { Logger } from '@nestjs/common';
 import { GameModeType } from '@prisma/client';
 import { GameQuestionPayload, AnswerEvaluation } from './game-mode.interface';
-import { GAME_MODE_REGISTRY, normalizeText, scoreBattleAnswer, scoreLiveResponse } from './game-modes';
+import { GAME_MODE_REGISTRY, normalizeText, matchPlayerAnswer, scoreBattleAnswer, scoreLiveResponse } from './game-modes';
 import { LiveCommentEvent } from './live-integration/live-adapter.interface';
 
 export function normalizeLiveAnswer(answer: string): string {
   return normalizeText(answer.normalize('NFKC'));
+}
+
+interface BattleAnswer {
+  selectedText: string;
+  skipped: boolean;
+  isCorrect: boolean;
+  scoreEarned: number;
+  speedBonus: number;
+  responseTimeMs: number;
 }
 
 export interface RoomPlayer {
@@ -41,6 +50,10 @@ export interface RoomPlayer {
 function compareTiedPlayers(a: RoomPlayer, b: RoomPlayer): number {
   const responseTimeDifference = a.lastResponseTimeMs - b.lastResponseTimeMs;
   if (responseTimeDifference) return responseTimeDifference;
+  return comparePlayerIds(a, b);
+}
+
+function comparePlayerIds(a: RoomPlayer, b: RoomPlayer): number {
   if (a.userId === b.userId) return 0;
   return a.userId < b.userId ? -1 : 1;
 }
@@ -62,6 +75,28 @@ export interface QuestionCommentAward {
   answer: string;
   points: number; // 30, 20, 15, 0
   receivedAt: number;
+}
+
+export type LiveQuizPhase = 'reveal' | 'chart' | 'ranking';
+
+export interface QuizRoomSettings {
+  isLiveMode?: boolean;
+  gameplayFormat?: 'ROUND_BY_ROUND' | 'EXAM' | 'TIMED_RUN';
+  examTotalSeconds?: number;
+  useSpeedBonus?: boolean;
+  roundUntimed?: boolean;
+  showFinalLeaderboard?: boolean;
+  endsAt?: number;
+  showAnswerAfterEach?: boolean;
+  showLeaderboard?: boolean;
+  allowSpectators?: boolean;
+  wrongPoints?: number;
+  revealSec?: number;
+  showExplanation?: boolean;
+  chartSec?: number;
+  rankingSec?: number;
+  liveBasePoints?: number;
+  speedPoints?: number[];
 }
 
 export interface GameRoom {
@@ -91,15 +126,40 @@ export interface GameRoom {
   liveOptionVotes?: Record<string, number>;
   liveAcceptedEvents?: Set<string>;
   summaryEndsAt?: number;
+  quizStartsAt?: number;
+  editingQuiz?: boolean;
+  exam?: {
+    startsAt: number;
+    deadlineAt: number;
+    attempts: Map<string, { answers: Record<number, string>; submittedAt?: number; durationMs?: number }>;
+    pausedAt?: number;
+    pausedMs: number;
+  };
+  quizSettings?: QuizRoomSettings;
+  recentComments?: unknown[];
+  livePhase?: { phase: LiveQuizPhase; endsAt: number; durationSec: number };
   correctCommentersCount?: number;
   roundCommentCount?: number;
   remainingOnPause?: number;
+  roundPausedAt?: number;
   questionCommentAwards?: Map<number, QuestionCommentAward[]>;
+}
+
+export function roundDeadline(room: GameRoom): number {
+  const questionDeadline = !room.isLiveMode && room.quizSettings?.roundUntimed
+    ? Infinity : room.roundStartedAt + room.roundDurationSec * 1000;
+  return Math.min(questionDeadline, room.quizSettings?.endsAt ?? Infinity);
 }
 
 export class GameRoomManager {
   private readonly logger = new Logger(GameRoomManager.name);
   private rooms = new Map<string, GameRoom>();
+
+  private readonly battleAnswers = new WeakMap<RoomPlayer, Map<number, BattleAnswer>>();
+
+  getBattleAnswers(player: RoomPlayer) {
+    return this.battleAnswers.get(player);
+  }
 
   constructor() {
     // Periodic TTL cleanup of stale/finished rooms older than 30 minutes
@@ -229,6 +289,43 @@ export class GameRoomManager {
     }
   }
 
+  startExam(room: GameRoom) {
+    const startsAt = Date.now();
+    const seconds = room.quizSettings?.examTotalSeconds ?? 600;
+    room.exam = {
+      startsAt, pausedMs: 0, attempts: new Map(),
+      deadlineAt: Math.min(seconds ? startsAt + seconds * 1000 : Infinity, room.quizSettings?.endsAt ?? Infinity),
+    };
+    room.matchStartedAt = startsAt;
+    room.status = 'IN_ROUND';
+  }
+
+  gradeExam(room: GameRoom) {
+    const exam = room.exam;
+    if (!exam) return;
+    room.currentRound = room.totalRounds;
+    for (const player of room.players.values()) {
+      const attempt = exam.attempts.get(player.userId);
+      const finishedAt = attempt?.submittedAt ?? Math.min(Date.now(), exam.deadlineAt, exam.pausedAt ?? Infinity);
+      const duration = attempt?.durationMs ?? Math.max(0, finishedAt - exam.startsAt - exam.pausedMs);
+      player.lastResponseTimeMs = duration;
+      player.totalResponseTimeMs = duration;
+      const answers = new Map<number, BattleAnswer>();
+      for (const [index, question] of room.questions.entries()) {
+        const selectedText = attempt?.answers[index] ?? '';
+        const skipped = !selectedText;
+        const isCorrect = !skipped && matchPlayerAnswer(selectedText, question).isMatch;
+        const scoreEarned = skipped ? 0 : isCorrect ? question.points ?? scoreBattleAnswer(true, 0) : room.quizSettings?.wrongPoints ? -room.quizSettings.wrongPoints : 0;
+        answers.set(index + 1, { selectedText, skipped, isCorrect, scoreEarned, speedBonus: 0, responseTimeMs: 0 });
+        player.score += scoreEarned;
+        if (!skipped) player.answeredCount = (player.answeredCount ?? 0) + 1;
+        if (isCorrect) player.correctCount++;
+      }
+      this.battleAnswers.set(player, answers);
+    }
+    this.updateRankings(room);
+  }
+
   startRound(roomCode: string): { question: GameQuestionPayload; round: number } | null {
     const room = this.rooms.get(roomCode.toUpperCase());
     if (!room || (room.status !== 'STARTING' && room.status !== 'ROUND_SUMMARY')) return null;
@@ -239,12 +336,14 @@ export class GameRoomManager {
 
     room.status = 'IN_ROUND';
     room.currentQuestion = question;
-    room.roundDurationSec = room.isLiveMode ? 20 : room.baseRoundDurationSec;
+    room.roundDurationSec = question.durationSec ?? room.baseRoundDurationSec;
     room.roundStartedAt = Date.now();
     room.matchStartedAt ??= room.roundStartedAt;
     room.roundAnswerCount = 0;
     room.liveOptionVotes = Object.create(null);
     room.summaryEndsAt = undefined;
+    room.livePhase = undefined;
+    room.recentComments = [];
     room.correctCommentersCount = 0;
     room.roundCommentCount = 0;
     if (!room.questionCommentAwards) {
@@ -272,6 +371,7 @@ export class GameRoomManager {
     const remainingMs = Math.max(0, room.roundDurationSec * 1000 - elapsedMs);
     room.remainingOnPause = Math.ceil(remainingMs / 1000);
     room.status = 'PAUSED';
+    room.roundPausedAt = Date.now();
     return { remainingSec: room.remainingOnPause };
   }
 
@@ -280,7 +380,8 @@ export class GameRoomManager {
     if (!room || room.status !== 'PAUSED') return null;
 
     const remainingSec = room.remainingOnPause ?? 0;
-    room.roundStartedAt = Date.now() - (room.roundDurationSec - remainingSec) * 1000;
+    room.roundStartedAt += Date.now() - (room.roundPausedAt ?? Date.now());
+    room.roundPausedAt = undefined;
     room.status = 'IN_ROUND';
     room.remainingOnPause = undefined;
     return { remainingSec };
@@ -335,7 +436,7 @@ export class GameRoomManager {
     const serverReceivedAt = Date.now();
     const acceptedRound = room.currentRound;
     if ((round !== undefined && round !== acceptedRound) ||
-        serverReceivedAt >= room.roundStartedAt + room.roundDurationSec * 1000) return null;
+        serverReceivedAt >= roundDeadline(room)) return null;
 
     // Reserve the answer before awaiting the scoring engine.
     player.lastAnsweredRound = acceptedRound;
@@ -349,7 +450,8 @@ export class GameRoomManager {
 
     // Evaluate using Game Mode Engine
     const engine =
-      GAME_MODE_REGISTRY[room.gameMode] || GAME_MODE_REGISTRY[GameModeType.TRANSLATION_RUSH];
+      GAME_MODE_REGISTRY[room.currentQuestion.direction === 'CUSTOM' ? GameModeType.CLASSIC_QUIZ : room.gameMode]
+      || GAME_MODE_REGISTRY[GameModeType.TRANSLATION_RUSH];
     const evaluation: AnswerEvaluation = skip
       ? { isCorrect: false, accuracy: 0, semanticSimilarity: 0, speedBonus: 0, streakBonus: 0, score: 0, feedbackText: 'Đã bỏ qua' }
       : await engine.evaluate(
@@ -358,7 +460,9 @@ export class GameRoomManager {
         responseTimeMs,
         player.streak,
       );
-    evaluation.score = scoreBattleAnswer(evaluation.isCorrect, responseTimeMs);
+    evaluation.score = skip ? 0 : evaluation.isCorrect
+      ? room.currentQuestion.points ?? scoreBattleAnswer(true, responseTimeMs)
+      : room.quizSettings?.wrongPoints ? -room.quizSettings.wrongPoints : 0;
     evaluation.speedBonus = 0;
     evaluation.streakBonus = 0;
 
@@ -370,9 +474,22 @@ export class GameRoomManager {
     player.totalResponseTimeMs = (player.totalResponseTimeMs ?? 0) + responseTimeMs;
     player.lastAnswerEvaluation = evaluation;
     player.roundScore = evaluation.score;
+    let answers = this.battleAnswers.get(player);
+    if (!answers) {
+      answers = new Map();
+      this.battleAnswers.set(player, answers);
+    }
+    answers.set(acceptedRound, {
+      selectedText: skip ? '' : answer,
+      skipped: skip,
+      isCorrect: evaluation.isCorrect,
+      scoreEarned: evaluation.score,
+      speedBonus: evaluation.speedBonus,
+      responseTimeMs,
+    });
 
+    player.score += evaluation.score;
     if (evaluation.isCorrect) {
-      player.score += evaluation.score;
       player.correctCount += 1;
       player.streak += 1;
       player.bestStreak = Math.max(player.bestStreak, player.streak);
@@ -406,8 +523,10 @@ export class GameRoomManager {
     const receivedAt = Date.now();
     if (!room?.isLiveMode || (room.liveProvider === 'TIKTOK_LIVE' && !event.verifiedTikTok) ||
         !question || room.status !== 'IN_ROUND' ||
-        receivedAt < room.roundStartedAt || receivedAt >= room.roundStartedAt + room.roundDurationSec * 1000) return null;
+        receivedAt < room.roundStartedAt || receivedAt >= roundDeadline(room)) return null;
 
+    // A delayed provider event from the previous question cannot count in this round.
+    if (event.verifiedTikTok && event.timestamp < Math.floor(room.roundStartedAt / 1000) * 1000) return null;
     const username = event.username.trim().toLowerCase();
     if (!username) return null;
     const commenterId = `tt_${username}`;
@@ -465,6 +584,7 @@ export class GameRoomManager {
     room.players.set(commenterId, player);
     (room.liveAcceptedEvents ??= new Set()).add(event.eventId);
     player.lastAnsweredRound = room.currentRound;
+    player.answeredCount = (player.answeredCount ?? 0) + 1;
     player.lastResponseTimeMs = receivedAt - room.roundStartedAt;
     const votes = room.liveOptionVotes ??= Object.create(null);
     votes[answer] = (votes[answer] ?? 0) + 1;
@@ -473,15 +593,18 @@ export class GameRoomManager {
     if (isCorrect) {
       const allAwards = room.questionCommentAwards ??= new Map<number, QuestionCommentAward[]>();
       const awards = allAwards.get(room.currentRound) ?? [];
-      score = scoreLiveResponse(awards.length);
-      if (score > 0) {
+      const place = room.correctCommentersCount ?? 0;
+      const configured = room.quizSettings?.speedPoints?.[place];
+      const speedPoints = configured ?? scoreLiveResponse(place);
+      score = (question.points ?? room.quizSettings?.liveBasePoints ?? 0) + speedPoints;
+      if (place < 3) {
         player.speedPlacements = (player.speedPlacements ?? 0) + 1;
         awards.push({
           commenterId,
           username,
           displayName: player.displayName,
           avatarUrl: player.avatar,
-          rank: awards.length + 1,
+          rank: place + 1,
           answer,
           points: score,
           receivedAt,
@@ -547,7 +670,8 @@ export class GameRoomManager {
         const scoreA = a.commentScore ?? a.score ?? 0;
         const scoreB = b.commentScore ?? b.score ?? 0;
         if (scoreB !== scoreA) return scoreB - scoreA;
-        return compareTiedPlayers(a, b);
+        const podiumDifference = (b.speedPlacements ?? 0) - (a.speedPlacements ?? 0);
+        return podiumDifference || b.correctCount - a.correctCount || comparePlayerIds(a, b);
       })
       .map((p, idx) => ({ ...p, rank: idx + 1, score: p.commentScore ?? p.score ?? 0 }));
   }

@@ -74,13 +74,15 @@ export class AIController {
         const { MsEdgeTTS, OUTPUT_FORMAT } = await import('msedge-tts');
         const tts = new MsEdgeTTS();
 
-        // en-US-BrianMultilingualNeural natively reads English and Vietnamese in a natural male voice
-        // vi-VN-NamMinhNeural is gold-standard Vietnamese broadcast male voice
-        const hasVi = /[àáảãạâầấẩẫậăằắẳẵặèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i.test(clean);
-        const selectedVoice =
-          voice === 'namminh' || (lang === 'vi' && !/[a-zA-Z]{4,}/.test(clean))
-            ? 'vi-VN-NamMinhNeural'
-            : 'en-US-BrianMultilingualNeural';
+        const neuralVoices: Record<string, string> = {
+          en: 'en-US-BrianMultilingualNeural',
+          de: 'de-DE-KatjaNeural', es: 'es-ES-ElviraNeural', fr: 'fr-FR-DeniseNeural',
+          zh: 'zh-CN-XiaoxiaoNeural', ja: 'ja-JP-NanamiNeural', ko: 'ko-KR-SunHiNeural',
+          th: 'th-TH-PremwadeeNeural', vi: 'vi-VN-NamMinhNeural',
+        };
+        const selectedVoice = voice === 'namminh'
+          ? 'vi-VN-NamMinhNeural'
+          : neuralVoices[lang.toLowerCase().split('-')[0]] || 'en-US-BrianMultilingualNeural';
 
         await tts.setMetadata(selectedVoice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
         const { audioStream } = tts.toStream(clean, { rate: '+14%', pitch: '+0Hz' });
@@ -95,7 +97,9 @@ export class AIController {
       }
 
       // 2. Fallback to Google TTS (Free & Fast)
-      const targetLang = lang.toLowerCase().startsWith('en') ? 'en' : 'vi';
+      const supportedTtsLanguages = new Set(['en', 'de', 'es', 'fr', 'zh', 'ja', 'ko', 'th', 'vi']);
+      const requestedLang = lang.toLowerCase().split('-')[0];
+      const targetLang = supportedTtsLanguages.has(requestedLang) ? requestedLang : 'en';
       const googleUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(clean)}&tl=${targetLang}&client=tw-ob`;
 
       const response = await fetch(googleUrl, {

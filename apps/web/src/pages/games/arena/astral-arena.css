@@ -39,7 +39,7 @@
 
   isolation: isolate;
   position: relative;
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: var(--learning-font);
   color-scheme: dark;
   font-variant-numeric: tabular-nums;
   background-color: var(--ground);

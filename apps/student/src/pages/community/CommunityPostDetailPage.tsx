@@ -339,7 +339,7 @@ export const CommunityPostDetailPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="w-full max-w-7xl mx-auto py-16 flex items-center justify-center">
+      <div className="w-full w-full mx-auto py-16 flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
       </div>
     );
@@ -347,7 +347,7 @@ export const CommunityPostDetailPage: React.FC = () => {
 
   if (isError || !post) {
     return (
-      <div className="w-full max-w-7xl mx-auto py-16 flex flex-col items-center justify-center p-6 text-center space-y-3">
+      <div className="w-full w-full mx-auto py-16 flex flex-col items-center justify-center p-6 text-center space-y-3">
         <AlertCircle className="w-12 h-12 text-rose-500" />
         <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">Bài viết không tồn tại hoặc đã bị gỡ</h2>
         <button
@@ -361,7 +361,7 @@ export const CommunityPostDetailPage: React.FC = () => {
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6 animate-fade-in pb-16">
+    <div className="w-full w-full mx-auto space-y-6 animate-fade-in pb-16">
       {/* Top Header / Breadcrumb */}
       <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800/80 pb-3">
           <button

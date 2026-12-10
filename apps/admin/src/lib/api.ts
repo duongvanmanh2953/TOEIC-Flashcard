@@ -29,13 +29,9 @@ export function getOrCreateDeviceId(): string {
   return deviceId;
 }
 
-export function isStrictProtectedRoute(pathname: string): boolean {
-  if (!pathname) return false;
-  const strictRoutes = [
-    '/admin',
-    '/settings',
-  ];
-  return strictRoutes.some((route) => pathname === route || pathname.startsWith(route + '/'));
+export function isUnauthorizedError(error: unknown): boolean {
+  const apiError = error as { statusCode?: number; response?: { status?: number } } | null;
+  return (apiError?.statusCode ?? apiError?.response?.status) === 401;
 }
 
 let activeRequestsCount = 0;
@@ -157,85 +153,51 @@ api.interceptors.response.use(
       }
     }
 
-    if (is401 && !originalRequest?._retry) {
+    if (is401 && originalRequest && !originalRequest._retry) {
       if (
-        (originalRequest as any)?._skipAuthRedirect ||
-        originalRequest?.url?.includes('/auth/me') ||
-        originalRequest?.url?.includes('/auth/refresh')
+        originalRequest._skipAuthRedirect ||
+        originalRequest.url === '/auth/login' ||
+        originalRequest.url === '/auth/me' ||
+        originalRequest.url === '/auth/refresh'
       ) {
         return Promise.reject(error.response?.data?.error || error);
       }
 
-      const errMsg = error.response?.data?.message || '';
-      if (
-        typeof errMsg === 'string' &&
-        (errMsg.includes('đổi mật khẩu') || errMsg.includes('đăng xuất'))
-      ) {
-        localStorage.removeItem('vocabflow_access_token');
-        localStorage.removeItem('vocabflow_refresh_token');
-        sessionStorage.clear();
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(
-            new CustomEvent('VOCABFLOW_TOAST', {
-              detail: {
-                type: 'warning',
-                title: 'Phiên đăng nhập kết thúc',
-                message: errMsg || 'Mật khẩu tài khoản đã thay đổi. Toàn bộ phiên làm việc đã bị hủy, vui lòng đăng nhập lại.',
-              },
-            }),
-          );
-          if (isStrictProtectedRoute(window.location.pathname)) {
-            window.location.href = '/login';
-          }
-        }
+      const accessToken = localStorage.getItem('vocabflow_access_token');
+      const sentAuthorization = originalRequest.headers?.Authorization;
+      if (sentAuthorization !== (accessToken ? `Bearer ${accessToken}` : undefined)) {
         return Promise.reject(error.response?.data?.error || error);
       }
 
       originalRequest._retry = true;
       const refreshToken = localStorage.getItem('vocabflow_refresh_token');
+      const sessionHasChanged = () =>
+        localStorage.getItem('vocabflow_access_token') !== accessToken ||
+        localStorage.getItem('vocabflow_refresh_token') !== refreshToken;
+
       if (refreshToken) {
         try {
           const res = await api.post('/auth/refresh', { refreshToken }, {
             _skipAuthRedirect: true,
           } as any);
-          if (res.data?.success || res.data?.accessToken || res.data?.data?.accessToken) {
-            const tokenData = res.data?.data || res.data;
-            const accessToken = tokenData.accessToken;
-            const newRefresh = tokenData.refreshToken;
-            localStorage.setItem('vocabflow_access_token', accessToken);
-            if (newRefresh) localStorage.setItem('vocabflow_refresh_token', newRefresh);
-            originalRequest.headers.Authorization = `Bearer ${accessToken}`;
+          const tokenData = res.data?.data || res.data;
+          if (!sessionHasChanged() && tokenData?.accessToken) {
+            localStorage.setItem('vocabflow_access_token', tokenData.accessToken);
+            if (tokenData.refreshToken) localStorage.setItem('vocabflow_refresh_token', tokenData.refreshToken);
             return api(originalRequest);
           }
-        } catch {
-          // Token expired, revoked, or invalid
-          localStorage.removeItem('vocabflow_access_token');
-          localStorage.removeItem('vocabflow_refresh_token');
-          sessionStorage.clear();
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(
-              new CustomEvent('VOCABFLOW_TOAST', {
-                detail: {
-                  type: 'warning',
-                  title: 'Phiên đăng nhập đã hết hạn',
-                  message: 'Phiên làm việc Quản trị đã hết hạn. Vui lòng đăng nhập lại.',
-                },
-              }),
-            );
-            if (!window.location.pathname.includes('/login')) {
-              setTimeout(() => {
-                window.location.href = `/login?expired=1`;
-              }, 400);
-            }
+        } catch (refreshError) {
+          if (!isUnauthorizedError(refreshError)) {
+            return Promise.reject(refreshError);
           }
         }
-      } else {
-        // Missing refresh token while accessing authenticated endpoint
-        const hadToken = Boolean(localStorage.getItem('vocabflow_access_token'));
+      }
+
+      if (!sessionHasChanged() && (accessToken || refreshToken)) {
         localStorage.removeItem('vocabflow_access_token');
         localStorage.removeItem('vocabflow_refresh_token');
         sessionStorage.clear();
-        if (typeof window !== 'undefined' && hadToken) {
+        if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
           window.dispatchEvent(
             new CustomEvent('VOCABFLOW_TOAST', {
               detail: {
@@ -245,11 +207,7 @@ api.interceptors.response.use(
               },
             }),
           );
-          if (!window.location.pathname.includes('/login')) {
-            setTimeout(() => {
-              window.location.href = `/login?expired=1`;
-            }, 400);
-          }
+          window.location.replace('/login?expired=1');
         }
       }
     }

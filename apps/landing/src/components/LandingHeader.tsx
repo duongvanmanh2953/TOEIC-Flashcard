@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Swords, ArrowRight, Menu, X, Smartphone, Download, Sparkles, BookOpen, User, LogIn } from 'lucide-react';
+import { Swords, ArrowRight, Menu, X, Download, Sparkles, BookOpen, LogIn } from 'lucide-react';
 import { VocabFlowLogo } from '@vocabflow/shared';
-import { AndroidIcon, AppleIcon } from './OSIcons';
 
 export const LandingHeader: React.FC = React.memo(() => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -20,7 +19,7 @@ export const LandingHeader: React.FC = React.memo(() => {
 
   return (
     <header className="sticky top-0 z-50 backdrop-blur-md bg-[#060813]/90 border-b border-white/[0.08] transition-colors">
-      <div className="px-3 sm:px-6 py-2.5 sm:py-3 max-w-7xl mx-auto w-full flex items-center justify-between gap-2 sm:gap-4">
+      <div className="px-3 sm:px-6 py-2.5 sm:py-3 w-full mx-auto w-full flex items-center justify-between gap-2 sm:gap-4">
         {/* Brand Logo */}
         <a href="/" className="flex items-center gap-2 sm:gap-2.5 shrink-0 group">
           <VocabFlowLogo size="sm" showContainer={false} className="group-hover:scale-105 transition-transform duration-200" />
@@ -43,10 +42,6 @@ export const LandingHeader: React.FC = React.memo(() => {
             Luồng Học SRS
           </a>
           <a href="#download-app" className="hover:text-emerald-400 transition py-1 flex items-center gap-1.5 text-slate-200 font-bold group">
-            <span className="flex items-center gap-1 text-xs">
-              <AppleIcon className="w-3.5 h-3.5 text-slate-200 group-hover:text-white" fill="currentColor" />
-              <AndroidIcon className="w-3.5 h-3.5" />
-            </span>
             <span>Tải App Mobile</span>
             <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
               iOS &amp; APK
@@ -115,10 +110,7 @@ export const LandingHeader: React.FC = React.memo(() => {
                 onClick={() => setMobileMenuOpen(false)}
                 className="flex items-center justify-between p-3 rounded-2xl bg-[#87C527]/15 border border-[#87C527]/30 text-[#87C527] font-extrabold active:scale-[0.99] transition-transform"
               >
-                <div className="flex items-center gap-2.5">
-                  <AndroidIcon className="w-4 h-4 shrink-0" />
-                  <span className="text-xs">Tải Android APK (v1.1.0)</span>
-                </div>
+                <span className="text-xs">Tải Android APK (v1.1.0)</span>
                 <Download className="w-4 h-4 text-[#87C527] shrink-0" />
               </a>
 
@@ -128,10 +120,7 @@ export const LandingHeader: React.FC = React.memo(() => {
                 onClick={() => setMobileMenuOpen(false)}
                 className="flex items-center justify-between p-3 rounded-2xl bg-white/[0.08] border border-white/20 text-slate-100 font-extrabold active:scale-[0.99] transition-transform"
               >
-                <div className="flex items-center gap-2.5">
-                  <AppleIcon className="w-4 h-4 text-white shrink-0" fill="#FFFFFF" />
-                  <span className="text-xs">Tải iOS Package (.IPA v1.1.0)</span>
-                </div>
+                <span className="text-xs">Tải iOS Package (.IPA v1.1.0)</span>
                 <Download className="w-4 h-4 text-white shrink-0" />
               </a>
 

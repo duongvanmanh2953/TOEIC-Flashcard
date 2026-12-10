@@ -1,5 +1,6 @@
-import { Controller, Get, Post, Patch, Delete, Param, Body, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Param, Body, Query, Res, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { AdminService } from './admin.service';
 import { FeedbackService } from '../feedback/feedback.service';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service';
@@ -9,6 +10,7 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Role, FeedbackStatus, FeedbackType, SupportPriority, CefrLevel, RiskEventStatus } from '@prisma/client';
 import { DeviceSecurityService } from '../auth/device-security.service';
+import { clearAuthCookies } from '../auth/auth-cookies';
 import {
   AdminChangePasswordDto,
   AdminUpdateKeypassDto,
@@ -382,11 +384,14 @@ export class AdminController {
 
   @Post('security/change-password')
   @ApiOperation({ summary: 'Admin change password (logs out all devices, preserves keypass)' })
-  adminChangePassword(
+  async adminChangePassword(
     @CurrentUser('id') adminId: string,
     @Body() dto: AdminChangePasswordDto,
+    @Res({ passthrough: true }) res: Response,
   ) {
-    return this.adminService.adminChangePassword(adminId, dto);
+    const result = await this.adminService.adminChangePassword(adminId, dto);
+    clearAuthCookies(res);
+    return result;
   }
 
   @Post('security/keypass')

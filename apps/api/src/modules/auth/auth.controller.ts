@@ -256,8 +256,9 @@ export class AuthController {
     @Body() dto: ChangePasswordDto,
     @Res({ passthrough: true }) res: Response,
   ) {
+    const result = await this.authService.changePassword(userId, dto);
     this.clearAuthCookies(res);
-    return this.authService.changePassword(userId, dto);
+    return result;
   }
 
   @Public()

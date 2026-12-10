@@ -86,7 +86,7 @@ const ACTIVITY_MAP: Record<
   preparing: {
     label: 'Đang chuẩn bị lộ trình phỏng vấn...',
     subLabel: 'Đối chiếu JD và cấu trúc câu hỏi theo Blueprint',
-    badgeClass: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800',
+    badgeClass: 'bg-slate-50 dark:bg-slate-950/60 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800',
   },
   listening: {
     label: 'Đang lắng nghe câu trả lời...',
@@ -106,7 +106,7 @@ const ACTIVITY_MAP: Record<
   retrieving_context: {
     label: 'Đang đối chiếu yêu cầu công việc...',
     subLabel: 'Rút trích tiêu chuẩn đánh giá từ Blueprint & RAG',
-    badgeClass: 'bg-violet-50 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 border-violet-200 dark:border-violet-800',
+    badgeClass: 'bg-slate-50 dark:bg-slate-950/60 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800',
   },
   evaluating: {
     label: 'Đang đánh giá năng lực & độ hoàn thiện...',
@@ -116,7 +116,7 @@ const ACTIVITY_MAP: Record<
   selecting_question: {
     label: 'Đang lựa chọn câu hỏi chuyên sâu tiếp theo...',
     subLabel: 'Cân đối phân bổ năng lực theo kế hoạch',
-    badgeClass: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800',
+    badgeClass: 'bg-slate-50 dark:bg-slate-950/60 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800',
   },
   generating_response: {
     label: 'Đang tạo phản hồi & chuẩn bị câu hỏi...',
@@ -126,7 +126,7 @@ const ACTIVITY_MAP: Record<
   speaking: {
     label: 'AI đang phát biểu câu hỏi...',
     subLabel: 'Lắng nghe kỹ yêu cầu từ AI Interviewer',
-    badgeClass: 'bg-indigo-600 text-white border-indigo-600 shadow-xs',
+    badgeClass: 'bg-emerald-800 text-white border-slate-600 shadow-xs',
   },
   completed: {
     label: 'Phiên phỏng vấn hoàn tất',
@@ -382,7 +382,7 @@ export const AIInterviewStudioPage: React.FC = () => {
       label: ind.name,
       description: ind.nameVi,
       badge: ind.positions?.length ? `${ind.positions.length} vị trí` : undefined,
-      icon: <IndIcon className="w-4 h-4 text-indigo-500 shrink-0" />,
+      icon: <IndIcon className="w-4 h-4 text-slate-500 shrink-0" />,
     };
   });
 
@@ -391,7 +391,7 @@ export const AIInterviewStudioPage: React.FC = () => {
     label: pos.title,
     description: pos.titleVi,
     badge: pos.requiredSkills?.[0],
-    icon: <Cpu className="w-4 h-4 text-indigo-500 shrink-0" />,
+    icon: <Cpu className="w-4 h-4 text-slate-500 shrink-0" />,
   }));
 
   const seniorityOptions: SelectOption<string>[] = [
@@ -1135,7 +1135,7 @@ export const AIInterviewStudioPage: React.FC = () => {
         ========================================================================= */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-emerald-800 text-white flex items-center justify-center shadow-xs shrink-0">
               <Briefcase className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -1143,7 +1143,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                 <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white truncate">
                   AI Interview Studio
                 </h1>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-50 dark:bg-slate-950/60 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800">
                   PRO 1:1
                 </span>
               </div>
@@ -1168,7 +1168,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                   className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition shadow-2xs"
                   title="Nạp tài liệu câu hỏi riêng"
                 >
-                  <Upload className="w-3.5 h-3.5 text-indigo-500" />
+                  <Upload className="w-3.5 h-3.5 text-slate-500" />
                   <span className="hidden md:inline">Nạp đề riêng</span>
                 </button>
                 <button
@@ -1206,7 +1206,7 @@ export const AIInterviewStudioPage: React.FC = () => {
             {/* Feature Matrix */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
-                <div className="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-black">
+                <div className="w-8 h-8 rounded-xl bg-slate-500/10 text-slate-600 dark:text-slate-400 flex items-center justify-center font-black">
                   <BrainCircuit className="w-4 h-4" />
                 </div>
                 <h3 className="font-bold text-sm text-slate-900 dark:text-white">AI Phỏng vấn thích ứng</h3>
@@ -1240,7 +1240,7 @@ export const AIInterviewStudioPage: React.FC = () => {
             <div className="text-center pt-2">
               <Link
                 to="/pricing"
-                className="inline-flex items-center gap-2 px-8 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm tracking-wide shadow-lg shadow-indigo-500/20 transition active:scale-95"
+                className="inline-flex items-center gap-2 px-8 py-3.5 rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm tracking-wide shadow-lg shadow-slate-500/20 transition active:scale-95"
               >
                 <Zap className="w-4 h-4 fill-current" />
                 <span>Nâng cấp Pro để mở khóa phòng phỏng vấn ngay</span>
@@ -1262,7 +1262,7 @@ export const AIInterviewStudioPage: React.FC = () => {
               {/* Mobile Stepper (< 640px) */}
               <div className="sm:hidden space-y-2">
                 <div className="flex items-center justify-between text-xs font-bold">
-                  <span className="text-indigo-600 dark:text-indigo-400">
+                  <span className="text-slate-600 dark:text-slate-400">
                     Bước {setupStep} / 4:{' '}
                     {setupStep === 1
                       ? 'Chọn Vị trí'
@@ -1276,7 +1276,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                 </div>
                 <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-indigo-600 transition-all duration-300"
+                    className="h-full bg-emerald-800 transition-all duration-300"
                     style={{ width: `${setupStep * 25}%` }}
                   />
                 </div>
@@ -1289,7 +1289,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                   onClick={() => setSetupStep(1)}
                   className={`flex items-center gap-2 p-2 rounded-xl transition text-left cursor-pointer border ${
                     setupStep === 1
-                      ? 'bg-indigo-600 text-white font-bold border-indigo-600 shadow-md ring-2 ring-indigo-500/20'
+                      ? 'bg-emerald-800 text-white font-bold border-slate-600 shadow-md ring-2 ring-slate-500/20'
                       : setupStep > 1
                       ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700 font-bold'
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700 font-semibold'
@@ -1298,7 +1298,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                   <span
                     className={`w-5 h-5 rounded-md text-[11px] font-black flex items-center justify-center shrink-0 ${
                       setupStep === 1
-                        ? 'bg-white text-indigo-700 shadow-xs'
+                        ? 'bg-white text-slate-700 shadow-xs'
                         : setupStep > 1
                         ? 'bg-emerald-500 text-white'
                         : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
@@ -1317,7 +1317,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                   onClick={() => setSetupStep(2)}
                   className={`flex items-center gap-2 p-2 rounded-xl transition text-left cursor-pointer border ${
                     setupStep === 2
-                      ? 'bg-indigo-600 text-white font-bold border-indigo-600 shadow-md ring-2 ring-indigo-500/20'
+                      ? 'bg-emerald-800 text-white font-bold border-slate-600 shadow-md ring-2 ring-slate-500/20'
                       : setupStep > 2
                       ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700 font-bold'
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700 font-semibold'
@@ -1326,7 +1326,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                   <span
                     className={`w-5 h-5 rounded-md text-[11px] font-black flex items-center justify-center shrink-0 ${
                       setupStep === 2
-                        ? 'bg-white text-indigo-700 shadow-xs'
+                        ? 'bg-white text-slate-700 shadow-xs'
                         : setupStep > 2
                         ? 'bg-emerald-500 text-white'
                         : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
@@ -1345,7 +1345,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                   onClick={() => setSetupStep(3)}
                   className={`flex items-center gap-2 p-2 rounded-xl transition text-left cursor-pointer border ${
                     setupStep === 3
-                      ? 'bg-indigo-600 text-white font-bold border-indigo-600 shadow-md ring-2 ring-indigo-500/20'
+                      ? 'bg-emerald-800 text-white font-bold border-slate-600 shadow-md ring-2 ring-slate-500/20'
                       : setupStep > 3
                       ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700 font-bold'
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700 font-semibold'
@@ -1354,7 +1354,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                   <span
                     className={`w-5 h-5 rounded-md text-[11px] font-black flex items-center justify-center shrink-0 ${
                       setupStep === 3
-                        ? 'bg-white text-indigo-700 shadow-xs'
+                        ? 'bg-white text-slate-700 shadow-xs'
                         : setupStep > 3
                         ? 'bg-emerald-500 text-white'
                         : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
@@ -1373,14 +1373,14 @@ export const AIInterviewStudioPage: React.FC = () => {
                   onClick={() => setSetupStep(4)}
                   className={`flex items-center gap-2 p-2 rounded-xl transition text-left cursor-pointer border ${
                     setupStep === 4
-                      ? 'bg-indigo-600 text-white font-bold border-indigo-600 shadow-md ring-2 ring-indigo-500/20'
+                      ? 'bg-emerald-800 text-white font-bold border-slate-600 shadow-md ring-2 ring-slate-500/20'
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700 font-semibold'
                   }`}
                 >
                   <span
                     className={`w-5 h-5 rounded-md text-[11px] font-black flex items-center justify-center shrink-0 ${
                       setupStep === 4
-                        ? 'bg-white text-indigo-700 shadow-xs'
+                        ? 'bg-white text-slate-700 shadow-xs'
                         : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
                     }`}
                   >
@@ -1447,7 +1447,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                         </span>
                         <span className="text-xs text-slate-400">({currentPositionObj.title})</span>
                       </div>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-50 dark:bg-slate-950/60 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800">
                         {currentIndustryObj?.name}
                       </span>
                     </div>
@@ -1504,7 +1504,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                       }
                       setSetupStep(2);
                     }}
-                    className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm tracking-wide shadow-xs transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                    className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs sm:text-sm tracking-wide shadow-xs transition flex items-center justify-center gap-2 cursor-pointer active:scale-95"
                   >
                     <span>Tiếp tục: Phân tích JD & Ma trận kỹ năng</span>
                     <ArrowRight className="w-4 h-4" />
@@ -1518,7 +1518,7 @@ export const AIInterviewStudioPage: React.FC = () => {
               <div className="p-4 sm:p-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs space-y-6">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-50 dark:bg-slate-950/60 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800">
                       TASK 2 · JD Analyzer
                     </span>
                     <h2 className="text-base font-bold text-slate-900 dark:text-white">
@@ -1534,7 +1534,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                      <FileText className="w-3.5 h-3.5 text-indigo-500" />
+                      <FileText className="w-3.5 h-3.5 text-slate-500" />
                       <span>Nội dung Mô tả công việc (Job Description)</span>
                     </label>
                     <span className="text-[11px] text-slate-400 font-mono">
@@ -1546,17 +1546,18 @@ export const AIInterviewStudioPage: React.FC = () => {
                     value={jdText}
                     onChange={(e) => setJdText(e.target.value)}
                     placeholder="Dán toàn bộ văn bản JD tại đây (Yêu cầu chuyên môn, công nghệ bắt buộc, kỹ năng mềm, v.v.)..."
-                    className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none font-sans leading-relaxed"
+                    className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-500 resize-none font-sans leading-relaxed"
                   />
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="text-[11px] text-slate-500">
-                      💡 <em>AI chỉ phân tích một lần duy nhất tại bước này. Không gửi nguyên văn JD ở từng lượt hỏi.</em>
+                      <Lightbulb className="mr-1 inline size-3.5" aria-hidden="true" />
+                      <em>AI chỉ phân tích một lần duy nhất tại bước này. Không gửi nguyên văn JD ở từng lượt hỏi.</em>
                     </div>
                     <button
                       type="button"
                       onClick={handleAnalyzeJobDescription}
                       disabled={analyzingJd || !jdText.trim()}
-                      className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-2xs transition disabled:opacity-50 cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs flex items-center gap-1.5 shadow-2xs transition disabled:opacity-50 cursor-pointer"
                     >
                       {analyzingJd ? (
                         <>
@@ -1574,13 +1575,13 @@ export const AIInterviewStudioPage: React.FC = () => {
                 </div>
 
                 {/* Add Custom User Skill Form (Task 2.5) */}
-                <div className="p-3.5 rounded-xl border border-dashed border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/30 dark:bg-indigo-950/20 space-y-2.5">
+                <div className="p-3.5 rounded-xl border border-dashed border-slate-200 dark:border-slate-800/80 bg-slate-50/30 dark:bg-slate-950/20 space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-indigo-900 dark:text-indigo-200 flex items-center gap-1.5">
-                      <Plus className="w-3.5 h-3.5 text-indigo-600" />
+                    <span className="text-xs font-bold text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
+                      <Plus className="w-3.5 h-3.5 text-slate-600" />
                       <span>Thêm Kỹ năng / Công nghệ bạn muốn kiểm tra sâu (User Added)</span>
                     </span>
-                    <span className="text-[10px] text-indigo-600 font-semibold">Tùy biến cá nhân</span>
+                    <span className="text-[10px] text-slate-600 font-semibold">Tùy biến cá nhân</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
                     <input
@@ -1588,7 +1589,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                       value={newSkillName}
                       onChange={(e) => setNewSkillName(e.target.value)}
                       placeholder="VD: Docker, GitLab CI/CD, WebSocket, Redux..."
-                      className="sm:col-span-5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                      className="sm:col-span-5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-slate-500"
                     />
                     <select
                       value={newSkillCategory}
@@ -1614,7 +1615,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleAddCustomSkill}
-                      className="sm:col-span-2 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-1 cursor-pointer"
+                      className="sm:col-span-2 px-3 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Thêm</span>
@@ -1651,7 +1652,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                               type="checkbox"
                               checked={skill.includeInInterview}
                               onChange={() => handleToggleSkill(skill.name)}
-                              className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                              className="rounded border-slate-300 text-slate-600 focus:ring-slate-500 cursor-pointer"
                             />
                             <div className="min-w-0">
                               <div className="font-bold text-xs text-slate-900 dark:text-white truncate">
@@ -1669,7 +1670,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                                   {skill.priority === 'required' ? 'Required' : 'Preferred'}
                                 </span>
                                 {skill.source === 'user_added' && (
-                                  <span className="px-1 py-0.2 rounded text-[8px] font-bold bg-indigo-50 text-indigo-600 border border-indigo-200">
+                                  <span className="px-1 py-0.2 rounded text-[8px] font-bold bg-slate-50 text-slate-600 border border-slate-200">
                                     User
                                   </span>
                                 )}
@@ -1703,7 +1704,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleConfirmSkills}
-                    className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm tracking-wide shadow-xs transition flex items-center gap-2 cursor-pointer active:scale-95"
+                    className="px-5 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs sm:text-sm tracking-wide shadow-xs transition flex items-center gap-2 cursor-pointer active:scale-95"
                   >
                     <span>Xác nhận ma trận kỹ năng & Tiếp tục</span>
                     <ArrowRight className="w-4 h-4" />
@@ -1764,7 +1765,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                         onClick={() => setInterviewMode('REALISTIC')}
                         className={`p-2.5 rounded-lg text-xs font-bold border transition text-center cursor-pointer ${
                           interviewMode === 'REALISTIC'
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                            ? 'bg-emerald-800 text-white border-slate-600 shadow-xs'
                             : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
                         }`}
                       >
@@ -1775,7 +1776,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                         onClick={() => setInterviewMode('COACH')}
                         className={`p-2.5 rounded-lg text-xs font-bold border transition text-center cursor-pointer ${
                           interviewMode === 'COACH'
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                            ? 'bg-emerald-800 text-white border-slate-600 shadow-xs'
                             : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
                         }`}
                       >
@@ -1794,7 +1795,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                         onClick={() => setInterviewerStyle('PROFESSIONAL')}
                         className={`p-2.5 rounded-lg text-xs font-bold border transition text-center cursor-pointer ${
                           interviewerStyle === 'PROFESSIONAL'
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                            ? 'bg-emerald-800 text-white border-slate-600 shadow-xs'
                             : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
                         }`}
                       >
@@ -1805,7 +1806,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                         onClick={() => setInterviewerStyle('CHALLENGING')}
                         className={`p-2.5 rounded-lg text-xs font-bold border transition text-center cursor-pointer ${
                           interviewerStyle === 'CHALLENGING'
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                            ? 'bg-emerald-800 text-white border-slate-600 shadow-xs'
                             : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
                         }`}
                       >
@@ -1828,7 +1829,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                     type="button"
                     onClick={handleGenerateBlueprint}
                     disabled={generatingBlueprint}
-                    className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm tracking-wide shadow-xs transition flex items-center gap-2 cursor-pointer active:scale-95 disabled:opacity-50"
+                    className="px-5 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs sm:text-sm tracking-wide shadow-xs transition flex items-center gap-2 cursor-pointer active:scale-95 disabled:opacity-50"
                   >
                     {generatingBlueprint ? (
                       <>
@@ -1865,9 +1866,9 @@ export const AIInterviewStudioPage: React.FC = () => {
 
                 {/* Adaptive Learning Memory Indicator (Task 7) */}
                 {learningProfile && learningProfile.skills && learningProfile.skills.length > 0 && (
-                  <div className="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 flex items-center justify-between gap-3 flex-wrap">
-                    <div className="flex items-center gap-2 text-xs text-indigo-950 dark:text-indigo-200">
-                      <BrainCircuit className="w-4 h-4 text-indigo-600 shrink-0" />
+                  <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 flex-wrap">
+                    <div className="flex items-center gap-2 text-xs text-slate-950 dark:text-slate-200">
+                      <BrainCircuit className="w-4 h-4 text-slate-600 shrink-0" />
                       <div>
                         <span className="font-bold">Adaptive Memory đã kích hoạt: </span>
                         <span>
@@ -1878,7 +1879,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setLearningMemoryModalOpen(true)}
-                      className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 underline hover:opacity-80 cursor-pointer"
+                      className="text-[11px] font-bold text-slate-600 dark:text-slate-400 underline hover:opacity-80 cursor-pointer"
                     >
                       Xem hồ sơ ghi nhớ
                     </button>
@@ -1913,7 +1914,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                 {blueprint && blueprint.topics && (
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                      <Layers className="w-3.5 h-3.5 text-indigo-500" />
+                      <Layers className="w-3.5 h-3.5 text-slate-500" />
                       <span>Các chủ đề phỏng vấn theo Blueprint:</span>
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1924,7 +1925,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                         >
                           <div className="flex items-center justify-between font-bold text-slate-900 dark:text-white">
                             <span className="truncate">{idx + 1}. {t.topicName}</span>
-                            <span className="text-[10px] px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0 font-mono">
+                            <span className="text-[10px] px-2 py-0.5 rounded bg-slate-50 text-slate-700 border border-slate-200 shrink-0 font-mono">
                               ~{t.timeAllocationMinutes} phút · {t.questionBudget} câu
                             </span>
                           </div>
@@ -1948,9 +1949,9 @@ export const AIInterviewStudioPage: React.FC = () => {
                 )}
 
                 {/* Voice Test Strip */}
-                <div className="p-3.5 rounded-xl border border-indigo-100 dark:border-indigo-950/80 bg-indigo-50/50 dark:bg-indigo-950/30 flex items-center justify-between gap-3 flex-wrap">
-                  <div className="flex items-center gap-2 text-xs text-indigo-900 dark:text-indigo-200">
-                    <Volume2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                <div className="p-3.5 rounded-xl border border-slate-100 dark:border-slate-950/80 bg-slate-50/50 dark:bg-slate-950/30 flex items-center justify-between gap-3 flex-wrap">
+                  <div className="flex items-center gap-2 text-xs text-slate-900 dark:text-slate-200">
+                    <Volume2 className="w-4 h-4 text-slate-600 dark:text-slate-400 shrink-0" />
                     <span>Kiểm tra âm thanh phát âm chuẩn theo ngôn ngữ phỏng vấn ({interviewLang})</span>
                   </div>
                   <button
@@ -1966,7 +1967,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                           : 'Hello and welcome to your executive interview session. Let us begin.'
                       )
                     }
-                    className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 text-xs font-bold text-indigo-700 dark:text-indigo-300 shadow-2xs hover:bg-indigo-50 transition"
+                    className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300 shadow-2xs hover:bg-slate-50 transition"
                   >
                     {aiState === 'SPEAKING' ? 'Đang phát âm...' : 'Thử giọng AI'}
                   </button>
@@ -1986,7 +1987,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                     type="button"
                     onClick={handleStartSession}
                     disabled={isSubmitting}
-                    className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm tracking-wide shadow-md transition flex items-center gap-2 cursor-pointer active:scale-95 disabled:opacity-50"
+                    className="px-6 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs sm:text-sm tracking-wide shadow-md transition flex items-center gap-2 cursor-pointer active:scale-95 disabled:opacity-50"
                   >
                     {isSubmitting ? (
                       <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -2022,7 +2023,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                  <div className="flex items-center gap-1 text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                  <div className="flex items-center gap-1 text-xs font-bold text-slate-600 dark:text-slate-400">
                     <Clock className="w-3.5 h-3.5" />
                     <span>{formatTime(timeRemainingSec)}</span>
                   </div>
@@ -2045,13 +2046,13 @@ export const AIInterviewStudioPage: React.FC = () => {
               </div>
 
               {/* AI Interviewer Avatar & Speech Stage */}
-              <div className="p-5 sm:p-8 rounded-3xl bg-gradient-to-b from-indigo-950/20 to-slate-900/60 border border-slate-200/80 dark:border-slate-800 flex flex-col items-center text-center relative overflow-hidden">
+              <div className="p-5 sm:p-8 rounded-3xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 flex flex-col items-center text-center relative overflow-hidden">
                 <div className="relative mb-3">
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-xl shadow-indigo-500/30">
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-emerald-800 flex items-center justify-center text-white shadow-xl shadow-slate-500/30">
                     <BrainCircuit className="w-8 h-8 sm:w-10 sm:h-10" />
                   </div>
                   {aiState === 'SPEAKING' && (
-                    <div className="absolute -inset-2 rounded-full border-2 border-indigo-500 animate-ping opacity-60" />
+                    <div className="absolute -inset-2 rounded-full border-2 border-slate-500 animate-ping opacity-60" />
                   )}
                 </div>
 
@@ -2069,7 +2070,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                     ) : currentActivity === 'analyzing' || currentActivity === 'evaluating' || currentActivity === 'transcribing' ? (
                       <div className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
                     ) : (
-                      <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
+                      <Sparkles className="w-3.5 h-3.5 text-slate-500" />
                     )}
                     <span>{ACTIVITY_MAP[currentActivity]?.label || 'Đang sẵn sàng'}</span>
                   </div>
@@ -2082,7 +2083,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                 {tokenMetrics && (
                   <div className="flex items-center gap-3 px-3 py-1 rounded-lg bg-slate-100/70 dark:bg-slate-800/70 text-[10px] text-slate-500 dark:text-slate-400 font-mono mb-2 border border-slate-200/60 dark:border-slate-700/60">
                     <span className="flex items-center gap-1">
-                      <Cpu className="w-3 h-3 text-indigo-500" />
+                      <Cpu className="w-3 h-3 text-slate-500" />
                       In: {tokenMetrics.inputTokens} (Cached: {tokenMetrics.cachedInputTokens})
                     </span>
                     <span>•</span>
@@ -2095,7 +2096,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                 )}
 
                 {isFollowUp && (
-                  <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase bg-violet-500/10 text-violet-600 dark:text-violet-400 border border-violet-500/20 mb-2">
+                  <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase bg-slate-500/10 text-slate-600 dark:text-slate-400 border border-slate-500/20 mb-2">
                     Câu hỏi phụ đào sâu (Follow-up)
                   </span>
                 )}
@@ -2111,7 +2112,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                     onClick={() => playQuestionSpeech(currentQuestionText)}
                     className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition shadow-2xs cursor-pointer active:scale-95"
                   >
-                    <Volume2 className="w-3.5 h-3.5 text-indigo-500" />
+                    <Volume2 className="w-3.5 h-3.5 text-slate-500" />
                     <span>Nghe câu hỏi</span>
                   </button>
 
@@ -2121,7 +2122,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                     disabled={translating}
                     className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition shadow-2xs cursor-pointer active:scale-95"
                   >
-                    <Languages className="w-3.5 h-3.5 text-indigo-500" />
+                    <Languages className="w-3.5 h-3.5 text-slate-500" />
                     <span>{translating ? 'Đang dịch...' : translatedQuestion ? 'Ẩn bản dịch' : 'Dịch câu hỏi'}</span>
                   </button>
 
@@ -2140,18 +2141,18 @@ export const AIInterviewStudioPage: React.FC = () => {
 
                 {/* Translated Question Display — Clean & Compact under question */}
                 {translatedQuestion && (
-                  <div className="mt-3 p-3 rounded-2xl bg-indigo-50/90 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-xs text-slate-800 dark:text-indigo-200 space-y-1 animate-in fade-in max-w-xl w-full text-left">
+                  <div className="mt-3 p-3 rounded-2xl bg-slate-50/90 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 text-xs text-slate-800 dark:text-slate-200 space-y-1 animate-in fade-in max-w-xl w-full text-left">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold flex items-center gap-1.5 text-indigo-700 dark:text-indigo-400">
+                      <span className="font-bold flex items-center gap-1.5 text-slate-700 dark:text-slate-400">
                         <Languages className="w-3.5 h-3.5" />
                         Bản dịch câu hỏi tiếng Việt:
                       </span>
                       <button
                         type="button"
                         onClick={() => setTranslatedQuestion(null)}
-                        className="text-[11px] font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 px-1.5 py-0.5 rounded-md hover:bg-indigo-100 dark:hover:bg-indigo-900/40 transition cursor-pointer"
+                        className="text-[11px] font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 px-1.5 py-0.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-900/40 transition cursor-pointer"
                       >
-                        ✕ Đóng
+                        <X className="mr-1 inline size-3.5" aria-hidden="true" />Đóng
                       </button>
                     </div>
                     <p className="leading-relaxed font-medium text-slate-700 dark:text-slate-200">
@@ -2176,7 +2177,7 @@ export const AIInterviewStudioPage: React.FC = () => {
               <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                    <UserCheck className="w-4 h-4 text-indigo-500" />
+                    <UserCheck className="w-4 h-4 text-slate-500" />
                     <span>Câu trả lời của bạn:</span>
                   </label>
 
@@ -2188,7 +2189,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                       disabled={translating}
                       className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1 transition cursor-pointer"
                     >
-                      <Languages className="w-3.5 h-3.5 text-indigo-500" />
+                      <Languages className="w-3.5 h-3.5 text-slate-500" />
                       <span>{translating ? 'Đang dịch...' : translatedQuestion ? 'Ẩn bản dịch' : 'Dịch câu hỏi'}</span>
                     </button>
 
@@ -2205,18 +2206,18 @@ export const AIInterviewStudioPage: React.FC = () => {
 
                 {/* Visible Translated Question Banner inside Candidate Workspace */}
                 {translatedQuestion && (
-                  <div className="p-3.5 rounded-2xl bg-indigo-50/90 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-xs text-slate-800 dark:text-indigo-200 space-y-1 animate-in fade-in">
+                  <div className="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 text-xs text-slate-800 dark:text-slate-200 space-y-1 animate-in fade-in">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold flex items-center gap-1.5 text-indigo-700 dark:text-indigo-400">
+                      <span className="font-bold flex items-center gap-1.5 text-slate-700 dark:text-slate-400">
                         <Languages className="w-3.5 h-3.5" />
                         Bản dịch câu hỏi tiếng Việt:
                       </span>
                       <button
                         type="button"
                         onClick={() => setTranslatedQuestion(null)}
-                        className="text-[11px] font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 px-2 py-0.5 rounded-md hover:bg-indigo-100 dark:hover:bg-indigo-900/40 transition cursor-pointer"
+                        className="text-[11px] font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 px-2 py-0.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-900/40 transition cursor-pointer"
                       >
-                        ✕ Đóng
+                        <X className="mr-1 inline size-3.5" aria-hidden="true" />Đóng
                       </button>
                     </div>
                     <p className="leading-relaxed font-medium text-slate-700 dark:text-slate-200">
@@ -2233,7 +2234,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                     onClick={() => setSpeechLanguageMode('INTERVIEW_LANG')}
                     className={`px-2.5 py-1 rounded-lg transition ${
                       speechLanguageMode === 'INTERVIEW_LANG'
-                        ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-2xs font-black'
+                        ? 'bg-white dark:bg-slate-700 text-slate-600 dark:text-white shadow-2xs font-black'
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
@@ -2244,7 +2245,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                     onClick={() => setSpeechLanguageMode('SUPPORT_VI')}
                     className={`px-2.5 py-1 rounded-lg transition ${
                       speechLanguageMode === 'SUPPORT_VI'
-                        ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-2xs font-black'
+                        ? 'bg-white dark:bg-slate-700 text-slate-600 dark:text-white shadow-2xs font-black'
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
@@ -2270,7 +2271,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                   value={candidateTextAnswer}
                   onChange={(e) => setCandidateTextAnswer(e.target.value)}
                   placeholder={`Nhập câu trả lời bằng ${speechLanguageMode === 'SUPPORT_VI' ? 'tiếng Việt' : `tiếng ${interviewLang.toUpperCase()}`} hoặc bấm "Nói qua Micro" để nói trực tiếp...`}
-                  className="w-full p-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-xs sm:text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none leading-relaxed"
+                  className="w-full p-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-xs sm:text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-500 resize-none leading-relaxed"
                 />
 
                 <div className="flex items-center justify-between pt-1">
@@ -2292,14 +2293,14 @@ export const AIInterviewStudioPage: React.FC = () => {
                         : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                     }`}
                   >
-                    {isVoiceRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4 text-indigo-500" />}
+                    {isVoiceRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4 text-slate-500" />}
                     <span>{isVoiceRecording ? 'Đang nhận diện giọng nói (Dừng)' : 'Nói qua Micro'}</span>
                   </button>
 
                   <button
                     onClick={handleSubmitAnswer}
                     disabled={isSubmitting || !candidateTextAnswer.trim()}
-                    className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs tracking-wide shadow-md shadow-indigo-500/20 transition flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs tracking-wide shadow-md shadow-slate-500/20 transition flex items-center gap-2 disabled:opacity-50 cursor-pointer"
                   >
                     {isSubmitting ? (
                       <span>Đang xử lý...</span>
@@ -2327,7 +2328,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                     key={idx}
                     className={`p-2.5 rounded-xl ${
                       item.sender === 'AI'
-                        ? 'bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/60 dark:border-indigo-900/40 text-slate-900 dark:text-indigo-100'
+                        ? 'bg-slate-50/70 dark:bg-slate-950/40 border border-slate-200/60 dark:border-slate-900/40 text-slate-900 dark:text-slate-100'
                         : 'bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 text-slate-800 dark:text-slate-200 ml-3'
                     }`}
                   >
@@ -2339,7 +2340,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                     </div>
                     <div className="leading-relaxed">{item.text}</div>
                     {item.translatedText && (
-                      <div className="mt-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60 text-[11px] text-indigo-600 dark:text-indigo-300">
+                      <div className="mt-1 pt-1 border-t border-slate-200/60 dark:border-slate-700/60 text-[11px] text-slate-600 dark:text-slate-300">
                         <strong>Chuẩn hóa ({interviewLang}):</strong> {item.translatedText}
                       </div>
                     )}
@@ -2356,7 +2357,7 @@ export const AIInterviewStudioPage: React.FC = () => {
         {phase === 'REPORT' && report && (
           <div className="space-y-5 animate-in fade-in duration-300">
             {/* Top Score Banner with 4 Clusters */}
-            <div className="p-5 sm:p-7 rounded-3xl bg-gradient-to-r from-indigo-900 via-slate-900 to-violet-950 border border-slate-200/80 dark:border-slate-800 text-white shadow-xl flex flex-col sm:flex-row items-center justify-between gap-5">
+            <div className="p-5 sm:p-7 rounded-3xl bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-white shadow-xl flex flex-col sm:flex-row items-center justify-between gap-5">
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
@@ -2390,14 +2391,14 @@ export const AIInterviewStudioPage: React.FC = () => {
 
               <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center">
                 <div className="text-xs font-bold text-slate-500 dark:text-slate-400">Giao tiếp (Communication)</div>
-                <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400 mt-1">
+                <div className="text-2xl font-black text-slate-600 dark:text-slate-400 mt-1">
                   {report.communicationScore || report.overallScore}
                 </div>
               </div>
 
               <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center">
                 <div className="text-xs font-bold text-slate-500 dark:text-slate-400">Ngôn ngữ (Language)</div>
-                <div className="text-2xl font-black text-violet-600 dark:text-violet-400 mt-1">
+                <div className="text-2xl font-black text-slate-600 dark:text-slate-400 mt-1">
                   {report.languageScore}
                 </div>
                 {report.isAnyAnswerTranslated && (
@@ -2449,8 +2450,8 @@ export const AIInterviewStudioPage: React.FC = () => {
             {/* Question Breakdown */}
             {report.questionReviews && report.questionReviews.length > 0 && (
               <div className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-3">
-                <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-indigo-500" />
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                  <BookOpen className="w-4 h-4 text-slate-500" />
                   <span>Phân tích chi tiết từng câu hỏi</span>
                 </h3>
 
@@ -2462,12 +2463,12 @@ export const AIInterviewStudioPage: React.FC = () => {
                     >
                       <div className="flex items-center justify-between font-bold text-slate-900 dark:text-white">
                         <span>Câu {rev.turnNumber || idx + 1}: {rev.question}</span>
-                        <span className="text-indigo-600 dark:text-indigo-400 font-black">{rev.score}đ</span>
+                        <span className="text-slate-600 dark:text-slate-400 font-black">{rev.score}đ</span>
                       </div>
                       <p className="text-slate-600 dark:text-slate-400 italic">
                         <strong>Bạn đã trả lời:</strong> "{rev.candidateAnswer}"
                       </p>
-                      <div className="p-2.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/40 border border-indigo-200/60 dark:border-indigo-900/40 text-slate-800 dark:text-indigo-200">
+                      <div className="p-2.5 rounded-xl bg-slate-50/60 dark:bg-slate-950/40 border border-slate-200/60 dark:border-slate-900/40 text-slate-800 dark:text-slate-200">
                         <strong>Gợi ý câu trả lời mẫu:</strong> {rev.suggestedAnswer}
                       </div>
                     </div>
@@ -2479,7 +2480,7 @@ export const AIInterviewStudioPage: React.FC = () => {
             {/* Linked Learning Recommendations */}
             {report.learningRecommendations && report.learningRecommendations.length > 0 && (
               <div className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-3">
-                <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                   <TrendingUp className="w-4 h-4 text-emerald-500" />
                   <span>Lộ trình ôn tập gợi ý trên VocabFlow</span>
                 </h3>
@@ -2489,16 +2490,16 @@ export const AIInterviewStudioPage: React.FC = () => {
                     <Link
                       key={idx}
                       to={rec.targetUrl}
-                      className="p-3 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-indigo-500/60 bg-slate-50/50 dark:bg-slate-800/40 transition flex items-center justify-between group"
+                      className="p-3 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-slate-500/60 bg-slate-50/50 dark:bg-slate-800/40 transition flex items-center justify-between group"
                     >
                       <div>
-                        <div className="text-[10px] font-black uppercase text-indigo-600 dark:text-indigo-400">
+                        <div className="text-[10px] font-black uppercase text-slate-600 dark:text-slate-400">
                           {rec.domain}
                         </div>
                         <div className="font-bold text-xs text-slate-900 dark:text-white">{rec.title}</div>
                         <div className="text-[11px] text-slate-500 dark:text-slate-400">{rec.reason}</div>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-500 transition-transform group-hover:translate-x-0.5" />
+                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-slate-500 transition-transform group-hover:translate-x-0.5" />
                     </Link>
                   ))}
                 </div>
@@ -2508,7 +2509,7 @@ export const AIInterviewStudioPage: React.FC = () => {
             <div className="flex justify-center pt-2">
               <button
                 onClick={() => setPhase('SETUP')}
-                className="px-6 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition flex items-center gap-2 cursor-pointer"
+                className="px-6 py-2.5 rounded-2xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs shadow-md transition flex items-center gap-2 cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>Thực hiện buổi phỏng vấn mới</span>
@@ -2523,7 +2524,7 @@ export const AIInterviewStudioPage: React.FC = () => {
             <div className="w-full max-w-lg p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-3">
               <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
                 <div className="flex items-center gap-2 font-black text-sm text-slate-900 dark:text-white">
-                  <Upload className="w-4 h-4 text-indigo-500" />
+                  <Upload className="w-4 h-4 text-slate-500" />
                   <span>Nạp tài liệu câu hỏi (Word / PDF / Text)</span>
                 </div>
                 <button onClick={() => setDocModalOpen(false)} className="text-slate-400 hover:text-slate-600">
@@ -2540,7 +2541,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                   value={docTitle}
                   onChange={(e) => setDocTitle(e.target.value)}
                   placeholder="VD: 50 Câu hỏi phỏng vấn Chuyên môn"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-slate-500"
                 />
               </div>
 
@@ -2553,7 +2554,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                   value={docRawText}
                   onChange={(e) => setDocRawText(e.target.value)}
                   placeholder="Dán nội dung câu hỏi tại đây..."
-                  className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none font-mono"
+                  className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-500 resize-none font-mono"
                 />
               </div>
 
@@ -2567,7 +2568,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                 <button
                   onClick={handleUploadDocument}
                   disabled={uploadingDoc || !docRawText.trim()}
-                  className="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs disabled:opacity-50"
+                  className="px-4 py-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs disabled:opacity-50"
                 >
                   {uploadingDoc ? 'Đang trích xuất...' : 'Trích xuất & Lưu'}
                 </button>
@@ -2599,7 +2600,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                   value={proposalName}
                   onChange={(e) => setProposalName(e.target.value)}
                   placeholder="VD: Data Protection Officer"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-slate-500"
                 />
               </div>
 
@@ -2610,7 +2611,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                   value={proposalDesc}
                   onChange={(e) => setProposalDesc(e.target.value)}
                   placeholder="Mô tả ngắn gọn về vị trí..."
-                  className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+                  className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-500 resize-none"
                 />
               </div>
 
@@ -2624,7 +2625,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                 <button
                   onClick={handleSubmitProposal}
                   disabled={submittingProposal || !proposalName.trim()}
-                  className="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs disabled:opacity-50"
+                  className="px-4 py-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs disabled:opacity-50"
                 >
                   {submittingProposal ? 'Đang gửi...' : 'Gửi đề xuất'}
                 </button>
@@ -2639,7 +2640,7 @@ export const AIInterviewStudioPage: React.FC = () => {
             <div className="w-full max-w-lg p-5 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
                 <div className="flex items-center gap-2 font-black text-sm sm:text-base text-slate-900 dark:text-white">
-                  <BrainCircuit className="w-5 h-5 text-indigo-500" />
+                  <BrainCircuit className="w-5 h-5 text-slate-500" />
                   <span>Hồ sơ Ghi nhớ Năng lực (Learning Memory)</span>
                 </div>
                 <button
@@ -2661,7 +2662,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                       type="checkbox"
                       checked={learningProfile?.personalizationEnabled ?? true}
                       onChange={(e) => handleTogglePersonalization(e.target.checked)}
-                      className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                      className="rounded border-slate-300 text-slate-600 focus:ring-slate-500 cursor-pointer"
                     />
                   </div>
                 </div>
@@ -2709,8 +2710,8 @@ export const AIInterviewStudioPage: React.FC = () => {
                 </div>
 
                 {learningProfile?.communicationPatterns && learningProfile.communicationPatterns.length > 0 && (
-                  <div className="p-2.5 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 text-xs space-y-1">
-                    <span className="font-bold text-indigo-900 dark:text-indigo-300">Mẫu giao tiếp ghi nhận:</span>
+                  <div className="p-2.5 rounded-xl bg-slate-50/50 dark:bg-slate-950/30 border border-slate-100 dark:border-slate-900/50 text-xs space-y-1">
+                    <span className="font-bold text-slate-900 dark:text-slate-300">Mẫu giao tiếp ghi nhận:</span>
                     <ul className="list-disc list-inside text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5">
                       {learningProfile.communicationPatterns.map((pat, idx) => (
                         <li key={idx}>{pat}</li>
@@ -2732,7 +2733,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setLearningMemoryModalOpen(false)}
-                  className="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer"
+                  className="px-4 py-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs cursor-pointer"
                 >
                   Đóng
                 </button>
@@ -2746,7 +2747,7 @@ export const AIInterviewStudioPage: React.FC = () => {
           <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
               {/* Header */}
-              <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-gradient-to-r from-amber-500/10 via-indigo-500/5 to-transparent">
+              <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-900">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-600 dark:text-amber-400">
                     <Lightbulb className="w-5 h-5" />
@@ -2853,7 +2854,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                 ) : hintContent ? (
                   <div className="space-y-4 animate-in fade-in">
                     {/* Read-Along Speech Control Bar */}
-                    <div className="flex items-center justify-between p-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/50">
+                    <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-50/70 dark:bg-slate-950/40 border border-slate-100 dark:border-slate-900/50">
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
@@ -2867,14 +2868,14 @@ export const AIInterviewStudioPage: React.FC = () => {
                           className={`px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-2 transition cursor-pointer shadow-xs ${
                             isPlayingHintAudio
                               ? 'bg-rose-600 text-white animate-pulse'
-                              : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                              : 'bg-emerald-800 hover:bg-emerald-900 text-white'
                           }`}
                         >
                           {isPlayingHintAudio ? <Pause className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
                           <span>{isPlayingHintAudio ? 'Dừng phát âm' : 'Nghe phát âm chuẩn'}</span>
                         </button>
                         {isPlayingHintAudio && (
-                          <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
+                          <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400 flex items-center gap-1">
                             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
                             Đang đọc mẫu...
                           </span>
@@ -2897,13 +2898,13 @@ export const AIInterviewStudioPage: React.FC = () => {
                             navigator.clipboard.writeText(hintContent.text);
                             alert('Đã sao chép nội dung gợi ý!');
                           }}
-                          className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+                          className="text-[11px] font-bold text-slate-600 dark:text-slate-400 hover:underline flex items-center gap-1 cursor-pointer"
                         >
                           <Copy className="w-3 h-3" />
                           <span>Sao chép</span>
                         </button>
                       </div>
-                      <div className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white leading-relaxed whitespace-pre-line selection:bg-indigo-200">
+                      <div className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white leading-relaxed whitespace-pre-line selection:bg-slate-200">
                         {hintContent.text}
                       </div>
                     </div>
@@ -2955,7 +2956,7 @@ export const AIInterviewStudioPage: React.FC = () => {
                       stopHintSpeech();
                       setHintModalOpen(false);
                     }}
-                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95"
+                    className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95"
                   >
                     <span>Đã hiểu & Bắt đầu trả lời</span>
                     <ArrowRight className="w-3.5 h-3.5" />

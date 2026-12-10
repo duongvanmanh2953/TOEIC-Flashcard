@@ -103,10 +103,13 @@ export const PlacementTestPage: React.FC = () => {
           <div className="grid grid-cols-2 gap-4 py-3">
             <div className="card-brand-effect p-4 rounded-2xl bg-brand-500/[0.06] dark:bg-brand-500/[0.12] backdrop-blur-xl border border-brand-400/40 text-left">
               <span className="text-xs font-black uppercase text-brand-600 dark:text-brand-400">
-                Estimated CEFR Level
+                Mức ước lượng theo khung CEFR
               </span>
               <p className="text-3xl font-black text-brand-700 dark:text-brand-300 mt-1">
                 {result.estimatedLevel}
+              </p>
+              <p className="mt-1 text-sm font-semibold text-slate-600 dark:text-slate-300">
+                Mốc trong không gian {activeLanguage?.name || 'ngôn ngữ'}: {result.languageLevel || result.estimatedLevel}
               </p>
             </div>
             <div className="card-brand-effect p-4 rounded-2xl bg-cyan-500/[0.06] dark:bg-cyan-500/[0.12] backdrop-blur-xl border border-cyan-400/40 text-left">
@@ -142,7 +145,7 @@ export const PlacementTestPage: React.FC = () => {
               >
                 <option value="COMMUNICATION">Giao tiếp đời sống thực tế & Phản xạ tự nhiên</option>
                 <option value="CAREER">Tiếng Anh công sở, đàm phán & Thăng tiến sự nghiệp</option>
-                <option value="EXAM">Luyện thi chứng chỉ quốc tế (TOEIC / IELTS / HSK / JLPT)</option>
+                <option value="EXAM">Luyện thi chứng chỉ phù hợp với ngôn ngữ đang học</option>
                 <option value="TRAVEL">Du lịch & Giao lưu văn hóa toàn cầu</option>
               </select>
             </div>
@@ -183,7 +186,8 @@ export const PlacementTestPage: React.FC = () => {
               try {
                 await api.post('/learning-journey/profile', {
                   languageId: activeLanguage?.id || 'en',
-                  targetLevel: result.estimatedLevel === 'C1' ? 'C2' : result.estimatedLevel === 'B2' ? 'C1' : 'B1',
+                  currentEstimatedLevel: result.languageLevel || result.estimatedLevel,
+                  targetLevel: result.suggestedTargetLevel || (result.estimatedLevel === 'C1' ? 'C2' : result.estimatedLevel === 'B2' ? 'C1' : 'A2'),
                   learningGoal: goal,
                   dailyStudyMinutes: dailyMins,
                   strengths: result.strongAreas,
@@ -205,6 +209,17 @@ export const PlacementTestPage: React.FC = () => {
   }
 
   const currentQ = questions[currentIndex];
+  if (!currentQ && questions.length === 0) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-12">
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-6 text-center dark:border-amber-900 dark:bg-amber-950/40">
+          <h1 className="text-xl font-bold text-slate-950 dark:text-white">Chưa có bài xếp lớp cho {activeLanguage?.name || 'ngôn ngữ này'}</h1>
+          <p className="mt-2 text-sm leading-6 text-slate-700 dark:text-slate-300">Không dùng bài thi tiếng Anh để ước lượng trình độ của ngôn ngữ khác. Bạn có thể đặt mốc hiện tại và mục tiêu trong lộ trình.</p>
+          <button type="button" onClick={() => navigate('/journey')} className="mt-4 min-h-11 rounded-xl bg-emerald-800 px-4 py-2 text-sm font-bold text-white">Mở lộ trình học</button>
+        </div>
+      </div>
+    );
+  }
   if (!currentQ) return null;
 
   return (

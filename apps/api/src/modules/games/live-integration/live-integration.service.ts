@@ -46,7 +46,12 @@ export class LiveIntegrationService {
     config?: { roomId?: string; sessionToken?: string },
   ): Promise<LiveConnectionResult> {
     const code = roomCode.toUpperCase();
+    const previous = this.activeRoomProviders.get(code);
     this.activeRoomProviders.set(code, provider);
+    if (previous && previous !== provider) {
+      if (previous === 'MOCK') await this.mockAdapter.disconnect(code);
+      else await this.tiktokAdapter.disconnect(code);
+    }
 
     if (provider === 'MOCK') {
       return await this.mockAdapter.connect(code, channelOrUsername);
@@ -61,6 +66,7 @@ export class LiveIntegrationService {
   async disconnectRoomLive(roomCode: string): Promise<void> {
     const code = roomCode.toUpperCase();
     const currentProvider = this.activeRoomProviders.get(code);
+    this.activeRoomProviders.delete(code);
 
     if (currentProvider === 'MOCK') {
       await this.mockAdapter.disconnect(code);
@@ -68,13 +74,13 @@ export class LiveIntegrationService {
       await this.tiktokAdapter.disconnect(code);
     }
 
-    this.activeRoomProviders.delete(code);
+
   }
 
   /**
    * Get current live status
    */
-  getLiveStatus(roomCode: string): { status: LiveConnectionStatus; provider: LiveProviderType } {
+  getLiveStatus(roomCode: string): { status: LiveConnectionStatus; provider: LiveProviderType; channelOrUsername?: string; roomId?: string; message?: string } {
     const code = roomCode.toUpperCase();
     const provider = this.activeRoomProviders.get(code) || 'MOCK';
     const status =
@@ -82,7 +88,7 @@ export class LiveIntegrationService {
         ? this.mockAdapter.getStatus(code)
         : this.tiktokAdapter.getStatus(code);
 
-    return { status, provider };
+    return (provider === 'TIKTOK_LIVE' && this.tiktokAdapter.getConnection(code)) || { status, provider };
   }
 
   /**

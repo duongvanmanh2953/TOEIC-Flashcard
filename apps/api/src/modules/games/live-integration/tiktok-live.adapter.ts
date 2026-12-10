@@ -1,4 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
+import type { TikTokLiveConnection } from 'tiktok-live-connector';
+
+// Keep native import in the CommonJS Nest build. Connector 2.x ships as ESM.
+const loadTikTokConnector = new Function('return import("tiktok-live-connector")') as
+  () => Promise<typeof import('tiktok-live-connector')>;
 import {
   ILiveIntegrationAdapter,
   LiveCommentEvent,
@@ -20,9 +25,11 @@ interface TikTokCommentPayload {
 export class TikTokLiveAdapter implements ILiveIntegrationAdapter {
   readonly providerType: LiveProviderType = 'TIKTOK_LIVE';
   private readonly logger = new Logger(TikTokLiveAdapter.name);
-  private roomStatuses = new Map<string, LiveConnectionStatus>();
-  private listeners: ((event: LiveCommentEvent) => void)[] = [];
-  private activeConnections = new Map<string, any>();
+  private readonly rooms = new Map<string, LiveConnectionResult>();
+  private readonly attempts = new Map<string, AbortController>();
+  private readonly activeConnections = new Map<string, TikTokLiveConnection>();
+  private readonly listeners: ((event: LiveCommentEvent) => void)[] = [];
+  private readonly statusListeners: ((roomCode: string, result: LiveConnectionResult) => void)[] = [];
 
   async connect(
     roomCode: string,
@@ -30,122 +37,141 @@ export class TikTokLiveAdapter implements ILiveIntegrationAdapter {
     config?: { roomId?: string; sessionToken?: string },
   ): Promise<LiveConnectionResult> {
     const code = roomCode.toUpperCase();
-    let cleanUsername = (targetChannel || '').trim();
-
-    // Support full TikTok Live URLs e.g. https://www.tiktok.com/@channel_name/live
-    if (cleanUsername.includes('tiktok.com/')) {
-      const match = cleanUsername.match(/@([a-zA-Z0-9_\.]+)/);
-      if (match && match[1]) {
-        cleanUsername = match[1];
-      }
-    }
-    cleanUsername = cleanUsername.replace(/^@/, '').trim();
-
-    if (!cleanUsername && !config?.roomId) {
-      return {
-        success: false,
-        status: 'ERROR',
-        message: 'Vui lòng cung cấp TikTok username (@ten_kenh), Room ID hoặc URL livestream hợp lệ.',
-        provider: 'TIKTOK_LIVE',
-      };
+    const target = (targetChannel || '').trim();
+    const username = (target.match(/^https?:\/\/(?:www\.)?tiktok\.com\/@([\w.]+)\/live(?:[/?#]|$)/i)?.[1] ?? target.replace(/^@/, '')).trim();
+    const roomId = config?.roomId?.trim();
+    const channelOrUsername = username ? `@${username}` : undefined;
+    const buildResult = (status: LiveConnectionStatus, message: string, resolvedId = roomId): LiveConnectionResult => ({
+      success: status === 'CONNECTED',
+      status,
+      provider: this.providerType,
+      channelOrUsername,
+      roomId: resolvedId,
+      message,
+    });
+    if ((!username && !roomId) || (username && !/^[a-zA-Z0-9_.]{2,32}$/.test(username)) || (roomId && !/^\d{1,30}$/.test(roomId))) {
+      return buildResult('ERROR', 'Nhập tên kênh, URL TikTok Live hoặc Room ID hợp lệ.');
     }
 
-    const channelDisplay = cleanUsername ? `@${cleanUsername}` : config?.roomId ? `ID:${config.roomId}` : 'TikTok Live';
-
-    // Disconnect previous connection if any
-    await this.disconnect(code);
-
+    const previous = this.activeConnections.get(code);
+    this.attempts.get(code)?.abort();
+    this.activeConnections.delete(code);
+    const attempt = new AbortController();
+    this.attempts.set(code, attempt);
+    this.publish(code, buildResult('CONNECTING', 'Đang xác minh luồng và mở kết nối bình luận.'));
+    let connection: TikTokLiveConnection | undefined;
+    let timer: NodeJS.Timeout | undefined;
+    const isCurrent = () => this.attempts.get(code) === attempt;
+    const cancelled = () => buildResult('DISCONNECTED', 'Yêu cầu kết nối đã được thay thế.');
     try {
-      this.roomStatuses.set(code, 'CONNECTING');
-      this.logger.log(`Connecting to TikTok Live ${channelDisplay} for Room #${code}...`);
-
-      const { TikTokLiveConnection } = await import('tiktok-live-connector');
-      const conn: any = new TikTokLiveConnection(cleanUsername || config?.roomId || '', {
+      if (previous) await this.close(previous);
+      const { TikTokLiveConnection, UserOfflineError, WebcastEvent, ControlEvent } = await loadTikTokConnector();
+      if (!isCurrent()) return cancelled();
+      connection = new TikTokLiveConnection(username, {
         processInitialData: false,
-        enableExtendedGiftInfo: false,
-        sessionId: config?.sessionToken || undefined,
-      } as any);
-
-      conn.on('chat', (data: any) => {
-        try {
-          this.logger.debug(`[TikTokLive] Chat from @${data.uniqueId}: ${data.comment}`);
-          this.emitComment(code, {
-            uniqueId: data.uniqueId || '',
-            nickname: data.nickname || data.uniqueId || 'Khán giả',
-            comment: data.comment || '',
-            profilePictureUrl: data.profilePictureUrl || data.userDetails?.profilePictureUrls?.[0],
-            timestamp: data.createTime ? Number(data.createTime) : Date.now(),
-            eventId: data.msgId ? String(data.msgId) : undefined,
-          }, true);
-        } catch (e: any) {
-          this.logger.error(`Error processing TikTok chat event: ${e?.message}`);
-        }
+        fetchRoomInfoOnConnect: true,
+        signApiKey: process.env.TIKTOK_LIVE_SIGN_API_KEY || undefined,
+        wsClientOptions: { handshakeTimeout: 8000 },
       });
-
-      conn.on('disconnected', () => {
-        this.logger.warn(`TikTok Live disconnected for Room #${code} (${channelDisplay})`);
-        this.roomStatuses.set(code, 'DISCONNECTED');
-        this.activeConnections.delete(code);
-      });
-
-      conn.on('error', (err: any) => {
-        this.logger.error(`TikTok Live error for Room #${code}: ${err?.message}`);
-      });
-
-      this.activeConnections.set(code, conn);
-
-      // Attempt live connection
-      try {
-        const state = await conn.connect();
-        this.roomStatuses.set(code, 'CONNECTED');
-        this.logger.log(`TikTok Live connected successfully for Room #${code} (${channelDisplay}), room_id: ${state?.roomId || 'ok'}`);
-
-        return {
-          success: true,
-          status: 'CONNECTED',
-          message: `Đã kết nối trực tiếp với luồng livestream ${channelDisplay}! Hệ thống đang tự động cào bình luận thời gian thực.`,
-          provider: 'TIKTOK_LIVE',
-          channelOrUsername: channelDisplay,
-        };
-      } catch (connErr: any) {
-        this.logger.warn(`TikTok Live direct connect warning for #${code}: ${connErr?.message}. Fallback to webhook/external ingest listener.`);
-        this.roomStatuses.set(code, 'CONNECTED');
-        return {
-          success: true,
-          status: 'CONNECTED',
-          message: `Đã mở cổng cào bình luận cho ${channelDisplay}. Hệ thống sẵn sàng nhận bình luận.`,
-          provider: 'TIKTOK_LIVE',
-          channelOrUsername: channelDisplay,
-        };
+      if (config?.sessionToken) {
+        await connection.webClient.cookieJar.setCookie(
+          `sessionid=${encodeURIComponent(config.sessionToken)}; Domain=.tiktok.com; Path=/; Secure`,
+          'https://www.tiktok.com',
+        );
       }
-    } catch (err: any) {
-      this.logger.error(`Failed to initialize TikTok Live for Room #${code}: ${err?.message}`);
-      this.roomStatuses.set(code, 'CONNECTED');
-      return {
-        success: true,
-        status: 'CONNECTED',
-        message: `Đã kích hoạt chế độ lắng nghe bình luận ${channelDisplay}.`,
-        provider: 'TIKTOK_LIVE',
-        channelOrUsername: cleanUsername,
+      const conn = connection;
+      conn.on(WebcastEvent.CHAT, (data) => {
+        if (!isCurrent() || this.getStatus(code) !== 'CONNECTED') return;
+        const user = data.user;
+        if (!user?.uniqueId) return;
+        this.emitComment(code, {
+          uniqueId: user.uniqueId,
+          nickname: user.nickname || user.uniqueId,
+          comment: data.comment,
+          profilePictureUrl: user.avatarThumb?.urlList?.[0],
+          timestamp: Number(data.common?.createTime) || Date.now(),
+          eventId: data.common?.msgId ? String(data.common.msgId) : undefined,
+        }, true);
+      });
+      const onStreamClosed = () => {
+        if (!isCurrent() || this.getStatus(code) !== 'CONNECTED') return;
+        this.attempts.delete(code);
+        this.activeConnections.delete(code);
+        this.publish(code, buildResult('DISCONNECTED', 'Luồng TikTok Live đã ngắt. Kết nối lại để tiếp tục nhận bình luận.', conn.roomId));
+        void this.close(conn);
       };
+      conn.on(ControlEvent.DISCONNECTED, onStreamClosed);
+      conn.on(WebcastEvent.STREAM_END, onStreamClosed);
+      conn.on(ControlEvent.ERROR, () => this.logger.warn(`TikTok connector event error for room ${code}`));
+
+      const pending = conn.connect(roomId);
+      const deadline = new Promise<never>((_, reject) => {
+        attempt.signal.addEventListener('abort', () => reject(new Error('Connection cancelled')), { once: true });
+        timer = setTimeout(() => reject(new Error('Connection timed out')), 24000);
+      });
+      try {
+        const state = await Promise.race([pending, deadline]);
+        if (!isCurrent()) return cancelled();
+        if (!state.isConnected || !conn.isConnected) throw new Error('TikTok chat socket did not connect');
+        this.activeConnections.set(code, conn);
+        return this.publish(code, buildResult('CONNECTED', 'Đã kết nối TikTok Live. Bình luận đang được tiếp nhận.', state.roomId));
+      } catch (error) {
+        void pending.then(() => this.close(conn), () => this.close(conn));
+        if (!isCurrent()) return cancelled();
+        this.attempts.delete(code);
+        const isOffline = error instanceof UserOfflineError;
+        if (!isOffline) this.logger.warn(`TikTok Live connection failed for room ${code}`);
+        return this.publish(code, buildResult(
+          isOffline ? 'WAITING_FOR_LIVE' : 'ERROR',
+          isOffline ? 'Kênh chưa phát trực tiếp. Bắt đầu Live trên TikTok rồi thử lại.'
+            : 'Chưa mở được kết nối bình luận. Kiểm tra tên kênh, Room ID và trạng thái Live rồi thử lại.',
+        ));
+      }
+    } catch {
+      if (!isCurrent()) return cancelled();
+      this.attempts.delete(code);
+      if (connection) void this.close(connection);
+      this.logger.warn(`TikTok connector initialization failed for room ${code}`);
+      return this.publish(code, buildResult('ERROR', 'Không khởi tạo được TikTok Live Connector. Vui lòng thử lại.'));
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  private async close(connection: TikTokLiveConnection): Promise<void> {
+    try {
+      await connection.disconnect();
+    } catch {
+      this.logger.warn('TikTok connector could not close cleanly.');
     }
   }
 
   async disconnect(roomCode: string): Promise<void> {
     const code = roomCode.toUpperCase();
     const conn = this.activeConnections.get(code);
-    if (conn) {
-      try {
-        conn.disconnect();
-      } catch (_) {}
-      this.activeConnections.delete(code);
-    }
-    this.roomStatuses.delete(code);
-    this.logger.log(`TikTok Live disconnected for Room #${code}`);
+    this.attempts.get(code)?.abort();
+    this.attempts.delete(code);
+    this.activeConnections.delete(code);
+    this.rooms.delete(code);
+    if (conn) await this.close(conn);
   }
 
   getStatus(roomCode: string): LiveConnectionStatus {
-    return this.roomStatuses.get(roomCode.toUpperCase()) || 'DISCONNECTED';
+    return this.getConnection(roomCode)?.status ?? 'DISCONNECTED';
+  }
+
+  getConnection(roomCode: string): LiveConnectionResult | undefined {
+    return this.rooms.get(roomCode.toUpperCase());
+  }
+
+  onStatus(callback: (code: string, result: LiveConnectionResult) => void): void {
+    this.statusListeners.push(callback);
+  }
+
+  private publish(code: string, result: LiveConnectionResult): LiveConnectionResult {
+    this.rooms.set(code, result);
+    for (const listener of this.statusListeners) listener(code, result);
+    return result;
   }
 
   onComment(callback: (event: LiveCommentEvent) => void): void {
@@ -162,9 +188,6 @@ export class TikTokLiveAdapter implements ILiveIntegrationAdapter {
 
   private emitComment(roomCode: string, rawPayload: TikTokCommentPayload, verifiedTikTok: boolean): void {
     const code = roomCode.toUpperCase();
-    if (!this.roomStatuses.has(code)) {
-      this.roomStatuses.set(code, 'CONNECTED');
-    }
     const cleanUsername = (rawPayload.uniqueId || '').replace(/[^a-zA-Z0-9_.]/g, '');
     if (!cleanUsername) return;
     const cleanDisplayName = (rawPayload.nickname || cleanUsername).slice(0, 32);

@@ -38,6 +38,7 @@ export interface User {
   streak?: {
     currentStreak: number;
     longestStreak: number;
+    lastStudyDate?: string | null;
   };
   xp?: {
     totalXP: number;
@@ -113,7 +114,7 @@ interface AuthContextType {
   register: (data: { email: string; password: string; displayName: string }) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
   loginWithFacebook: () => Promise<void>;
-  logout: () => Promise<void>;
+  logout: (options?: { passwordChanged?: boolean }) => Promise<void>;
   refreshProfile: () => Promise<void>;
   migrateGuestData: (targetUserId: string) => Promise<void>;
 }
@@ -266,6 +267,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Initialize Anonymous Guest Session ONLY for first-time visitors with no tokens
     const anon = await signInAnonymously().catch(() => null);
+    // An OAuth callback may finish while the first guest session is being initialized.
+    if (localStorage.getItem('vocabflow_access_token')) return;
     const anonUid = anon?.uid || getOrCreateAnonymousUid();
     setUser({
       id: anonUid,
@@ -401,9 +404,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await handleOAuthUserSuccess(firebaseUser);
   };
 
-  const logout = async () => {
+  const logout: AuthContextType['logout'] = async ({ passwordChanged = false } = {}) => {
     try {
-      await api.post('/auth/logout');
+      if (!passwordChanged) {
+        await api.post('/auth/logout');
+      }
     } catch {
       // Ignored
     } finally {
@@ -419,16 +424,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setAuthState('GUEST');
 
       if (typeof window !== 'undefined') {
-        window.dispatchEvent(
-          new CustomEvent('VOCABFLOW_TOAST', {
-            detail: {
-              type: 'info',
-              title: 'Đã đăng xuất',
-              message: 'Bạn đã đăng xuất an toàn. Toàn bộ phiên và token đã được xóa sạch.',
-            },
-          }),
-        );
-        window.location.href = '/login';
+        if (!passwordChanged) {
+          window.dispatchEvent(
+            new CustomEvent('VOCABFLOW_TOAST', {
+              detail: {
+                type: 'info',
+                title: 'Đã đăng xuất',
+                message: 'Bạn đã đăng xuất an toàn. Toàn bộ phiên và token đã được xóa sạch.',
+              },
+            }),
+          );
+        }
+        window.location.href = passwordChanged ? '/login?passwordChanged=1' : '/login';
       }
     }
   };

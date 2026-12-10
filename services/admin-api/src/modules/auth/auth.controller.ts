@@ -22,6 +22,7 @@ import { Public } from '../../common/decorators/public.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { OAuthService } from './oauth.service';
+import { clearAuthCookies, getAuthCookieOptions } from './auth-cookies';
 
 @ApiTags('Authentication')
 @Controller('auth')
@@ -31,21 +32,9 @@ export class AuthController {
     private oauthService: OAuthService,
   ) {}
 
-  private getCookieOptions() {
-    const isProduction = process.env.NODE_ENV === 'production';
-    const cookieDomain = process.env.COOKIE_DOMAIN || (isProduction ? '.vocalflow.site' : undefined);
-    return {
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: (isProduction ? 'none' : 'lax') as 'none' | 'lax',
-      path: '/',
-      ...(cookieDomain ? { domain: cookieDomain } : {}),
-    };
-  }
-
   private setAuthCookies(res: Response, accessToken?: string, refreshToken?: string) {
     if (!res) return;
-    const cookieOptions = this.getCookieOptions();
+    const cookieOptions = getAuthCookieOptions();
     const fifteenDaysMs = 15 * 24 * 60 * 60 * 1000; // 15 days policy
 
     if (accessToken) {
@@ -61,13 +50,6 @@ export class AuthController {
         maxAge: fifteenDaysMs,
       });
     }
-  }
-
-  private clearAuthCookies(res: Response) {
-    if (!res) return;
-    const cookieOptions = this.getCookieOptions();
-    res.clearCookie('token', cookieOptions);
-    res.clearCookie('refreshToken', cookieOptions);
   }
 
   @Public()
@@ -168,7 +150,7 @@ export class AuthController {
     @CurrentUser('id') userId: string,
     @Res({ passthrough: true }) res: Response,
   ) {
-    this.clearAuthCookies(res);
+    clearAuthCookies(res);
     return this.authService.logout(userId);
   }
 
@@ -263,8 +245,9 @@ export class AuthController {
     @Body() dto: ChangePasswordDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    this.clearAuthCookies(res);
-    return this.authService.changePassword(userId, dto);
+    const result = await this.authService.changePassword(userId, dto);
+    clearAuthCookies(res);
+    return result;
   }
 
   @Public()

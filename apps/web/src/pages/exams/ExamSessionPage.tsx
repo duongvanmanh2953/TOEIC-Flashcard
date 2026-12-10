@@ -219,7 +219,7 @@ export const ExamSessionPage: React.FC = () => {
       </header>
 
       {/* Main Body Layout */}
-      <div className="flex-1 max-w-7xl mx-auto w-full p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-4 gap-6">
+      <div className="flex-1 w-full mx-auto w-full p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-4 gap-6">
         {/* Left / Center Area: Question Canvas */}
         <div className="lg:col-span-3 flex flex-col justify-between space-y-6">
           <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-6">

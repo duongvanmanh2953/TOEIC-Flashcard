@@ -65,7 +65,7 @@ export const TreasureMapGame: React.FC<TreasureMapGameProps> = ({
   }
 
   return (
-    <div className="w-full max-w-5xl mx-auto space-y-4 select-none">
+    <div className="w-full w-full mx-auto space-y-4 select-none">
       {/* 2. TOP HUD: BACK, TITLE, STARS & RESTART */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4 rounded-2xl bg-white border-2 border-slate-200 shadow-xs">
         {/* Back Button & Title */}

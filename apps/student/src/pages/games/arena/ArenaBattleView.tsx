@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, FastForward, X } from 'lucide-react';
-import { ArenaEnvironment, ArenaPanel, AnswerFrame, QuestionStageFrame } from './AstralFrames';
+import { ArenaPanel, AnswerFrame, QuestionStageFrame } from './AstralFrames';
+import { BattleQuestionMap, type QuestionMapItem } from '@vocabflow/shared/src/components/arena/BattleQuestionMap';
+import { UserAvatar } from '@vocabflow/shared/src/components/arena/UserAvatar';
 import { ArenaExplanationCard } from './ArenaExplanationCard';
 import {
   AnimatedScore,
@@ -16,10 +18,19 @@ import {
 
 interface ArenaBattleViewProps {
   gameMode?: string;
+  roomTitle?: string;
+  hostName?: string;
+  onPause?: () => void;
+  showLeaderboard?: boolean;
+  soundEnabled?: boolean;
+  onToggleSound?: () => void;
+  history?: QuestionMapItem[];
+  questionParts?: QuestionMapItem[];
   currentRound: number;
   totalRounds: number;
   question: ArenaQuestion;
   roundDurationSec: number;
+  untimed?: boolean;
   seconds: number;
   resultSeconds?: number;
   closed: boolean;
@@ -34,6 +45,7 @@ interface ArenaBattleViewProps {
   selectedOption: number | null;
   evaluation: { isCorrect: boolean; score: number } | null;
   skipped: boolean;
+  submitted?: boolean;
   correctOptionIndex?: number;
   correctAnswer?: string;
   explanation?: string;
@@ -48,11 +60,15 @@ interface ArenaBattleViewProps {
 }
 
 export function ArenaBattleView({
-  gameMode,
+  gameMode, roomTitle, soundEnabled, onToggleSound, history = [], questionParts = [],
+  hostName,
+  onPause,
+  showLeaderboard = true,
   currentRound,
   totalRounds,
   question,
   roundDurationSec,
+  untimed,
   seconds,
   resultSeconds,
   closed,
@@ -60,6 +76,7 @@ export function ArenaBattleView({
   selectedOption,
   evaluation,
   skipped,
+  submitted,
   correctOptionIndex,
   correctAnswer,
   explanation,
@@ -130,27 +147,26 @@ export function ArenaBattleView({
     : evaluation
     ? evaluation.isCorrect
       ? `Chính xác · +${evaluation.score} đ`
-      : 'Chưa đúng · 0 đ'
+      : `Chưa đúng · ${evaluation.score} đ`
     : closed && selectedOption === null
     ? 'Vòng đã đóng'
-    : selectedOption !== null
+    : submitted
     ? 'Đã gửi đáp án'
     : '';
 
-  const scene = gameMode === 'BOSS_ROUND' || gameMode === 'FINAL_SHOWDOWN' ? 'boss' : 'main';
+
   const ahead = players.find(
     (player) => myPlayer?.rank !== undefined && player.rank === myPlayer.rank - 1
   );
 
   return (
     <div
-      className="arena-shell arena-battle"
+      className="arena-shell arena-battle tournament-gameplay"
       data-mode={gameMode}
       data-theme-color={themeColor}
       data-mobile={isMobile ? 'true' : undefined}
     >
-      <ArenaEnvironment scene={scene} />
-      <ArenaHeader
+      <ArenaHeader title={roomTitle} hostName={hostName} onPause={onPause} paused={paused} soundEnabled={soundEnabled} onToggleSound={onToggleSound}
         round={currentRound}
         total={totalRounds}
         uptimeSec={uptimeSec}
@@ -162,52 +178,14 @@ export function ArenaBattleView({
       />
 
       <main className="arena-grid">
-        {/* Personal score rail */}
-        <aside className="arena-battle-rail arena-left-rail">
-          {myPlayer && (
-            <ArenaPanel className="arena-personal" aria-label="Kết quả của bạn">
-              <div className="astral-combat-heading">
-                <span className="astral-stat-label">Chiến binh</span>
-                <b className="astral-combat-name" title={myPlayer.displayName}>
-                  {myPlayer.displayName}
-                </b>
-              </div>
-
-              <div className="astral-combat-stats">
-                <div className="astral-stat-box">
-                  <span className="astral-stat-label">Điểm số</span>
-                  <strong className="astral-stat-value">
-                    <AnimatedScore value={myPlayer.score} />
-                    <small> đ</small>
-                  </strong>
-                </div>
-
-                <div className="astral-stat-box">
-                  <span className="astral-stat-label">Thứ hạng</span>
-                  <strong className="astral-stat-value arena-delta" key={myPlayer.rank}>
-                    {myPlayer.rank !== undefined ? `#${myPlayer.rank}` : '—'}
-                  </strong>
-                </div>
-              </div>
-
-              {ahead && (
-                <div className="astral-gap-box">
-                  <small className="astral-gap">
-                    Cách hạng {ahead.rank}: <b>+{Math.max(0, ahead.score - myPlayer.score)} đ</b>
-                  </small>
-                </div>
-              )}
-            </ArenaPanel>
-          )}
-        </aside>
-
         {/* Center Main Question Stage (flexible 1fr) */}
-        <QuestionStageFrame className="arena-stage" aria-label="Câu hỏi">
-          <ArenaClock
+        <QuestionStageFrame className="arena-stage" aria-label="Câu hỏi" tabIndex={0}>
+          <ArenaClock round={currentRound} total={totalRounds}
             seconds={closed ? isChecking ? (resultSeconds ?? 7) - 5 : resultSeconds ?? 5 : seconds}
             duration={closed ? isChecking ? 2 : 5 : roundDurationSec}
+            untimed={untimed && !closed}
             label={
-              paused ? 'Tạm dừng' : isChecking ? 'Đang kiểm tra kết quả' : closed ? 'Đáp án chính xác' : 'Đang nhận đáp án'
+              paused ? 'Tạm dừng' : isChecking ? 'Đang kiểm tra kết quả' : closed ? (correctAnswer || correctOptionIndex != null ? 'Đáp án chính xác' : 'Đã khóa đáp án') : 'Đang nhận đáp án'
             }
           />
 
@@ -220,7 +198,7 @@ export function ArenaBattleView({
               <span>Đối chiếu câu trả lời của các đấu thủ</span>
             </div>
           ) : choices.length ? (
-            <div className="arena-choices">
+            <div className="arena-choices" role="group" aria-label="Chọn đáp án">
               {choices.map((option, index) => {
                 const selected = selectedOption === index;
                 const correct =
@@ -273,8 +251,6 @@ export function ArenaBattleView({
                 correctLetter={
                   correctOptionIndex !== undefined
                     ? OPTION_KEYS[correctOptionIndex]
-                    : correctAnswer
-                    ? String(correctAnswer).slice(0, 1).toUpperCase()
                     : undefined
                 }
                 correctText={
@@ -282,13 +258,7 @@ export function ArenaBattleView({
                     ? choiceText(choices[correctOptionIndex])
                     : correctAnswer
                 }
-                explanation={
-                  explanation ||
-                  (question as any).explanation ||
-                  (question.targetWord
-                    ? `${question.targetWord}: Đáp án chính xác của vòng đấu.`
-                    : 'Ghi nhớ đáp án chuẩn để đạt thứ hạng cao hơn trong các câu tiếp theo!')
-                }
+                explanation={explanation}
                 className="arena-explanation-compact w-full"
               />
             </div>
@@ -320,9 +290,66 @@ export function ArenaBattleView({
           </div>
         </QuestionStageFrame>
 
-        {/* Right leaderboard rail (~300px on desktop) */}
-        <aside className="arena-battle-rail arena-right-rail">
-          <ArenaRanking title="Bảng xếp hạng Đấu trường" players={players} limit={isMobile ? 5 : 10} />
+        <aside className="tournament-battle-rail">
+        {/* Personal score rail */}
+        <div className="tournament-personal">
+          {myPlayer && (
+            <ArenaPanel className="arena-personal" aria-label="Kết quả của bạn">
+              <div className="astral-combat-heading">
+                <UserAvatar name={myPlayer.displayName} src={myPlayer.avatar} size="sm" />
+                <b className="astral-combat-name" title={myPlayer.displayName}>
+                  {myPlayer.displayName}
+                </b>
+              </div>
+
+              <div className="astral-combat-stats">
+                <div className="astral-stat-box">
+                  <span className="astral-stat-label">Điểm số</span>
+                  <strong className="astral-stat-value">
+                    <AnimatedScore value={myPlayer.score} />
+                    <small> đ</small>
+                  </strong>
+                </div>
+
+                <div className="astral-stat-box">
+                  <span className="astral-stat-label">Thứ hạng</span>
+                  <strong className="astral-stat-value arena-delta" key={myPlayer.rank}>
+                    {myPlayer.rank !== undefined ? `#${myPlayer.rank}` : '—'}
+                  </strong>
+                </div>
+              </div>
+
+              <div className="tournament-personal-detail">
+                {myPlayer.correctCount != null && <span>{myPlayer.correctCount} đúng</span>}
+                {evaluation && <span>{evaluation.score > 0 ? "+" : ""}{evaluation.score} đ câu này</span>}
+              </div>
+              {ahead && (
+                <div className="astral-gap-box">
+                  <small className="astral-gap">
+                    Cách hạng {ahead.rank}: <b>+{Math.max(0, ahead.score - myPlayer.score)} đ</b>
+                  </small>
+                </div>
+              )}
+            </ArenaPanel>
+          )}
+        </div>
+
+          {showLeaderboard
+            ? <ArenaRanking title="Bảng xếp hạng" players={players} limit={10} />
+            : <section className="tournament-question-map arena-battle-players" aria-label="Người chơi">
+                <h2>Người chơi ({players.length})</h2>
+                <ul className="arena-list">{players.map(player => (
+                  <li key={player.userId} className="quiz-roster-row">
+                    <UserAvatar name={player.displayName} src={player.avatar} size="sm" />
+                    <span>{player.displayName}</span>
+                  </li>
+                ))}</ul>
+              </section>}
+          <section className="tournament-question-map" aria-label="Question Map">
+            <h2>Tiến độ câu hỏi</h2>
+            <BattleQuestionMap totalRounds={totalRounds} currentRound={currentRound}
+              compact parts={questionParts} history={history.filter(item => !isChecking || item.round !== currentRound)} />
+          </section>
         </aside>
       </main>
 
@@ -332,7 +359,7 @@ export function ArenaBattleView({
             ? 'A–D / 1–4 chọn đáp án · Space bỏ qua'
             : 'Enter gửi đáp án'}
         </span>
-        <span className="arena-brand-tag">vocalflow.site</span>
+        <span className="arena-brand-tag">vocabflow.site</span>
       </footer>
     </div>
   );

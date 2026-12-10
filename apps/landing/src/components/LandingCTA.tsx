@@ -3,7 +3,7 @@ import { ArrowRight, Smartphone, Download } from 'lucide-react';
 
 export const LandingCTA: React.FC = React.memo(() => {
   return (
-    <section className="py-16 px-4 sm:px-6 max-w-5xl mx-auto w-full text-center" data-aos="fade-up">
+    <section className="py-16 px-4 sm:px-6 w-full mx-auto w-full text-center" data-aos="fade-up">
       <div className="p-8 sm:p-12 rounded-3xl bg-gradient-to-br from-indigo-950/70 via-slate-900 to-slate-950 border border-indigo-500/30 space-y-6 relative overflow-hidden">
         <div className="space-y-3 relative z-10 max-w-xl mx-auto">
           <h2 className="text-2xl sm:text-4xl font-black text-white tracking-tight">

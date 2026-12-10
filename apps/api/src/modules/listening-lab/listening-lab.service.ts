@@ -41,11 +41,7 @@ export class ListeningLabService {
    */
   async getTracks(languageId: string = 'en', mode?: 'ACTIVE' | 'PASSIVE') {
     const lang = (languageId || 'en').toLowerCase();
-    let tracks = LISTENING_TRACKS.filter((t) => t.languageId === lang);
-
-    if (tracks.length === 0) {
-      tracks = LISTENING_TRACKS.filter((t) => t.languageId === 'en');
-    }
+    const tracks = LISTENING_TRACKS.filter((t) => t.languageId === lang);
 
     if (mode === 'ACTIVE') {
       return tracks.filter((t) => t.segments.length > 0 && t.quizzes.length > 0);

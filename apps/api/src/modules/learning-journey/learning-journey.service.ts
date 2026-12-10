@@ -13,6 +13,7 @@ import {
 
 export interface ProfileInputDto {
   languageId: string;
+  currentEstimatedLevel?: string;
   targetLevel?: string;
   learningGoal?: string;
   dailyStudyMinutes?: number;
@@ -34,6 +35,22 @@ export interface SubmitLessonDto {
 export class LearningJourneyService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private getDefaultCurrentLevel(languageId: string): string {
+    const defaults: Record<string, string> = {
+      en: 'A1', zh: 'HSK 1', ja: 'N5', ko: 'TOPIK 1',
+      de: 'A1', fr: 'A1', es: 'A1', th: 'A1', vi: 'A1',
+    };
+    return defaults[languageId] || 'A1';
+  }
+
+  private getDefaultTargetLevel(languageId: string): string {
+    const defaults: Record<string, string> = {
+      en: 'A2', zh: 'HSK 2', ja: 'N4', ko: 'TOPIK 2',
+      de: 'A2', fr: 'A2', es: 'A2', th: 'A2', vi: 'A2',
+    };
+    return defaults[languageId] || 'A2';
+  }
+
   /**
    * Get or create default learning profile for user and language space
    */
@@ -47,9 +64,11 @@ export class LearningJourneyService {
 
     if (!profile) {
       // Find user profile to inspect estimated level
-      const userProfile = await this.prisma.userProfile.findUnique({ where: { userId } });
-      const estimated = (userProfile?.englishLevel as string) || 'A2';
-      const target = estimated === 'C1' ? 'C2' : estimated === 'B2' ? 'C1' : 'B1';
+      const userProfile = lang === 'en'
+        ? await this.prisma.userProfile.findUnique({ where: { userId } })
+        : null;
+      const estimated = (userProfile?.englishLevel as string) || this.getDefaultCurrentLevel(lang);
+      const target = this.getDefaultTargetLevel(lang);
 
       profile = await this.prisma.learningProfile.create({
         data: {
@@ -88,7 +107,7 @@ export class LearningJourneyService {
       where: { userId_languageId: { userId, languageId: lang } },
     });
 
-    const targetLevel = dto.targetLevel || existing?.targetLevel || 'B1';
+    const targetLevel = dto.targetLevel || existing?.targetLevel || this.getDefaultTargetLevel(lang);
     const learningGoal = dto.learningGoal || existing?.learningGoal || 'COMMUNICATION';
     const dailyStudyMinutes = dto.dailyStudyMinutes || existing?.dailyStudyMinutes || 20;
 
@@ -98,7 +117,7 @@ export class LearningJourneyService {
         userId,
         languageId: lang,
         targetLevel,
-        currentEstimatedLevel: existing?.currentEstimatedLevel || 'A2',
+        currentEstimatedLevel: dto.currentEstimatedLevel || existing?.currentEstimatedLevel || this.getDefaultCurrentLevel(lang),
         learningGoal,
         dailyStudyMinutes,
         preferredLearningDays: dto.preferredLearningDays || ['MON', 'TUE', 'WED', 'THU', 'FRI'],
@@ -113,6 +132,7 @@ export class LearningJourneyService {
         assessmentCompletedAt: new Date(),
       },
       update: {
+        currentEstimatedLevel: dto.currentEstimatedLevel,
         targetLevel,
         learningGoal,
         dailyStudyMinutes,
@@ -155,7 +175,7 @@ export class LearningJourneyService {
    */
   getRoadmapRecommendations(languageId: string = 'en'): RoadmapRecommendation[] {
     const lang = (languageId || 'en').toLowerCase().trim();
-    return AI_ROADMAP_RECOMMENDATIONS[lang] || AI_ROADMAP_RECOMMENDATIONS['en'] || [];
+    return AI_ROADMAP_RECOMMENDATIONS[lang] || [];
   }
 
   /**
@@ -176,7 +196,7 @@ export class LearningJourneyService {
     const recommendations = this.getRoadmapRecommendations(lang);
     const preset = dto.presetId ? recommendations.find((r) => r.id === dto.presetId) : null;
 
-    const targetLevel = dto.targetLevel || preset?.targetLevel || 'B1';
+    const targetLevel = dto.targetLevel || preset?.targetLevel || this.getDefaultTargetLevel(lang);
     const learningGoal = dto.learningGoal || preset?.learningGoal || 'COMMUNICATION';
     const dailyStudyMinutes = dto.dailyStudyMinutes || preset?.dailyStudyMinutes || 20;
     const customTitle = dto.customTitle || preset?.title;
@@ -187,7 +207,7 @@ export class LearningJourneyService {
         userId,
         languageId: lang,
         targetLevel,
-        currentEstimatedLevel: 'A2',
+        currentEstimatedLevel: this.getDefaultCurrentLevel(lang),
         learningGoal,
         dailyStudyMinutes,
         preferredLearningDays: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'],
@@ -224,7 +244,10 @@ export class LearningJourneyService {
     const lang = (languageId || 'en').toLowerCase();
     const profile = await this.getLearningProfile(userId, lang);
 
-    const baseStages = MULTILINGUAL_CURRICULA[lang] || MULTILINGUAL_CURRICULA['en'];
+    const baseStages = MULTILINGUAL_CURRICULA[lang];
+    if (!baseStages?.length) {
+      throw new BadRequestException(`Chưa có lộ trình học riêng cho không gian ngôn ngữ "${lang}".`);
+    }
 
     // Collect all lesson nodes
     let totalNodes = 0;
@@ -240,7 +263,7 @@ export class LearningJourneyService {
 
     // Check existing progress to preserve mastery
     const existingProgress = await this.prisma.userLessonProgress.findMany({
-      where: { userId },
+      where: { userId, roadmap: { languageId: lang } },
     });
     const progressMap = new Map(existingProgress.map((p) => [p.nodeId, p]));
 
@@ -532,9 +555,12 @@ export class LearningJourneyService {
 
     // Distribute time budget
     const budget = profile.dailyStudyMinutes || 20;
-    const srsTime = dueWords.length ? Math.min(dueWords.length, 10, Math.max(3, Math.round(budget * 0.3))) : 0;
-    const lessonTime = currentNode ? Math.min(currentNode.durationMinutes, budget - srsTime) : 0;
-    const labTime = Math.max(0, budget - srsTime - lessonTime);
+    const srsTime = dueWords.length ? Math.min(5, Math.max(2, Math.round(budget * 0.17))) : 0;
+    const outputTime = Math.max(2, Math.round(budget * 0.23));
+    const captureTime = Math.max(1, Math.round(budget * 0.1));
+    const inputTime = Math.max(0, budget - srsTime - outputTime - captureTime);
+    const lessonTime = currentNode ? Math.min(currentNode.durationMinutes, inputTime) : 0;
+    const labTime = Math.max(0, inputTime - lessonTime);
 
     return {
       date: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()),
@@ -570,14 +596,30 @@ export class LearningJourneyService {
           ? [
               {
                 id: 'item-listening-lab',
-                title: 'Luyện nghe phản xạ trong Listening Lab (Active Comprehension)',
+                title: 'Nghe nền vừa sức trong không gian ngôn ngữ đang học',
                 durationMinutes: labTime,
                 type: 'LISTENING_LAB',
-                route: '/listening',
+                route: '/listening?mode=PASSIVE',
                 isCompleted: false,
               },
             ]
           : []),
+        {
+          id: 'item-active-output',
+          title: 'Tự nói hoặc viết 3 câu với điều vừa học',
+          durationMinutes: outputTime,
+          type: 'ACTIVE_OUTPUT',
+          route: '/ai-tutor',
+          isCompleted: false,
+        },
+        {
+          id: 'item-vocabulary-capture',
+          title: 'Thêm 3–5 từ hoặc cụm từ mới vào Kho từ, ưu tiên theo câu',
+          durationMinutes: captureTime,
+          type: 'VOCAB_CAPTURE',
+          route: '/word-bank',
+          isCompleted: false,
+        },
       ],
     };
   }

@@ -1,9 +1,9 @@
+import type { ArenaLobbyHours } from '@vocabflow/shared';
 import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth, isProUser } from '../../contexts/AuthContext';
 import { useTranslation } from '../../i18n';
 import { useDynamicDocumentTitle } from '../../hooks/useDynamicDocumentTitle';
-import { LiquidBackground } from '../common/LiquidBackground';
 import { ModalPortal } from '../common/ModalPortal';
 import {
   LayoutDashboard,
@@ -61,7 +61,7 @@ import { LanguageSwitcher } from '../language/LanguageSwitcher';
 import { CountryFlag } from '../language/CountryFlag';
 import { useLearningContext } from '../../contexts/LearningContext';
 import { isKidSupportedLanguage, getLanguage } from '../../config/languages';
-import api from '../../lib/api';
+import api, { extractApiData } from '../../lib/api';
 import { getSocket } from '../../lib/socket';
 import { VirtualChatPane } from '../chat/VirtualChatPane';
 import { ChatDrawer, ChatContextPayload } from '../chat/ChatDrawer';
@@ -78,6 +78,9 @@ import { usePersistentScroll } from '../../hooks/usePersistentScroll';
 
 import { usePerformance } from '../../contexts/PerformanceContext';
 
+type NoteFabCorner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+const NOTE_FAB_POSITION_KEY = 'vocabflow_note_fab_corner';
+
 export const AppShell: React.FC = () => {
   useDynamicDocumentTitle();
   const { activeLanguage, activeProfile, switchLanguage } = useLearningContext();
@@ -87,9 +90,15 @@ export const AppShell: React.FC = () => {
 
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [expandedNavSections, setExpandedNavSections] = useState<Record<string, boolean>>({
+    'Học': true,
+  });
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [supportModalOpen, setSupportModalOpen] = useState(false);
   const location = useLocation();
+  const isDashboard = location.pathname === '/dashboard';
+  const isArena = location.pathname === '/games' || location.pathname === '/leaderboard';
+  const isStudyWorkspace = /^\/(word-bank(?:\/|$)|progress$|custom-quiz$)/.test(location.pathname);
   const isFullHeightPage =
     location.pathname.startsWith('/coach') ||
     location.pathname.startsWith('/ai-tutor') ||
@@ -135,7 +144,7 @@ export const AppShell: React.FC = () => {
   const renderStreakXpBadge = (isCompact = false) => (
     <div
       className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 text-xs font-extrabold shadow-xs transition-all ${
-        xpBonusGlow ? 'ring-2 ring-indigo-500 scale-105 bg-indigo-50 dark:bg-indigo-950/50' : ''
+        xpBonusGlow ? 'ring-2 ring-slate-500 scale-105 bg-slate-50 dark:bg-slate-950/50' : ''
       }`}
       title="Tiến trình học tập: Chuỗi ngày Streak và Điểm kinh nghiệm XP"
     >
@@ -144,8 +153,8 @@ export const AppShell: React.FC = () => {
         <span>{headerStreak} {isCompact ? 'd' : 'ngày'}</span>
       </div>
       <div className="h-3 w-px bg-slate-300 dark:bg-slate-700" />
-      <div className="flex items-center gap-1 text-indigo-600 dark:text-indigo-400">
-        <Sparkles className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+      <div className="flex items-center gap-1 text-slate-600 dark:text-slate-400">
+        <Sparkles className="w-3.5 h-3.5 text-slate-500 shrink-0" />
         <span>{headerXP} XP</span>
       </div>
     </div>
@@ -153,6 +162,15 @@ export const AppShell: React.FC = () => {
 
   // Global Quick Note Modal State
   const [quickNoteOpen, setQuickNoteOpen] = useState(false);
+  const [noteFabCorner, setNoteFabCorner] = useState<NoteFabCorner>(() => {
+    try {
+      const saved = localStorage.getItem(NOTE_FAB_POSITION_KEY);
+      return saved === 'top-left' || saved === 'top-right' || saved === 'bottom-left' || saved === 'bottom-right' ? saved : 'bottom-right';
+    } catch { return 'bottom-right'; }
+  });
+  const [noteFabDragPosition, setNoteFabDragPosition] = useState<{ left: number; top: number } | null>(null);
+  const noteFabDragRef = useRef<{ pointerX: number; pointerY: number; left: number; top: number; moved: boolean } | null>(null);
+  const suppressNoteFabClickRef = useRef(false);
 
   // Global Network Status & Offline Sync Modal State
   const [syncModalOpen, setSyncModalOpen] = useState(false);
@@ -326,46 +344,28 @@ export const AppShell: React.FC = () => {
   const [showTutorSuggestions, setShowTutorSuggestions] = useState(false);
   const [searchingSuggestions, setSearchingSuggestions] = useState(false);
 
-  // Live Arena operating status (Live from 19:00 to 22:00 VN time or when lobby indicates open)
-  const [isArenaLive, setIsArenaLive] = useState<boolean>(() => {
-    try {
-      const formatter = new Intl.DateTimeFormat('en-US', {
-        timeZone: 'Asia/Ho_Chi_Minh',
-        hour: 'numeric',
-        hour12: false,
-      });
-      const hour = parseInt(formatter.format(new Date()), 10);
-      return hour >= 20 && hour < 22;
-    } catch {
-      return false;
-    }
-  });
+  // The nav and the dashboard announcement use the same operating status.
+  const [arenaHours, setArenaHours] = useState<ArenaLobbyHours | null>(null);
+  const isArenaLive = Boolean(arenaHours?.isOpen || arenaHours?.testMode);
 
   useEffect(() => {
+    const controller = new AbortController();
     const checkLiveStatus = async () => {
       try {
-        const res: any = await api.get('/games/lobby');
-        const isOpen = res?.data?.hoursStatus?.isOpen || res?.hoursStatus?.isOpen || false;
-        const testMode = res?.data?.hoursStatus?.testMode || res?.hoursStatus?.testMode || false;
-        setIsArenaLive(Boolean(isOpen || testMode));
-      } catch (_) {
-        try {
-          const formatter = new Intl.DateTimeFormat('en-US', {
-            timeZone: 'Asia/Ho_Chi_Minh',
-            hour: 'numeric',
-            hour12: false,
-          });
-          const hour = parseInt(formatter.format(new Date()), 10);
-          setIsArenaLive(hour >= 20 && hour < 22);
-        } catch {
-          setIsArenaLive(false);
+        const response = await api.get('/games/lobby', { signal: controller.signal });
+        if (!controller.signal.aborted) {
+          setArenaHours(extractApiData<{ hoursStatus: ArenaLobbyHours } | null>(response, null)?.hoursStatus ?? null);
         }
+      } catch {
+        if (!controller.signal.aborted) setArenaHours(null);
       }
     };
-
-    checkLiveStatus();
-    const interval = setInterval(checkLiveStatus, 60000);
-    return () => clearInterval(interval);
+    void checkLiveStatus();
+    const interval = window.setInterval(checkLiveStatus, 60_000);
+    return () => {
+      controller.abort();
+      window.clearInterval(interval);
+    };
   }, []);
 
   // Debounced search for similar DB questions & vocabulary suggestions as user types
@@ -671,22 +671,54 @@ export const AppShell: React.FC = () => {
 
   const navSections = [
     {
-      title: 'TỔNG QUAN',
+      title: 'Học',
       items: [
-        { to: '/dashboard', label: t('nav.dashboard', 'Bảng điều khiển'), icon: LayoutDashboard },
-        { to: '/journey', label: 'Bản đồ lộ trình học', icon: Compass, badge: 'HOT' },
-        { to: '/listening', label: 'Phòng nghe & Focus Lab', icon: Headphones, badge: 'LAB' },
-        { to: '/progress', label: 'Chỉ số UMS & Trí nhớ', icon: Award, badge: 'UMS' },
-        { to: '/placement-test', label: t('nav.placementTest', 'Kiểm tra năng lực CEFR'), icon: Target },
+        { to: '/dashboard', label: 'Buổi học hôm nay', icon: LayoutDashboard },
+        { to: '/journey', label: 'Lộ trình học', icon: Compass },
+        { to: '/review', label: 'Ôn từ đến hạn', icon: Sparkles },
+        { to: '/listening', label: 'Nghe & đọc hiểu', icon: Headphones },
       ],
     },
     {
-      title: 'TỪ VỰNG & NGỮ PHÁP',
+      title: 'Tài liệu & tiến độ',
       items: [
-        { to: '/vocabulary', label: t('nav.vocabulary', 'Thư viện từ vựng'), icon: BookOpen },
-        { to: '/word-bank', label: t('nav.wordBank', 'Kho từ của tôi'), icon: Bookmark },
-        { to: '/review', label: t('nav.review', 'Ôn tập ngắt quãng SRS'), icon: Sparkles },
-        { to: '/grammar', label: 'Ngữ pháp chuyên sâu', icon: BookCheck, badge: 'MỚI' },
+        { to: '/word-bank', label: 'Kho từ của tôi', icon: Bookmark },
+        { to: '/vocabulary', label: 'Khám phá từ vựng', icon: BookOpen },
+        { to: '/progress', label: 'Tiến độ học tập', icon: Award },
+        { to: '/notes', label: 'Sổ ghi chép cá nhân', icon: StickyNote, badge: userNotesCount > 0 ? `${userNotesCount}` : undefined },
+      ],
+    },
+    {
+      title: 'Luyện thêm',
+      items: [
+        { to: '/grammar', label: 'Ngữ pháp', icon: BookCheck },
+        { to: '/ai-tutor', label: t('nav.aiTutor', 'Gia sư AI'), icon: BrainCircuit },
+        {
+          to: '/coach',
+          label: 'Gia sư AI hội thoại',
+          icon: Mic,
+          badge: 'PRO',
+          isUnlock: !isPro,
+        },
+        {
+          to: '/interview',
+          label: 'Luyện phỏng vấn AI',
+          icon: Briefcase,
+          badge: 'PRO',
+          isUnlock: !isPro,
+        },
+      ],
+    },
+    {
+      title: 'Khám phá',
+      items: [
+        { to: '/exams', label: 'Ngân hàng bộ đề', icon: GraduationCap },
+        { to: '/custom-quiz', label: t('nav.customQuiz', 'Trắc nghiệm tùy chọn'), icon: HelpCircle },
+        { to: '/placement-test', label: t('nav.placementTest', 'Kiểm tra năng lực CEFR'), icon: Target },
+        { to: '/games', label: 'Đấu trường VocabFlow', icon: Gamepad2, badge: isArenaLive ? 'ĐANG MỞ' : undefined, isLive: isArenaLive },
+        { to: '/leaderboard', label: 'Bảng Vàng', icon: Trophy },
+        { to: '/community-knowledge', label: 'Bảng tin cộng đồng', icon: Sparkles },
+        { to: '/community', label: t('nav.community', 'Cộng đồng chia sẻ kho từ'), icon: Share2 },
         ...(isKidSupported
           ? [
               {
@@ -700,56 +732,7 @@ export const AppShell: React.FC = () => {
       ],
     },
     {
-      title: 'PHÒNG LUYỆN AI (PRO)',
-      highlight: true,
-      items: [
-        {
-          to: '/interview',
-          label: 'AI Interview Studio (Phỏng vấn)',
-          icon: Briefcase,
-          badge: 'PRO',
-          isUnlock: !isPro,
-        },
-        {
-          to: '/coach',
-          label: 'Gia sư AI Personal Coach',
-          icon: Mic,
-          badge: 'PRO',
-          isUnlock: !isPro,
-        },
-        {
-          to: '/ai-tutor',
-          label: t('nav.aiTutor', 'Gia sư AI Studio (Hỏi đáp)'),
-          icon: BrainCircuit,
-          badge: 'AI',
-        },
-      ],
-    },
-    {
-      title: 'LUYỆN THI & BỘ ĐỀ',
-      items: [
-        { to: '/exams', label: 'Ngân hàng bộ đề', icon: GraduationCap },
-        { to: '/custom-quiz', label: t('nav.customQuiz', 'Trắc nghiệm tùy chọn'), icon: HelpCircle },
-        {
-          to: '/notes',
-          label: 'Sổ ghi chép cá nhân',
-          icon: StickyNote,
-          badge: userNotesCount > 0 ? `${userNotesCount}` : undefined,
-        },
-      ],
-    },
-    {
-      title: 'CỘNG ĐỒNG & THỬ THÁCH',
-      items: [
-        { to: '/community-knowledge', label: 'Bảng tin cộng đồng', icon: Sparkles, badge: 'HOT' },
-        { to: '/games', label: 'Đấu trường phản xạ 24/7', icon: Gamepad2, badge: 'LIVE', isLive: isArenaLive },
-        { to: '/leaderboard', label: 'Bảng Vàng', icon: Trophy },
-        { to: '/community', label: t('nav.community', 'Cộng đồng chia sẻ kho từ'), icon: Share2 },
-        { to: '/languages', label: 'Không gian đa ngữ', icon: Globe },
-      ],
-    },
-    {
-      title: 'HỆ THỐNG & TÀI KHOẢN',
+      title: 'Tài khoản & hỗ trợ',
       items: [
         {
           to: '/upgrade',
@@ -762,22 +745,34 @@ export const AppShell: React.FC = () => {
         { to: '/notifications', label: 'Trung tâm thông báo', icon: Bell },
         { to: '/feedback', label: 'Góp ý & Roadmap', icon: MessageSquare },
         { to: '/settings', label: t('nav.settings', 'Cài đặt hệ thống'), icon: Settings },
+        { to: '/languages', label: 'Không gian đa ngữ', icon: Globe },
         ...(isAdmin ? [{ to: '/admin', label: t('nav.admin', 'Admin Center'), icon: ShieldCheck, admin: true }] : []),
       ],
     },
   ];
 
+  useEffect(() => {
+    const matchingSection = navSections.find((section) =>
+      section.items.some((item) => location.pathname === item.to || location.pathname.startsWith(`${item.to}/`)),
+    );
+    if (matchingSection) {
+      setExpandedNavSections((current) => current[matchingSection.title] ? current : {
+        ...current,
+        [matchingSection.title]: true,
+      });
+    }
+  }, [location.pathname, isPro, isKidSupported, isArenaLive, userNotesCount, isAdmin, t]);
+
   const mobileBottomItems = [
-    { to: '/dashboard', label: 'Trang chủ', icon: LayoutDashboard },
-    { to: '/word-bank', label: 'Kho từ', icon: BookOpen },
+    { to: '/dashboard', label: 'Hôm nay', icon: LayoutDashboard },
+    { to: '/journey', label: 'Lộ trình', icon: Compass },
     { to: '/review', label: 'Ôn tập', icon: Sparkles },
-    { to: '/games', label: 'Trò chơi', icon: Gamepad2 },
-    { to: '/coach', label: 'Gia sư AI', icon: Mic },
+    { to: '/listening', label: 'Luyện nghe', icon: Headphones },
+    { to: '/vocabulary', label: 'Từ vựng', icon: BookOpen },
   ];
 
   const isArenaRoom = location.pathname.startsWith('/games/room');
-  const isHallOfFame = location.pathname === '/leaderboard';
-  const wrapDesktopHeader = location.pathname === '/games' || isHallOfFame;
+  const wrapDesktopHeader = isArena || isDashboard || isStudyWorkspace;
 
   if (isArenaRoom) {
     return (
@@ -790,9 +785,7 @@ export const AppShell: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen flex bg-slate-50/20 dark:bg-transparent text-slate-900 dark:text-slate-100 font-sans antialiased relative selection:bg-indigo-500 selection:text-white">
-      {/* Ambient Blurred Colored Blobs / Orbs */}
-      <LiquidBackground />
+    <div className="learning-canvas min-h-screen flex text-slate-900 dark:text-slate-100 font-sans antialiased relative selection:bg-emerald-800 selection:text-white">
 
       {/* Desktop Sidebar — Fixed Header (Logo & Streak), Scrollable Menu, Luxurious Liquid Glass Tier Card & Dynamic Auth Controls */}
       <aside className={`hidden lg:flex flex-col border-r bg-white/80 dark:bg-slate-900/80 backdrop-blur-2xl pt-3.5 pb-3 shrink-0 h-screen sticky top-0 overflow-hidden box-border z-20 w-64 max-w-[16rem] px-3.5 transition-colors duration-300 ${
@@ -801,7 +794,7 @@ export const AppShell: React.FC = () => {
           : isPlus
             ? 'border-cyan-400/35 dark:border-cyan-500/25 shadow-[1px_0_20px_rgba(6,182,212,0.06)]'
             : isGuest
-              ? 'border-indigo-200/50 dark:border-indigo-900/40'
+              ? 'border-slate-200/50 dark:border-slate-900/40'
               : 'border-slate-200/60 dark:border-slate-800/60'
       }`}>
         {/* 1. FIXED TOP: Brand Logo & User Streak (NEVER scrolls, always stays pinned) */}
@@ -827,11 +820,11 @@ export const AppShell: React.FC = () => {
 
           {/* User Streak Pill — Pinned Directly Under Logo */}
           <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-between min-w-0 shadow-xs">
-            <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 font-bold text-xs min-w-0 truncate">
+            <div className="flex items-center gap-2 text-amber-800 dark:text-amber-400 font-bold text-xs min-w-0 truncate">
               <CountryFlag languageId={activeLanguage.id} countryCode={activeLanguage.countryCode} size="xs" />
-              <span className="truncate">{activeProfile.currentStreak || 0} Day Streak</span>
+              <span className="truncate">{activeProfile.currentStreak || 0} ngày liên tiếp</span>
             </div>
-            <span className="text-[10px] bg-amber-500/20 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-full font-extrabold shrink-0 ml-1 border border-amber-500/30">
+            <span className="text-[11px] bg-amber-500/20 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-full font-extrabold shrink-0 ml-1 border border-amber-500/30">
               {activeProfile.level}
             </span>
           </div>
@@ -846,30 +839,23 @@ export const AppShell: React.FC = () => {
           className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-none touch-pan-y py-3 pr-1 space-y-3.5 scrollbar-thin"
           style={{ overscrollBehavior: 'none', overscrollBehaviorY: 'none' }}
         >
-          {navSections.map((section) => (
+          {navSections.map((section, sectionIndex) => (
             <div key={section.title} className="space-y-1">
-              <div className="flex items-center justify-between px-2.5 py-0.5">
-                <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                  {section.title}
-                </span>
-                {(section as any).highlight && (
-                  <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/25">
-                    PREMIUM
-                  </span>
-                )}
-              </div>
-              <div className="space-y-0.5">
+              <button type="button" aria-expanded={Boolean(expandedNavSections[section.title])} aria-controls={`desktop-nav-section-${sectionIndex}`} onClick={() => setExpandedNavSections((current) => ({ ...current, [section.title]: !current[section.title] }))} className="flex min-h-10 w-full items-center justify-between rounded-lg px-2.5 text-left text-xs font-bold text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+                <span>{section.title}</span><ChevronRight className={`size-4 transition-transform ${expandedNavSections[section.title] ? 'rotate-90' : ''}`} aria-hidden="true" />
+              </button>
+              <div id={`desktop-nav-section-${sectionIndex}`} className="space-y-0.5" hidden={!expandedNavSections[section.title]}>
                 {section.items.map((item) => (
                   <NavLink
                     key={item.to}
                     to={item.to}
                     className={({ isActive }) =>
-                      `flex items-center justify-between rounded-xl text-xs font-semibold transition-all duration-150 min-w-0 px-3 py-2 ${isActive
-                        ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 font-bold shadow-sm'
+                      `flex min-h-11 items-center justify-between rounded-xl text-xs font-semibold transition-colors duration-150 min-w-0 px-3 py-2 ${isActive
+                        ? 'bg-slate-100 dark:bg-slate-800 text-slate-950 dark:text-white font-bold'
                         : (item as any).admin
-                          ? 'text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/30'
+                          ? 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                           : item.highlight
-                            ? 'text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30'
+                            ? 'text-amber-800 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30'
                             : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-200'
                       }`
                     }
@@ -880,28 +866,28 @@ export const AppShell: React.FC = () => {
                     </div>
                     {item.badge && (
                       (item as any).isUnlock ? (
-                        <span className="relative overflow-hidden inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-amber-400/20 dark:bg-amber-400/15 backdrop-blur-md border border-amber-400/60 dark:border-amber-400/40 text-amber-900 dark:text-amber-200 text-[9px] font-black uppercase tracking-wider group-hover:border-amber-300 transition-all shrink-0 whitespace-nowrap">
+                        <span className="relative overflow-hidden inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-amber-400/20 dark:bg-amber-400/15 backdrop-blur-md border border-amber-400/60 dark:border-amber-400/40 text-amber-900 dark:text-amber-200 text-[11px] font-black group-hover:border-amber-300 transition-all shrink-0 whitespace-nowrap">
                           <Crown className="w-2.5 h-2.5 text-amber-600 dark:text-amber-300 fill-amber-500 shrink-0" />
                           <span className="whitespace-nowrap">PRO</span>
                         </span>
                       ) : item.badge === 'PRO' || item.badge === 'VIP' ? (
-                        <span className="shrink-0 text-[9px] uppercase font-black tracking-wider px-2 py-0.5 bg-gradient-to-r from-amber-400 via-amber-300 to-yellow-400 text-slate-950 rounded-md border border-amber-300 shadow-sm flex items-center gap-1 whitespace-nowrap">
+                        <span className="shrink-0 text-[11px] font-black px-2 py-0.5 bg-amber-300 text-slate-950 rounded-md border border-amber-300 shadow-sm flex items-center gap-1 whitespace-nowrap">
                           <Crown className="w-2.5 h-2.5 fill-slate-950 text-slate-950 shrink-0" />
                           <span className="whitespace-nowrap">{item.badge === 'VIP' ? 'VIP' : 'PRO'}</span>
                         </span>
                       ) : item.badge === 'LIVE' ? (
                         (item as any).isLive ? (
-                          <span className="shrink-0 text-[9px] uppercase font-black tracking-wider px-2 py-0.5 bg-rose-600 text-white rounded-md whitespace-nowrap animate-pulse shadow-md shadow-rose-600/40 flex items-center gap-1 border border-rose-500">
+                          <span className="shrink-0 text-[11px] font-black px-2 py-0.5 bg-rose-600 text-white rounded-md whitespace-nowrap animate-pulse shadow-md shadow-rose-600/40 flex items-center gap-1 border border-rose-500">
                             <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
                             <span>LIVE</span>
                           </span>
                         ) : (
-                          <span className="shrink-0 text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 rounded-md whitespace-nowrap border border-slate-200 dark:border-slate-700">
+                          <span className="shrink-0 text-[11px] font-bold px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 rounded-md whitespace-nowrap border border-slate-200 dark:border-slate-700">
                             LIVE
                           </span>
                         )
                       ) : (
-                        <span className="shrink-0 text-[9px] uppercase font-black tracking-wider px-1.5 py-0.5 bg-indigo-600 text-white rounded-md whitespace-nowrap">
+                        <span className="shrink-0 text-[11px] font-black px-1.5 py-0.5 bg-emerald-800 text-white rounded-md whitespace-nowrap">
                           {item.badge}
                         </span>
                       )
@@ -916,11 +902,11 @@ export const AppShell: React.FC = () => {
         {/* 3. FIXED FOOTER: Dynamic Tier-Adaptive Footer, Account Tier Card, Profile & Auth Controls */}
         <div className={`shrink-0 pt-2.5 border-t w-full min-w-0 space-y-2 transition-all duration-300 rounded-b-2xl ${
           isPro
-            ? 'border-amber-400/40 dark:border-amber-500/35 bg-gradient-to-t from-amber-500/[0.06] via-amber-500/[0.02] to-transparent'
+            ? 'border-amber-400/40 dark:border-amber-500/35 bg-amber-500/[0.04]'
             : isPlus
-              ? 'border-cyan-400/35 dark:border-cyan-500/30 bg-gradient-to-t from-cyan-500/[0.06] via-cyan-500/[0.02] to-transparent'
+              ? 'border-cyan-400/35 dark:border-cyan-500/30 bg-cyan-500/[0.04]'
               : isGuest
-                ? 'border-indigo-200/70 dark:border-indigo-900/50 bg-gradient-to-t from-indigo-500/[0.04] to-transparent'
+                ? 'border-slate-200/70 dark:border-slate-900/50 bg-slate-500/[0.03]'
                 : 'border-slate-200/80 dark:border-slate-800/80 bg-slate-500/[0.02]'
         }`}>
           {/* Account Tier Card — ALWAYS displayed (for Guests and Logged-in users) */}
@@ -928,27 +914,27 @@ export const AppShell: React.FC = () => {
             onClick={() => navigate('/upgrade')}
             className={`relative p-2.5 rounded-2xl cursor-pointer transition-all duration-300 group overflow-hidden ${
               isPro
-                ? 'bg-gradient-to-r from-slate-900 via-amber-950/40 to-slate-900 border border-amber-400/60 shadow-md shadow-amber-500/10'
+                ? 'bg-slate-900 border border-amber-400/60 shadow-md shadow-amber-500/10'
                 : isPlus
-                  ? 'bg-gradient-to-r from-slate-900 via-cyan-950/40 to-slate-900 border border-cyan-400/60 shadow-md shadow-cyan-500/10'
+                  ? 'bg-slate-900 border border-cyan-400/60 shadow-md shadow-cyan-500/10'
                   : isGuest
-                    ? 'bg-indigo-50/80 dark:bg-indigo-950/35 backdrop-blur-xl border border-indigo-200/80 dark:border-indigo-800/60 hover:border-indigo-400/80 shadow-xs'
+                    ? 'bg-slate-50/80 dark:bg-slate-950/35 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/60 hover:border-slate-400/80 shadow-xs'
                     : 'bg-amber-400/10 dark:bg-amber-400/[0.08] backdrop-blur-xl border border-amber-400/40 dark:border-amber-400/30 hover:border-amber-400/80 shadow-xs'
             }`}
             title="Xem chi tiết gói tài khoản hoặc nâng cấp"
           >
             {/* Specular Liquid Sheen Reflection */}
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out pointer-events-none" />
+            <div className="absolute inset-0 bg-white/5 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out pointer-events-none" />
 
             <div className="flex items-center justify-between gap-2 min-w-0 relative z-10">
               <div className="flex items-center gap-2 min-w-0 flex-1">
                 <div className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 ${
                   isPro
-                    ? 'bg-gradient-to-tr from-amber-500 to-yellow-400 text-slate-950 shadow-sm'
+                    ? 'bg-amber-400 text-slate-950 shadow-sm'
                     : isPlus
-                      ? 'bg-gradient-to-tr from-cyan-500 to-teal-400 text-slate-950 shadow-sm'
+                      ? 'bg-cyan-500 text-slate-950 shadow-sm'
                       : isGuest
-                        ? 'bg-indigo-500/20 border border-indigo-400/40 text-indigo-600 dark:text-indigo-400'
+                        ? 'bg-slate-500/20 border border-slate-400/40 text-slate-600 dark:text-slate-400'
                         : 'bg-amber-500/20 border border-amber-400/40 text-amber-500'
                 }`}>
                   {isPro ? (
@@ -956,20 +942,20 @@ export const AppShell: React.FC = () => {
                   ) : isPlus ? (
                     <Zap className="w-4 h-4 shrink-0 text-slate-950 fill-slate-950" />
                   ) : isGuest ? (
-                    <Sparkles className="w-4 h-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
+                    <Sparkles className="w-4 h-4 shrink-0 text-slate-600 dark:text-slate-400" />
                   ) : (
                     <Crown className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-300 fill-amber-400" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className={`text-[10px] font-black uppercase tracking-wider whitespace-nowrap leading-tight truncate ${
+                  <p className={`text-[11px] font-black whitespace-nowrap leading-tight truncate ${
                     isPro
                       ? 'text-amber-400'
                       : isPlus
                         ? 'text-cyan-400'
                         : isGuest
-                          ? 'text-indigo-600 dark:text-indigo-400'
-                          : 'text-amber-600 dark:text-amber-400'
+                          ? 'text-slate-600 dark:text-slate-400'
+                          : 'text-amber-800 dark:text-amber-400'
                   }`}>
                     {isPro
                       ? 'Đặc quyền Pro'
@@ -1000,13 +986,13 @@ export const AppShell: React.FC = () => {
               </div>
 
               {/* Action Pill - NEVER WRAPS */}
-              <span className={`relative px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wide flex items-center gap-1 shrink-0 whitespace-nowrap group-hover:scale-105 transition-transform duration-200 ${
+              <span className={`relative px-2 py-0.5 rounded-lg text-[11px] font-black flex items-center gap-1 shrink-0 whitespace-nowrap group-hover:scale-105 transition-transform duration-200 ${
                 isPro
-                  ? 'bg-gradient-to-r from-amber-400 via-amber-300 to-yellow-400 text-slate-950 shadow-sm'
+                  ? 'bg-amber-300 text-slate-950 shadow-sm'
                   : isPlus
-                    ? 'bg-gradient-to-r from-cyan-400 via-cyan-300 to-teal-300 text-slate-950 shadow-sm'
+                    ? 'bg-cyan-300 text-slate-950 shadow-sm'
                     : isGuest
-                      ? 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-xs'
+                      ? 'bg-emerald-800 hover:bg-emerald-700 text-white shadow-xs'
                       : 'bg-amber-400/25 border border-amber-400/60 text-amber-900 dark:text-amber-200'
               }`}>
                 {isPro ? (
@@ -1038,17 +1024,17 @@ export const AppShell: React.FC = () => {
           {isGuest ? (
             <div className="p-2 rounded-2xl bg-white/70 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800/70 space-y-1.5 shadow-xs">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider whitespace-nowrap">
+                <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">
                   Đồng bộ & Lưu trữ
                 </span>
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
               </div>
-              <p className="text-[10.5px] text-slate-500 dark:text-slate-400 leading-tight">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
                 Tiến độ đang lưu cục bộ. Đăng nhập để bảo lưu vĩnh viễn.
               </p>
               <button
                 onClick={() => promptLogin('Lưu trữ vĩnh viễn tiến độ học và mở khóa đầy đủ tính năng')}
-                className="w-full py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 whitespace-nowrap shadow-xs cursor-pointer active:scale-98"
+                className="w-full py-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 whitespace-nowrap shadow-xs cursor-pointer active:scale-98"
               >
                 <LogIn className="w-3.5 h-3.5 shrink-0" />
                 <span className="whitespace-nowrap">Đăng nhập 1-chạm</span>
@@ -1063,10 +1049,10 @@ export const AppShell: React.FC = () => {
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className={`w-7 h-7 rounded-full text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs ${
                   isPro
-                    ? 'bg-gradient-to-tr from-amber-500 to-yellow-500 text-slate-950 font-black'
+                    ? 'bg-amber-500 text-slate-950 font-black'
                     : isPlus
-                      ? 'bg-gradient-to-tr from-cyan-500 to-blue-600'
-                      : 'bg-gradient-to-tr from-brand-600 to-indigo-600'
+                      ? 'bg-cyan-600'
+                      : 'bg-slate-600'
                 }`}>
                   {user?.displayName?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || 'U'}
                 </div>
@@ -1074,7 +1060,7 @@ export const AppShell: React.FC = () => {
                   <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
                     {user?.displayName || user?.email?.split('@')[0] || 'Learner'}
                   </p>
-                  <p className="text-[10px] text-slate-400 truncate">
+                  <p className="text-[11px] text-slate-400 truncate">
                     {user?.email || 'Học viên'}
                   </p>
                 </div>
@@ -1090,7 +1076,7 @@ export const AppShell: React.FC = () => {
       {/* Main Content Area */}
       <div className={`flex-1 flex flex-col min-w-0 relative z-20 ${isFullHeightPage ? 'h-screen max-h-screen overflow-hidden' : 'pb-20 lg:pb-0'}`}>
         {/* Mobile Header — Clean, compact, never overflows or stretches */}
-        <header className={`lg:hidden flex items-center justify-between px-3.5 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-b border-slate-200/80 dark:border-slate-800/80 sticky top-0 z-40 transition-colors shrink-0 shadow-xs ${isHallOfFame ? 'max-[360px]:flex-wrap' : ''}`}>
+        <header className={`lg:hidden flex items-center justify-between px-3.5 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-b border-slate-200/80 dark:border-slate-800/80 sticky top-0 z-40 transition-colors shrink-0 shadow-xs ${wrapDesktopHeader ? 'max-[360px]:flex-wrap' : ''}`}>
           <div className="flex items-center gap-2 shrink-0 min-w-max">
             <div
               onClick={() => navigate('/dashboard')}
@@ -1159,7 +1145,7 @@ export const AppShell: React.FC = () => {
               aria-label="Menu điều hướng"
               title="Menu điều hướng & Công cụ"
             >
-              {mobileMenuOpen ? <X className="w-5 h-5 text-indigo-600 dark:text-indigo-400" /> : <Menu className="w-5 h-5" />}
+              {mobileMenuOpen ? <X className="w-5 h-5 text-slate-600 dark:text-slate-400" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </header>
@@ -1197,7 +1183,7 @@ export const AppShell: React.FC = () => {
                   className="flex items-center justify-between cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-600 to-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
+                    <div className="w-8 h-8 rounded-full bg-slate-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
                       {user?.displayName?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || 'U'}
                     </div>
                     <div className="min-w-0 truncate">
@@ -1216,7 +1202,7 @@ export const AppShell: React.FC = () => {
                 <div className="px-2.5 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-between min-w-0">
                   <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 font-bold text-xs min-w-0 truncate">
                     <CountryFlag languageId={activeLanguage.id} countryCode={activeLanguage.countryCode} size="xs" />
-                    <span className="truncate">{activeProfile.currentStreak || 0} Day Streak</span>
+                    <span className="truncate">{activeProfile.currentStreak || 0} ngày liên tiếp</span>
                   </div>
                   <span className="text-[10px] bg-amber-500/20 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-full font-extrabold shrink-0 border border-amber-500/30">
                     {activeProfile.level}
@@ -1267,9 +1253,9 @@ export const AppShell: React.FC = () => {
                     }
                     setQuickNoteOpen(true);
                   }}
-                  className="flex flex-col items-center justify-center p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 hover:bg-indigo-50 dark:hover:bg-slate-800 transition text-center"
+                  className="flex flex-col items-center justify-center p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800 transition text-center"
                 >
-                  <BookOpen className="w-4 h-4 text-indigo-500 mb-1" />
+                  <BookOpen className="w-4 h-4 text-slate-500 mb-1" />
                   <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300">Ghi chép</span>
                 </button>
 
@@ -1283,9 +1269,9 @@ export const AppShell: React.FC = () => {
                     }
                     setChatDrawerOpen(true);
                   }}
-                  className="flex flex-col items-center justify-center p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 hover:bg-indigo-50 dark:hover:bg-slate-800 transition text-center"
+                  className="flex flex-col items-center justify-center p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800 transition text-center"
                 >
-                  <MessageSquare className="w-4 h-4 text-indigo-500 mb-1" />
+                  <MessageSquare className="w-4 h-4 text-slate-500 mb-1" />
                   <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300">Tin nhắn</span>
                 </button>
 
@@ -1295,9 +1281,9 @@ export const AppShell: React.FC = () => {
                     setMobileMenuOpen(false);
                     setSupportModalOpen(true);
                   }}
-                  className="flex flex-col items-center justify-center p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 hover:bg-indigo-50 dark:hover:bg-slate-800 transition text-center"
+                  className="flex flex-col items-center justify-center p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800 transition text-center"
                 >
-                  <Headphones className="w-4 h-4 text-indigo-500 mb-1" />
+                  <Headphones className="w-4 h-4 text-slate-500 mb-1" />
                   <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300">CSKH</span>
                 </button>
 
@@ -1309,7 +1295,7 @@ export const AppShell: React.FC = () => {
                   {theme === 'dark' ? (
                     <Sun className="w-4 h-4 text-amber-400 mb-1" />
                   ) : (
-                    <Moon className="w-4 h-4 text-indigo-500 mb-1" />
+                    <Moon className="w-4 h-4 text-slate-500 mb-1" />
                   )}
                   <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300">
                     {theme === 'dark' ? 'Sáng' : 'Tối'}
@@ -1318,27 +1304,20 @@ export const AppShell: React.FC = () => {
               </div>
 
               {/* 4. Navigation Menu Sections */}
-              {navSections.map((section) => (
+              {navSections.map((section, sectionIndex) => (
                 <div key={section.title} className="space-y-1">
-                  <div className="flex items-center justify-between px-2 py-0.5">
-                    <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                      {section.title}
-                    </span>
-                    {(section as any).highlight && (
-                      <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/25">
-                        PREMIUM
-                      </span>
-                    )}
-                  </div>
-                  <div className="space-y-0.5">
+                  <button type="button" aria-expanded={Boolean(expandedNavSections[section.title])} aria-controls={`mobile-nav-section-${sectionIndex}`} onClick={() => setExpandedNavSections((current) => ({ ...current, [section.title]: !current[section.title] }))} className="flex min-h-11 w-full items-center justify-between rounded-lg px-2 text-left text-xs font-bold text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+                    <span>{section.title}</span><ChevronRight className={`size-4 transition-transform ${expandedNavSections[section.title] ? 'rotate-90' : ''}`} aria-hidden="true" />
+                  </button>
+                  <div id={`mobile-nav-section-${sectionIndex}`} className="space-y-0.5" hidden={!expandedNavSections[section.title]}>
                     {section.items.map((item) => (
                       <NavLink
                         key={item.to}
                         to={item.to}
                         onClick={() => setMobileMenuOpen(false)}
                         className={({ isActive }) =>
-                          `flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold ${isActive
-                            ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 font-bold'
+                          `flex min-h-11 items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold ${isActive
+                            ? 'bg-slate-100 dark:bg-slate-800 text-slate-950 dark:text-white font-bold'
                             : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                           }`
                         }
@@ -1354,7 +1333,7 @@ export const AppShell: React.FC = () => {
                               <span className="whitespace-nowrap">PRO</span>
                             </span>
                           ) : item.badge === 'PRO' || item.badge === 'VIP' ? (
-                            <span className="shrink-0 text-[9px] uppercase font-black tracking-wider px-1.5 py-0.5 bg-gradient-to-r from-amber-400 via-amber-300 to-yellow-400 text-slate-950 rounded-md border border-amber-300 shadow-sm flex items-center gap-1 whitespace-nowrap">
+                            <span className="shrink-0 text-[9px] uppercase font-black tracking-wider px-1.5 py-0.5 bg-amber-300 text-slate-950 rounded-md border border-amber-300 shadow-sm flex items-center gap-1 whitespace-nowrap">
                               <Crown className="w-2.5 h-2.5 fill-slate-950 text-slate-950 shrink-0" />
                               <span className="whitespace-nowrap">{item.badge}</span>
                             </span>
@@ -1370,7 +1349,7 @@ export const AppShell: React.FC = () => {
                               </span>
                             )
                           ) : (
-                            <span className="shrink-0 text-[9px] uppercase font-black tracking-wider px-1.5 py-0.5 bg-indigo-600 text-white rounded-md whitespace-nowrap">
+                            <span className="shrink-0 text-[9px] uppercase font-black tracking-wider px-1.5 py-0.5 bg-emerald-800 text-white rounded-md whitespace-nowrap">
                               {item.badge}
                             </span>
                           )
@@ -1388,7 +1367,7 @@ export const AppShell: React.FC = () => {
                     setMobileMenuOpen(false);
                     promptLogin('Đăng nhập để lưu tiến độ và sử dụng đầy đủ tính năng');
                   }}
-                  className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 transition shadow-xs"
+                  className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/50 hover:bg-slate-100 dark:hover:bg-slate-900/40 transition shadow-xs"
                 >
                   <LogIn className="w-4 h-4" />
                   <span>Đăng nhập tài khoản</span>
@@ -1425,7 +1404,7 @@ export const AppShell: React.FC = () => {
             <NavLink
               to="/coach"
               title="Voice Coach"
-              className="h-8 px-2.5 xl:px-3 rounded-xl text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 flex items-center gap-1.5 transition shadow-xs"
+              className="h-8 px-2.5 xl:px-3 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/50 hover:bg-slate-100 dark:hover:bg-slate-900/40 flex items-center gap-1.5 transition shadow-xs"
             >
               <Mic className="w-3.5 h-3.5" />
               <span className="hidden xl:inline">Voice Coach</span>
@@ -1445,7 +1424,7 @@ export const AppShell: React.FC = () => {
             <NavLink
               to="/feedback"
               title="Góp ý phản hồi"
-              className="h-8 px-2.5 xl:px-3 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-300 flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+              className="h-8 px-2.5 xl:px-3 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
             >
               <MessageSquare className="w-3.5 h-3.5" />
               <span className="hidden xl:inline">Góp ý</span>
@@ -1462,7 +1441,7 @@ export const AppShell: React.FC = () => {
                 className="h-8 px-2.5 xl:px-3 rounded-xl text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 hover:bg-amber-100 dark:hover:bg-amber-900/40 flex items-center gap-1.5 transition shadow-xs"
               >
                 <ShieldCheck className="w-3.5 h-3.5 text-amber-500" />
-                <span className="hidden xl:inline">🛠 Admin Center</span>
+                <span className="hidden xl:inline">Admin Center</span>
               </a>
             )}
 
@@ -1478,7 +1457,7 @@ export const AppShell: React.FC = () => {
                 setQuickNoteOpen(true);
               }}
               title="Ghi chép nhanh (Alt+N)"
-              className="w-9 h-9 rounded-xl flex items-center justify-center bg-white/60 dark:bg-slate-800/60 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white/90 dark:hover:bg-slate-800/90 hover:border-indigo-300 dark:hover:border-indigo-500/50 shadow-xs transition-all cursor-pointer group"
+              className="w-9 h-9 rounded-xl flex items-center justify-center bg-white/60 dark:bg-slate-800/60 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:text-slate-600 dark:hover:text-slate-400 hover:bg-white/90 dark:hover:bg-slate-800/90 hover:border-slate-300 dark:hover:border-slate-500/50 shadow-xs transition-all cursor-pointer group"
             >
               <BookOpen className="w-4 h-4 group-hover:scale-105 transition-transform" />
             </button>
@@ -1554,7 +1533,7 @@ export const AppShell: React.FC = () => {
                 setChatDrawerOpen(true);
               }}
               title="Tin nhắn học tập E2EE"
-              className="h-8 px-2.5 xl:px-3 rounded-xl text-xs font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 flex items-center gap-1.5 transition shadow-xs cursor-pointer"
+              className="h-8 px-2.5 xl:px-3 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/50 hover:bg-slate-100 dark:hover:bg-slate-900/40 flex items-center gap-1.5 transition shadow-xs cursor-pointer"
             >
               <MessageSquare className="w-4 h-4" />
               <span className="hidden xl:inline">Tin nhắn</span>
@@ -1571,7 +1550,7 @@ export const AppShell: React.FC = () => {
               : 'max-w-[1680px] mx-auto p-4 sm:p-6 lg:p-8 pb-28 lg:pb-8'
           }`}
         >
-          <Outlet />
+          <Outlet context={arenaHours} />
         </main>
 
         {/* Mobile Thumb-Reach Bottom Navigation Bar */}
@@ -1587,7 +1566,7 @@ export const AppShell: React.FC = () => {
               className={({ isActive }) =>
                 `flex flex-col items-center justify-center min-h-[48px] min-w-[56px] py-1 px-2 rounded-2xl transition-all duration-200 touch-manipulation active:scale-95 ${
                   isActive
-                    ? 'text-indigo-600 dark:text-indigo-400 font-bold bg-indigo-50/80 dark:bg-indigo-950/50 shadow-xs'
+                    ? 'text-emerald-900 dark:text-emerald-300 font-bold bg-emerald-50 dark:bg-emerald-950/40'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`
               }
@@ -1608,7 +1587,7 @@ export const AppShell: React.FC = () => {
           {/* Header */}
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold text-base flex items-center justify-center shadow-xs">
+              <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-300 font-bold text-base flex items-center justify-center shadow-xs">
                 {user?.displayName?.[0]?.toUpperCase() || 'U'}
               </div>
               <div>
@@ -1622,7 +1601,7 @@ export const AppShell: React.FC = () => {
               onClick={() => setProfileModalOpen(false)}
               className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 font-bold transition"
             >
-              ✕
+              <X className="size-4" aria-hidden="true" />
             </button>
           </div>
 
@@ -1632,7 +1611,7 @@ export const AppShell: React.FC = () => {
             <div className="grid grid-cols-3 gap-3">
               <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 text-center">
                 <span className="text-[10px] text-slate-400 uppercase font-bold">Cấp độ học</span>
-                <p className="text-lg font-extrabold text-indigo-600 dark:text-indigo-400 mt-0.5">
+                <p className="text-lg font-extrabold text-slate-600 dark:text-slate-400 mt-0.5">
                   Lvl {user?.xp?.currentLevel || 1}
                 </p>
               </div>
@@ -1651,7 +1630,7 @@ export const AppShell: React.FC = () => {
             </div>
 
             {/* Active Package Details */}
-            <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-amber-500/10 border border-indigo-500/20 flex items-center justify-between">
+            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-2">
                   <Crown className="w-4 h-4 text-amber-500" />
@@ -1683,8 +1662,8 @@ export const AppShell: React.FC = () => {
             {/* Guidance & Effective Learning Tips Section */}
             <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
               <div className="flex items-center justify-between mb-3">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                  <HelpCircle className="w-4 h-4 text-indigo-500" />
+                <h4 className="text-sm font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                  <HelpCircle className="w-4 h-4 text-slate-500" />
                   <span>Hướng Dẫn Sử Dụng & Mẹo Học Hiệu Quả</span>
                 </h4>
               </div>
@@ -1692,7 +1671,7 @@ export const AppShell: React.FC = () => {
               <div className="space-y-2.5 text-xs text-slate-600 dark:text-slate-300">
                 <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60 space-y-1">
                   <p className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <span className="w-5 h-5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 inline-flex items-center justify-center font-bold text-[10px]">1</span>
+                    <span className="w-5 h-5 rounded-full bg-slate-500/15 text-slate-600 dark:text-slate-400 inline-flex items-center justify-center font-bold text-[10px]">1</span>
                     <span>Lộ trình ôn tập ngắt quãng (SRS):</span>
                   </p>
                   <p className="text-slate-500 dark:text-slate-400 pl-6 leading-relaxed">
@@ -1702,7 +1681,7 @@ export const AppShell: React.FC = () => {
 
                 <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60 space-y-1">
                   <p className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <span className="w-5 h-5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 inline-flex items-center justify-center font-bold text-[10px]">2</span>
+                    <span className="w-5 h-5 rounded-full bg-slate-500/15 text-slate-600 dark:text-slate-400 inline-flex items-center justify-center font-bold text-[10px]">2</span>
                     <span>Nhập từ vựng nhanh từ file Excel:</span>
                   </p>
                   <p className="text-slate-500 dark:text-slate-400 pl-6 leading-relaxed">
@@ -1712,7 +1691,7 @@ export const AppShell: React.FC = () => {
 
                 <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60 space-y-1">
                   <p className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <span className="w-5 h-5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 inline-flex items-center justify-center font-bold text-[10px]">3</span>
+                    <span className="w-5 h-5 rounded-full bg-slate-500/15 text-slate-600 dark:text-slate-400 inline-flex items-center justify-center font-bold text-[10px]">3</span>
                     <span>Tương tác cùng Gia Sư AI:</span>
                   </p>
                   <p className="text-slate-500 dark:text-slate-400 pl-6 leading-relaxed">
@@ -1732,7 +1711,7 @@ export const AppShell: React.FC = () => {
               className="w-full mb-3 py-2 px-3 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 font-bold text-xs flex items-center justify-center gap-2 hover:bg-amber-500/25 transition shadow-xs"
             >
               <ShieldCheck className="w-4 h-4 text-amber-500" />
-              <span>Mở 🛠 Admin Center (Quản Trị Hệ Thống)</span>
+              <span>Mở Admin Center (Quản Trị Hệ Thống)</span>
             </button>
           )}
 
@@ -1812,14 +1791,14 @@ export const AppShell: React.FC = () => {
         >
           <button
             onClick={handleSupportBtnClick}
-            className="group relative h-10 rounded-l-2xl rounded-r-none bg-slate-900/95 hover:bg-slate-900 backdrop-blur-2xl border-y border-l border-r-0 border-indigo-500/50 hover:border-indigo-400/80 flex items-center justify-end p-1 transition-all duration-300 active:scale-95 text-white max-w-[42px] hover:max-w-[240px] overflow-hidden shadow-xl"
+            className="group relative h-10 rounded-l-2xl rounded-r-none bg-slate-900/95 hover:bg-slate-900 backdrop-blur-2xl border-y border-l border-r-0 border-slate-500/50 hover:border-slate-400/80 flex items-center justify-end p-1 transition-all duration-300 active:scale-95 text-white max-w-[42px] hover:max-w-[240px] overflow-hidden shadow-xl"
             aria-label="Gia sư AI & Chăm sóc khách hàng"
             title="Kéo trượt dọc mép phải màn hình • Rê chuột để mở Gia sư AI & CSKH"
           >
             {/* Expanding Label & Status (Hidden by default, slides out smoothly on hover to the left) */}
             <div className="flex flex-col text-left leading-none opacity-0 group-hover:opacity-100 max-w-0 group-hover:max-w-[180px] overflow-hidden whitespace-nowrap transition-all duration-300 px-0 group-hover:px-2.5 shrink-0 pointer-events-none group-hover:pointer-events-auto">
               <div className="flex items-center gap-1.5">
-                <span className="text-[11px] font-extrabold text-white tracking-wide group-hover:text-indigo-200 transition-colors whitespace-nowrap">
+                <span className="text-[11px] font-extrabold text-white tracking-wide group-hover:text-slate-200 transition-colors whitespace-nowrap">
                   Gia sư AI & CSKH
                 </span>
                 {unreadSupportCount > 0 && (
@@ -1828,7 +1807,7 @@ export const AppShell: React.FC = () => {
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-1 mt-1 text-[9px] text-indigo-300/90 font-medium whitespace-nowrap">
+              <div className="flex items-center gap-1 mt-1 text-[9px] text-slate-300/90 font-medium whitespace-nowrap">
                 <span className="relative flex h-1.5 w-1.5 shrink-0">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400"></span>
@@ -1839,7 +1818,7 @@ export const AppShell: React.FC = () => {
 
             {/* CSKH Support Headphones Icon */}
             <div className="relative shrink-0 flex items-center justify-center w-7 h-7">
-              <Headphones className="w-5 h-5 text-indigo-300 group-hover:text-white group-hover:scale-110 transition-all" />
+              <Headphones className="w-5 h-5 text-slate-300 group-hover:text-white group-hover:scale-110 transition-all" />
               {unreadSupportCount > 0 && (
                 <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-slate-900 animate-pulse" />
               )}
@@ -1874,7 +1853,7 @@ export const AppShell: React.FC = () => {
                         {supportTab === 'tutor' ? 'Gia Sư VocabFlow AI' : 'VocabFlow CSKH 24/7'}
                       </h4>
                       {supportTab === 'tutor' && (
-                        <span className="px-1.5 py-0.2 rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[9px] font-black uppercase tracking-wider">
+                        <span className="px-1.5 py-0.2 rounded-md bg-slate-500/20 text-slate-300 border border-slate-500/30 text-[9px] font-black uppercase tracking-wider">
                           1-on-1
                         </span>
                       )}
@@ -1903,7 +1882,7 @@ export const AppShell: React.FC = () => {
                   onClick={() => setSupportTab('tutor')}
                   className={`py-1.5 rounded-xl transition flex items-center justify-center gap-1.5 ${
                     supportTab === 'tutor'
-                      ? 'bg-indigo-600 text-white shadow-xs border border-indigo-400/40'
+                      ? 'bg-emerald-800 text-white shadow-xs border border-slate-400/40'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
@@ -1919,7 +1898,7 @@ export const AppShell: React.FC = () => {
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  <Headphones className="w-3.5 h-3.5 text-indigo-500" />
+                  <Headphones className="w-3.5 h-3.5 text-slate-500" />
                   <span>CSKH</span>
                 </button>
                 <button
@@ -1940,7 +1919,7 @@ export const AppShell: React.FC = () => {
               {supportTab === 'tutor' && (
                 <div className="flex-1 flex flex-col min-h-0 space-y-2">
                   {/* Quota and Fullscreen shortcut */}
-                  <div className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-indigo-950/60 border border-indigo-500/30 text-[11px] shrink-0">
+                  <div className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-slate-950/60 border border-slate-500/30 text-[11px] shrink-0">
                     <div className="flex items-center gap-1.5 truncate">
                       <span className="flex h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
                       <span className="font-semibold text-slate-200 truncate">
@@ -1953,7 +1932,7 @@ export const AppShell: React.FC = () => {
                         setSupportModalOpen(false);
                         navigate('/ai-tutor');
                       }}
-                      className="text-indigo-400 hover:text-indigo-300 font-bold flex items-center gap-1 text-[11px] hover:underline shrink-0"
+                      className="text-slate-400 hover:text-slate-300 font-bold flex items-center gap-1 text-[11px] hover:underline shrink-0"
                     >
                       <span>Mở giao diện lớn</span>
                       <ChevronRight className="w-3 h-3" />
@@ -1976,15 +1955,15 @@ export const AppShell: React.FC = () => {
                         <div
                           className={`max-w-[86%] p-3 sm:p-3.5 rounded-2xl text-xs leading-relaxed space-y-1.5 shadow-md ${
                             m.role === 'user'
-                              ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white rounded-tr-xs shadow-indigo-950/40 border border-indigo-500/30'
+                              ? 'bg-slate-700 text-white rounded-tr-xs shadow-slate-950/40 border border-slate-500/30'
                               : 'bg-slate-900/95 text-slate-100 rounded-tl-xs border border-slate-800'
                           }`}
                         >
                           {m.role === 'user' ? (
                             <div>
-                              <div className="flex items-center justify-between gap-3 text-[10px] text-indigo-200/80 pb-1 mb-1 border-b border-indigo-500/30 font-medium">
+                              <div className="flex items-center justify-between gap-3 text-[10px] text-slate-200/80 pb-1 mb-1 border-b border-slate-500/30 font-medium">
                                 <span className="font-bold flex items-center gap-1">
-                                  <User className="w-3 h-3 text-indigo-300" />
+                                  <User className="w-3 h-3 text-slate-300" />
                                   <span>{user?.displayName || 'Bạn'}</span>
                                 </span>
                                 <span className="text-[9px] opacity-75">
@@ -2012,7 +1991,7 @@ export const AppShell: React.FC = () => {
                       </div>
                     ))}
                     {tutorLoading && (
-                      <div className="flex items-center gap-2 text-indigo-400 text-xs py-1">
+                      <div className="flex items-center gap-2 text-slate-400 text-xs py-1">
                         <Sparkles className="w-3.5 h-3.5 animate-spin" />
                         <span>Gia sư AI đang trích xuất kho tri thức...</span>
                       </div>
@@ -2022,8 +2001,8 @@ export const AppShell: React.FC = () => {
 
                   {/* Real-time DB Question & Vocabulary Suggestions Popup (Only shown when user types) */}
                   {tutorInput.trim() && showTutorSuggestions && tutorSuggestions.length > 0 && (
-                    <div className="p-2 rounded-xl bg-slate-900/95 border border-indigo-500/40 shadow-2xl space-y-1 shrink-0 animate-in fade-in slide-in-from-bottom-2 duration-200">
-                      <div className="flex items-center justify-between px-1.5 py-0.5 text-[10px] font-bold border-b border-slate-800 text-indigo-300">
+                    <div className="p-2 rounded-xl bg-slate-900/95 border border-slate-500/40 shadow-2xl space-y-1 shrink-0 animate-in fade-in slide-in-from-bottom-2 duration-200">
+                      <div className="flex items-center justify-between px-1.5 py-0.5 text-[10px] font-bold border-b border-slate-800 text-slate-300">
                         <span className="flex items-center gap-1">
                           <Sparkles className="w-3 h-3 text-amber-400 fill-amber-400" />
                           <span>Gợi ý câu hỏi tương tự từ thư viện DB:</span>
@@ -2052,7 +2031,7 @@ export const AppShell: React.FC = () => {
                               {item.hasCache ? (
                                 <Zap className="w-3 h-3 text-amber-400 shrink-0 fill-amber-400" />
                               ) : (
-                                <BookOpen className="w-3 h-3 text-indigo-400 shrink-0" />
+                                <BookOpen className="w-3 h-3 text-slate-400 shrink-0" />
                               )}
                               <span className="text-[11px] font-medium text-slate-200 group-hover:text-white truncate">
                                 {item.title}
@@ -2062,10 +2041,10 @@ export const AppShell: React.FC = () => {
                               className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded shrink-0 flex items-center gap-0.5 ${
                                 item.hasCache
                                   ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                                  : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'
+                                  : 'bg-slate-500/20 text-slate-300 border border-slate-500/30'
                               }`}
                             >
-                              {item.tokenBadge || (item.hasCache ? '⚡ 0 tok (Kho tri thức)' : '~1.2k tok')}
+                              {item.tokenBadge || (item.hasCache ? '0 tok (Kho tri thức)' : '~1.2k tok')}
                             </span>
                           </button>
                         ))}
@@ -2075,7 +2054,7 @@ export const AppShell: React.FC = () => {
 
                   {/* Real-time Token Cost Estimate beneath typing */}
                   {tutorInput.trim() && (
-                    <div className="px-2.5 py-1 rounded-xl bg-indigo-950/50 border border-indigo-800/50 text-[10px] text-indigo-300 flex items-center justify-between shrink-0">
+                    <div className="px-2.5 py-1 rounded-xl bg-slate-950/50 border border-slate-800/50 text-[10px] text-slate-300 flex items-center justify-between shrink-0">
                       <span>Ước tính: ~{Math.min(1500, Math.ceil(tutorInput.length / 3) + 780)} tokens</span>
                       <span>1 lượt hỏi</span>
                     </div>
@@ -2095,7 +2074,7 @@ export const AppShell: React.FC = () => {
                       }}
                       disabled={tutorLoading}
                       placeholder="Nhập câu hỏi để tìm trong thư viện hoặc hỏi Gia sư AI..."
-                      className="flex-1 px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 disabled:opacity-50"
+                      className="flex-1 px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-slate-500 disabled:opacity-50"
                     />
                     <button
                       type="button"
@@ -2104,7 +2083,7 @@ export const AppShell: React.FC = () => {
                         handleSendTutorMessage();
                       }}
                       disabled={!tutorInput.trim() || tutorLoading}
-                      className="p-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white shrink-0 transition"
+                      className="p-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white shrink-0 transition"
                       aria-label="Gửi câu hỏi cho Gia sư AI"
                     >
                       <Send className={`w-3.5 h-3.5 ${tutorLoading ? 'animate-spin' : ''}`} />
@@ -2132,12 +2111,12 @@ export const AppShell: React.FC = () => {
 
                   {/* Guest Warning Banner */}
                   {(!user || user.isAnonymous) && (
-                    <div className="p-2 rounded-xl bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-between gap-2 text-[11px] shrink-0">
-                      <span className="text-indigo-200 truncate">Đăng nhập để gửi tin nhắn và nhận phản hồi từ CSKH</span>
+                    <div className="p-2 rounded-xl bg-slate-500/20 border border-slate-500/30 flex items-center justify-between gap-2 text-[11px] shrink-0">
+                      <span className="text-slate-200 truncate">Đăng nhập để gửi tin nhắn và nhận phản hồi từ CSKH</span>
                       <button
                         type="button"
                         onClick={() => promptLogin('Đăng nhập để kết nối tư vấn viên CSKH')}
-                        className="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[10px] shrink-0"
+                        className="px-2 py-1 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-[10px] shrink-0"
                       >
                         Đăng nhập
                       </button>
@@ -2161,7 +2140,7 @@ export const AppShell: React.FC = () => {
                       type="button"
                       onClick={handleSendMessage}
                       disabled={!chatInput.trim() || sendingMsg}
-                      className="p-2 sm:p-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white shrink-0 transition"
+                      className="p-2 sm:p-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white shrink-0 transition"
                       aria-label="Gửi tin nhắn"
                     >
                       <Send className={`w-4 h-4 sm:w-3.5 sm:h-3.5 ${sendingMsg ? 'animate-spin' : ''}`} />
@@ -2203,7 +2182,7 @@ export const AppShell: React.FC = () => {
                       className="w-full py-2.5 px-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs flex items-center justify-between border border-slate-700/80 transition"
                     >
                       <div className="flex items-center gap-2.5">
-                        <span>📚</span>
+                        <BookOpen className="size-4" aria-hidden="true" />
                         <span>Câu hỏi thường gặp (FAQ)</span>
                       </div>
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -2243,7 +2222,7 @@ export const AppShell: React.FC = () => {
             id: crossSpaceWarning.targetLanguageId,
             name: crossSpaceWarning.targetLanguageId,
             nativeName: crossSpaceWarning.targetLanguageId,
-            flag: '🌐',
+            flag: '',
           };
           return (
             <div className="m-auto max-w-md w-full rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-5 shadow-2xl animate-fade-in text-left">
@@ -2271,7 +2250,7 @@ export const AppShell: React.FC = () => {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500">Kho thuộc không gian:</span>
-                  <span className="font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+                  <span className="font-bold text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
                     <CountryFlag languageId={targetLang.id} size="xs" />
                     <span>{targetLang.nativeName} ({targetLang.name})</span>
                   </span>
@@ -2305,7 +2284,40 @@ export const AppShell: React.FC = () => {
 
       {/* Global Floating Quick Note FAB Button (Visible on every page) */}
       <button
+        type="button"
+        onPointerDown={(event) => {
+          if (event.button !== 0) return;
+          const rect = event.currentTarget.getBoundingClientRect();
+          noteFabDragRef.current = { pointerX: event.clientX, pointerY: event.clientY, left: rect.left, top: rect.top, moved: false };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={(event) => {
+          const drag = noteFabDragRef.current;
+          if (!drag) return;
+          const dx = event.clientX - drag.pointerX;
+          const dy = event.clientY - drag.pointerY;
+          if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+          drag.moved = true;
+          setNoteFabDragPosition({
+            left: Math.max(8, Math.min(window.innerWidth - 52, drag.left + dx)),
+            top: Math.max(8, Math.min(window.innerHeight - 52, drag.top + dy)),
+          });
+        }}
+        onPointerUp={(event) => {
+          const drag = noteFabDragRef.current;
+          if (!drag) return;
+          if (drag.moved) {
+            suppressNoteFabClickRef.current = true;
+            const nextCorner: NoteFabCorner = `${event.clientY < window.innerHeight / 2 ? 'top' : 'bottom'}-${event.clientX < window.innerWidth / 2 ? 'left' : 'right'}`;
+            setNoteFabCorner(nextCorner);
+            setNoteFabDragPosition(null);
+            try { localStorage.setItem(NOTE_FAB_POSITION_KEY, nextCorner); } catch { /* Keep the current position for this session. */ }
+          }
+          noteFabDragRef.current = null;
+        }}
+        onPointerCancel={() => { noteFabDragRef.current = null; setNoteFabDragPosition(null); }}
         onClick={() => {
+          if (suppressNoteFabClickRef.current) { suppressNoteFabClickRef.current = false; return; }
           if (!user || user.isAnonymous) {
             promptLogin('Đăng nhập để sử dụng ghi chép nhanh');
             return;
@@ -2313,10 +2325,11 @@ export const AppShell: React.FC = () => {
           setQuickNoteOpen(true);
         }}
         aria-label="Ghi chép nhanh"
-        title="Ghi chép nhanh (Alt+N)"
-        className="hidden lg:flex fixed bottom-6 right-5 z-40 w-11 h-11 rounded-2xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border border-white/60 dark:border-slate-700/60 shadow-lg shadow-slate-900/10 dark:shadow-black/30 text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white/90 dark:hover:bg-slate-800/90 hover:border-indigo-300 dark:hover:border-indigo-500/40 hover:scale-110 active:scale-95 transition-all duration-200 flex items-center justify-center group cursor-pointer"
+        title="Kéo để ghim vào góc màn hình · Ghi chép nhanh (Alt+N)"
+        style={noteFabDragPosition ? { left: noteFabDragPosition.left, top: noteFabDragPosition.top, right: 'auto', bottom: 'auto', touchAction: 'none' } : undefined}
+        className={`hidden lg:flex fixed z-40 w-11 h-11 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 shadow-lg text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500 items-center justify-center group cursor-grab active:cursor-grabbing ${noteFabDragPosition ? '' : noteFabCorner === 'top-left' ? 'top-6 left-5' : noteFabCorner === 'top-right' ? 'top-6 right-5' : noteFabCorner === 'bottom-left' ? 'bottom-6 left-5' : 'bottom-6 right-5'}`}
       >
-        <BookOpen className="w-5 h-5 group-hover:scale-110 transition-transform text-slate-600 dark:text-slate-300 group-hover:text-indigo-600 dark:group-hover:text-indigo-400" />
+        <BookOpen className="w-5 h-5 group-hover:scale-110 transition-transform text-slate-600 dark:text-slate-300 group-hover:text-slate-600 dark:group-hover:text-slate-400" />
       </button>
 
       {/* Global Quick Note Modal */}

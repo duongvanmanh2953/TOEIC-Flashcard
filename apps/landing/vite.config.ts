@@ -6,6 +6,13 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 3080,
+    proxy: {
+      '/_vocabflow_api': {
+        target: 'https://app-api.vocalflow.site',
+        changeOrigin: true,
+        rewrite: (requestPath) => requestPath.replace(/^\/_vocabflow_api/, ''),
+      },
+    },
   },
   esbuild: {
     legalComments: 'none',

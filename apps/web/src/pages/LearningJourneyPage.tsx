@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
@@ -8,8 +8,6 @@ import { ModalPortal } from '../components/common/ModalPortal';
 import {
   MULTILINGUAL_CURRICULA,
   AI_ROADMAP_RECOMMENDATIONS,
-  CurriculumStage,
-  CurriculumLesson,
   getCurriculumQuestions,
   matchesCurriculumAnswer,
   playCorrectSound,
@@ -17,21 +15,15 @@ import {
 } from '@vocabflow/shared';
 import {
   Compass,
-  Sparkles,
   Award,
   Lock,
   CheckCircle2,
   Play,
   RotateCcw,
   AlertCircle,
-  Clock,
   ChevronRight,
   Target,
-  Flame,
   ArrowRight,
-  BookOpen,
-  Volume2,
-  BrainCircuit,
   Sliders,
   X,
   Crown,
@@ -39,12 +31,16 @@ import {
   Check,
   ChevronLeft,
   GraduationCap,
-  Calendar,
-  Layers,
   Zap,
   TrendingUp,
-  FileCheck,
 } from 'lucide-react';
+
+const LANGUAGE_LEVEL_DEFAULTS: Record<string, { current: string; target: string }> = {
+  en: { current: 'A1', target: 'A2' }, zh: { current: 'HSK 1', target: 'HSK 2' },
+  ja: { current: 'N5', target: 'N4' }, ko: { current: 'TOPIK 1', target: 'TOPIK 2' },
+  de: { current: 'A1', target: 'A2' }, fr: { current: 'A1', target: 'A2' },
+  es: { current: 'A1', target: 'A2' }, th: { current: 'A1', target: 'A2' }, vi: { current: 'A1', target: 'A2' },
+};
 
 export interface LessonNode {
   id: string;
@@ -84,7 +80,7 @@ export const LearningJourneyPage: React.FC = () => {
 
   // Helper to construct a rich initial baseline roadmap
   const buildInitialBaselineRoadmap = (langId: string) => {
-    const stages = (MULTILINGUAL_CURRICULA[langId] || MULTILINGUAL_CURRICULA['en'] || []) as Stage[];
+    const stages = (MULTILINGUAL_CURRICULA[langId] || []) as Stage[];
     let totalNodes = 0;
     stages.forEach((st) => {
       st.chapters.forEach((ch) => {
@@ -92,30 +88,30 @@ export const LearningJourneyPage: React.FC = () => {
       });
     });
 
-    const defaultFirstId = stages[0]?.chapters[0]?.lessons[0]?.id || 'first-les';
+    const defaultFirstId = stages[0]?.chapters[0]?.lessons[0]?.id || '';
 
     return {
       id: `baseline-${langId}`,
       languageId: langId,
       title: `Lộ Trình Chuẩn Hóa ${activeLanguage?.name || 'Ngôn Ngữ'} (Hệ Thống Đề Xuất)`,
-      targetLevel: langId === 'ja' ? 'N4' : langId === 'ko' ? 'TOPIK 2' : langId === 'zh' ? 'HSK 2' : 'B1',
+      targetLevel: LANGUAGE_LEVEL_DEFAULTS[langId]?.target || 'A2',
       version: 1,
       status: 'ACTIVE',
-      totalNodes: Math.max(totalNodes, 12),
+      totalNodes,
       completedNodes: 0,
       masteredNodes: 0,
       currentStageIndex: 0,
       currentChapterIndex: 0,
       currentNodeId: defaultFirstId,
       stagesJson: stages,
-      progressList: [
+      progressList: defaultFirstId ? [
         {
           nodeId: defaultFirstId,
           status: 'AVAILABLE',
           score: 0,
           attemptCount: 0,
         },
-      ],
+      ] : [],
       isBaseline: true,
     };
   };
@@ -123,8 +119,8 @@ export const LearningJourneyPage: React.FC = () => {
   const [roadmap, setRoadmap] = useState<any>(() => buildInitialBaselineRoadmap(activeLanguage.id));
   const [profile, setProfile] = useState<any>({
     languageId: activeLanguage.id,
-    currentEstimatedLevel: activeLanguage.id === 'ja' ? 'N5' : activeLanguage.id === 'ko' ? 'TOPIK 1' : activeLanguage.id === 'zh' ? 'HSK 1' : 'A2',
-    targetLevel: activeLanguage.id === 'ja' ? 'N4' : activeLanguage.id === 'ko' ? 'TOPIK 2' : activeLanguage.id === 'zh' ? 'HSK 2' : 'B1',
+    currentEstimatedLevel: LANGUAGE_LEVEL_DEFAULTS[activeLanguage.id]?.current || 'A1',
+    targetLevel: LANGUAGE_LEVEL_DEFAULTS[activeLanguage.id]?.target || 'A2',
     learningGoal: 'COMMUNICATION',
     dailyStudyMinutes: 20,
     strengths: ['Từ vựng nền tảng', 'Khả năng ghi nhớ từ khóa'],
@@ -135,7 +131,6 @@ export const LearningJourneyPage: React.FC = () => {
   );
   const [loading, setLoading] = useState(false);
   const [applyingPreset, setApplyingPreset] = useState(false);
-  const [aiAgreed, setAiAgreed] = useState(false);
   const [selectedNode, setSelectedNode] = useState<LessonNode | null>(null);
   const [selectedNodeProgress, setSelectedNodeProgress] = useState<any>(null);
 
@@ -152,7 +147,7 @@ export const LearningJourneyPage: React.FC = () => {
   // Profile customization modal
   const [showConfigModal, setShowConfigModal] = useState<boolean>(false);
   const [customTitle, setCustomTitle] = useState<string>('');
-  const [targetLevel, setTargetLevel] = useState<string>('B1');
+  const [targetLevel, setTargetLevel] = useState<string>(LANGUAGE_LEVEL_DEFAULTS[activeLanguage.id]?.target || 'A2');
   const [learningGoal, setLearningGoal] = useState<string>('COMMUNICATION');
   const [dailyMinutes, setDailyMinutes] = useState<number>(20);
 
@@ -186,6 +181,7 @@ export const LearningJourneyPage: React.FC = () => {
           { val: 'B1', label: 'B1 Intermediate (Giao tiếp độc lập)', cefr: 'B1' },
           { val: 'B2', label: 'B2 Upper-Intermediate (Công sở & Chuyên môn)', cefr: 'B2' },
           { val: 'C1', label: 'C1 Advanced (Thành thạo tự nhiên)', cefr: 'C1' },
+          { val: 'C2', label: 'C2 Proficiency (Làm chủ ngôn ngữ)', cefr: 'C2' },
         ];
     }
   };
@@ -238,7 +234,7 @@ export const LearningJourneyPage: React.FC = () => {
 
       if (pData) {
         setProfile(pData);
-        setTargetLevel(pData.targetLevel || (activeLanguage.id === 'ja' ? 'N4' : 'B1'));
+        setTargetLevel(pData.targetLevel || LANGUAGE_LEVEL_DEFAULTS[activeLanguage.id]?.target || 'A2');
         setLearningGoal(pData.learningGoal || 'COMMUNICATION');
         setDailyMinutes(pData.dailyStudyMinutes || 20);
         setCustomTitle(rData?.title || '');
@@ -247,7 +243,7 @@ export const LearningJourneyPage: React.FC = () => {
       if (Array.isArray(recData) && recData.length > 0) {
         setRecommendations(recData);
       } else {
-        setRecommendations(AI_ROADMAP_RECOMMENDATIONS[activeLanguage.id] || AI_ROADMAP_RECOMMENDATIONS['en'] || []);
+        setRecommendations(AI_ROADMAP_RECOMMENDATIONS[activeLanguage.id] || []);
       }
 
       // Auto select current node
@@ -348,27 +344,6 @@ export const LearningJourneyPage: React.FC = () => {
     }
   };
 
-  const handleAgreeAndGenerateAIRoadmap = async () => {
-    setApplyingPreset(true);
-    try {
-      await api.post('/learning-journey/apply-preset', {
-        languageId: activeLanguage.id,
-        customTitle: `Lộ Trình AI Cá Nhân Hóa (${profile?.targetLevel || targetLevel})`,
-        targetLevel: profile?.targetLevel || targetLevel,
-        learningGoal: profile?.learningGoal || learningGoal,
-        dailyStudyMinutes: profile?.dailyStudyMinutes || dailyMinutes,
-      });
-      setAiAgreed(true);
-      playCorrectSound();
-      await fetchJourneyData();
-    } catch (err) {
-      console.error('Failed to generate AI roadmap', err);
-      setAiAgreed(true);
-    } finally {
-      setApplyingPreset(false);
-    }
-  };
-
   const handleSaveCustomRoadmap = async () => {
     setApplyingPreset(true);
     try {
@@ -391,6 +366,11 @@ export const LearningJourneyPage: React.FC = () => {
   };
 
   const stages: Stage[] = roadmap?.stagesJson || [];
+  const availableStageLevels = Array.from(new Set(stages.map((stage) => stage.level)));
+  const targetLevelCovered = availableStageLevels.some((level) =>
+    level.toLowerCase() === (profile?.targetLevel || targetLevel).toLowerCase()
+    || (activeLanguage.id === 'ko' && level === 'TOPIK I' && (profile?.targetLevel || targetLevel) === 'TOPIK 2')
+  );
   const progressList = roadmap?.progressList || [];
   const progressMap = new Map<string, any>(progressList.map((p: any) => [p.nodeId, p]));
 
@@ -398,381 +378,135 @@ export const LearningJourneyPage: React.FC = () => {
   const totalCount = Math.max(1, roadmap?.totalNodes || 1);
   const overallProgressPct = Math.min(100, Math.round((completedCount / totalCount) * 100));
 
-  // Determine next available lesson
+  // Prefer the lesson requested by the daily plan, then fall back to the next actionable lesson.
   let firstAvailableNode: { node: LessonNode; chapter: Chapter } | null = null;
-  for (const st of stages) {
-    for (const ch of st.chapters) {
-      for (const les of ch.lessons) {
-        const p = progressMap.get(les.id);
-        if (!p || p.status === 'AVAILABLE' || p.status === 'IN_PROGRESS' || p.status === 'RETAKE_REQUIRED') {
-          firstAvailableNode = { node: les, chapter: ch };
+  const preferredNodeId = searchParams.get('nodeId') || roadmap?.currentNodeId;
+  const canStartLesson = (nodeId: string) => {
+    const progress = progressMap.get(nodeId);
+    return !progress || ['AVAILABLE', 'IN_PROGRESS', 'RETAKE_REQUIRED', 'REVIEW_NEEDED'].includes(progress.status);
+  };
+  if (preferredNodeId) {
+    for (const stage of stages) {
+      for (const chapter of stage.chapters) {
+        const lesson = chapter.lessons.find((item) => item.id === preferredNodeId);
+        if (lesson && canStartLesson(lesson.id)) {
+          firstAvailableNode = { node: lesson, chapter };
           break;
         }
       }
       if (firstAvailableNode) break;
     }
-    if (firstAvailableNode) break;
   }
-
-  // 4-Phase Study Plan Schedule Matrix
-  const studyPlanSchedule = useMemo(() => {
-    const curLevel = profile?.currentEstimatedLevel || 'A2';
-    const tgtLevel = profile?.targetLevel || targetLevel || 'B1';
-
-    return [
-      {
-        phase: 'Giai đoạn 1 (Tuần 1 - 2)',
-        title: 'Củng cố nền móng & Từ vựng cốt lõi',
-        outcome: `Làm chủ 200 từ vựng cốt lõi & 15 cấu trúc phản xạ căn bản chuẩn ${curLevel}`,
-        schedule: `${dailyMinutes} phút/ngày • 5 ngày/tuần`,
-        method: 'Thuật toán lặp lại ngắt quãng FSRS + Flashcard 3D',
-        status: 'ĐANG DIỄN RA',
-        statusColor: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30',
-      },
-      {
-        phase: 'Giai đoạn 2 (Tuần 3 - 6)',
-        title: 'Tăng tốc phản xạ đàm thoại & Ngữ cảnh',
-        outcome: '350 từ vựng tình huống + Phản xạ hỏi đáp tự nhiên dưới 3 giây',
-        schedule: `${dailyMinutes} phút/ngày • 5 ngày/tuần`,
-        method: 'Active Listening Lab + Shadowing cùng AI Coach',
-        status: 'TIẾP THEO',
-        statusColor: 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30',
-      },
-      {
-        phase: 'Giai đoạn 3 (Tuần 7 - 10)',
-        title: 'Chuyên sâu đa kỹ năng & Đọc hiểu',
-        outcome: 'Xử lý văn bản thực tế, báo chí, hợp đồng & hội thoại đa giọng bản ngữ',
-        schedule: `${Math.min(45, dailyMinutes + 5)} phút/ngày • 6 ngày/tuần`,
-        method: 'Immersion Audio Lab + Dictation chính tả chuyên sâu',
-        status: 'SẮP DIỄN RA',
-        statusColor: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30',
-      },
-      {
-        phase: 'Giai đoạn 4 (Tuần 11 - 12)',
-        title: `Đạt chuẩn đầu ra & Thi thử chứng chỉ ${tgtLevel}`,
-        outcome: `Đạt độ chính xác ≥ 85% trên đề thi mô phỏng và thành thạo cấp độ ${tgtLevel}`,
-        schedule: `${Math.min(45, dailyMinutes + 10)} phút/ngày • Toàn diện`,
-        method: 'Mock Exam Simulator + Phân tích lỗi sai AI Diagnostic',
-        status: 'MỤC TIÊU',
-        statusColor: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30',
-      },
-    ];
-  }, [profile, targetLevel, dailyMinutes]);
+  if (!firstAvailableNode) {
+    for (const stage of stages) {
+      for (const chapter of stage.chapters) {
+        const lesson = chapter.lessons.find((item) => canStartLesson(item.id));
+        if (lesson) {
+          firstAvailableNode = { node: lesson, chapter };
+          break;
+        }
+      }
+      if (firstAvailableNode) break;
+    }
+  }
 
   return (
     <div className="w-full space-y-7 animate-fade-in pb-16">
-      {/* 1. Header Overview Bar — Electric Blue Brand Themed (#2041F6) */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-r from-[#2041F6]/10 via-[#2041F6]/5 to-indigo-500/10 border border-[#2041F6]/30 dark:border-[#2041F6]/40 backdrop-blur-xl shadow-lg relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-[#2041F6]/15 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20"></div>
-
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 relative z-10">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#2041F6]/15 border border-[#2041F6]/30 text-[#2041F6] dark:text-blue-300 text-xs font-black uppercase tracking-wider">
-              <CountryFlag languageId={activeLanguage.id} size="xs" />
-              <span>Hành Trình {activeLanguage.name} • MY LEARNING JOURNEY</span>
-            </div>
-
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
-              <span>{roadmap?.title || 'Lộ Trình Học Cá Nhân Hóa'}</span>
-            </h1>
-
-            <div className="flex flex-wrap items-center gap-3 text-xs font-bold text-slate-600 dark:text-slate-300">
-              <span className="flex items-center gap-1.5 bg-white/70 dark:bg-slate-800/70 px-2.5 py-1 rounded-xl border border-slate-200/60 dark:border-slate-700/60 shadow-2xs">
-                <Compass className="w-3.5 h-3.5 text-[#2041F6]" />
-                <span>Trình độ hiện tại: <strong>{profile?.currentEstimatedLevel || 'A2'}</strong></span>
-              </span>
-              <span className="flex items-center gap-1.5 bg-white/70 dark:bg-slate-800/70 px-2.5 py-1 rounded-xl border border-slate-200/60 dark:border-slate-700/60 shadow-2xs">
-                <Target className="w-3.5 h-3.5 text-emerald-500" />
-                <span>Mục tiêu: <strong>{profile?.targetLevel || 'B1'}</strong></span>
-              </span>
-              <span className="flex items-center gap-1.5 bg-white/70 dark:bg-slate-800/70 px-2.5 py-1 rounded-xl border border-slate-200/60 dark:border-slate-700/60 shadow-2xs">
-                <Clock className="w-3.5 h-3.5 text-amber-500" />
-                <span>Mỗi ngày: <strong>{profile?.dailyStudyMinutes || dailyMinutes} phút</strong></span>
-              </span>
-            </div>
-          </div>
-
-          {/* Overall Progress Gauge & Actions */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 lg:self-center">
-            <div className="bg-white/90 dark:bg-slate-900/90 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm min-w-[200px]">
-              <div className="flex items-center justify-between text-xs font-bold mb-1.5">
-                <span className="text-slate-500 dark:text-slate-400">Tiến trình toàn chặng</span>
-                <span className="text-[#2041F6] dark:text-blue-400 font-extrabold">{overallProgressPct}%</span>
-              </div>
-              <div className="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-[#2041F6] to-indigo-500 transition-all duration-500 rounded-full"
-                  style={{ width: `${overallProgressPct}%` }}
-                ></div>
-              </div>
-              <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1.5 font-semibold">
-                Đã mở khóa {completedCount}/{totalCount} cột mốc tri thức
-              </p>
-            </div>
-
-            <button
-              onClick={() => setShowConfigModal(true)}
-              className="px-4 py-3 rounded-2xl bg-white/90 dark:bg-slate-800/90 hover:bg-slate-100 dark:hover:bg-slate-700/80 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
-              title="Tùy chỉnh lộ trình và mục tiêu"
-            >
-              <Sliders className="w-4 h-4 text-[#2041F6]" />
-              <span>Tùy biến lộ trình</span>
-            </button>
-          </div>
+      <header className="flex flex-col gap-5 border-b border-slate-200 pb-6 dark:border-slate-800 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-2">
+          <p className="flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
+            <CountryFlag languageId={activeLanguage.id} size="xs" />
+            {activeLanguage.name} · Mốc hiện tại (ước lượng): {profile?.currentEstimatedLevel || 'chưa xác định'}
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-3xl">Lộ trình học {activeLanguage.name}</h1>
+          <p className="max-w-2xl text-base leading-7 text-slate-700 dark:text-slate-300">
+            Học từng bài theo thứ tự. Mỗi bài cho biết mục tiêu, thời lượng và phần luyện tập trước khi bạn bắt đầu.
+          </p>
+          {availableStageLevels.length > 0 && <p className="text-sm text-slate-600 dark:text-slate-400">Các mốc có nội dung riêng: {availableStageLevels.join(' · ')}</p>}
+          {availableStageLevels.length > 0 && !targetLevelCovered && <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">Mục tiêu {profile?.targetLevel || targetLevel} chưa có bài riêng trong dữ liệu hiện tại; trang chỉ hiển thị các mốc đã có.</p>}
         </div>
-      </div>
-
-      {/* 2. AI Personalized Study Plan Table Card (AI Phân Tích & Kế Hoạch Đề Xuất) */}
-      <div className="p-6 rounded-3xl bg-white/95 dark:bg-slate-900/95 border-2 border-indigo-500/30 dark:border-indigo-500/40 shadow-xl space-y-5 relative overflow-hidden">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 text-xs font-black uppercase text-[#2041F6] dark:text-blue-400 tracking-wider">
-              <BrainCircuit className="w-4 h-4 text-[#2041F6]" />
-              <span>KẾ HOẠCH HỌC TẬP AI ĐỀ XUẤT • VOCABFLOW ADAPTIVE ENGINE</span>
-            </div>
-            <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
-              Bảng Kế Hoạch Học Tập Theo Năng Lực ({activeLanguage.name})
-            </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-400 font-medium">
-              Thiết lập lộ trình 4 giai đoạn chuẩn quốc tế hướng tới mục tiêu <strong>{profile?.targetLevel || targetLevel}</strong> ({activeLanguage.name}). Chưa có bài test kiểm tra đầu vào — Hệ thống thiết lập theo chuẩn quốc tế và tự động thích ứng với điểm số làm bài thực tế của bạn.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              onClick={() => setShowConfigModal(true)}
-              className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
-              title="Tùy chỉnh cấp độ & thời lượng học"
-            >
-              <Sliders className="w-3.5 h-3.5 text-[#2041F6]" />
-              <span>Chọn mục tiêu & cấp độ</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Real Data Diagnostic & Learning Status Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="p-3 rounded-2xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200/60 dark:border-blue-900/60">
-            <span className="text-[10px] font-black uppercase text-blue-600 dark:text-blue-400">Tiến độ bài học</span>
-            <div className="text-lg font-black text-slate-900 dark:text-white mt-0.5">
-              {completedCount}/{totalCount} bài
-            </div>
-            <div className="w-full h-1.5 bg-blue-200 dark:bg-blue-900 rounded-full mt-1.5 overflow-hidden">
-              <div
-                className="h-full bg-[#2041F6] rounded-full transition-all duration-500"
-                style={{ width: `${overallProgressPct}%` }}
-              />
+        <div className="flex items-center gap-4 sm:min-w-64">
+          <div className="min-w-36 flex-1">
+            <div className="flex justify-between text-sm text-slate-700 dark:text-slate-300"><span>Đã hoàn thành</span><strong>{completedCount}/{totalCount}</strong></div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700" role="progressbar" aria-label="Tiến độ lộ trình" aria-valuemin={0} aria-valuemax={100} aria-valuenow={overallProgressPct}>
+              <div className="h-full rounded-full bg-emerald-700 transition-[width]" style={{ width: `${overallProgressPct}%` }} />
             </div>
           </div>
-          <div className="p-3 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/60 dark:border-indigo-900/60">
-            <span className="text-[10px] font-black uppercase text-indigo-600 dark:text-indigo-400">Cấp độ mục tiêu</span>
-            <div className="text-lg font-black text-slate-900 dark:text-white mt-0.5">
-              {profile?.targetLevel || targetLevel}
-            </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-semibold truncate">
-              {activeLanguage.name} • Lộ trình chuẩn
-            </div>
-          </div>
-          <div className="p-3 rounded-2xl bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-900/60">
-            <span className="text-[10px] font-black uppercase text-amber-600 dark:text-amber-400">Thời lượng học</span>
-            <div className="text-lg font-black text-slate-900 dark:text-white mt-0.5">
-              {profile?.dailyStudyMinutes || dailyMinutes}p/ngày
-            </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 font-semibold">
-              5 ngày/tuần
-            </div>
-          </div>
-          <div className="p-3 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-900/60">
-            <span className="text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400">Trạng thái lộ trình</span>
-            <div className="text-lg font-black text-slate-900 dark:text-white mt-0.5 truncate">
-              {completedCount > 0 ? 'Đang kích hoạt' : 'Sẵn sàng'}
-            </div>
-            <div className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-1 font-semibold truncate">
-              {completedCount > 0 ? `${completedCount} bài đã đạt` : 'Bắt đầu bài 1 ngay'}
-            </div>
-          </div>
-        </div>
-
-        {/* Detailed Study Plan Matrix Table */}
-        <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-black uppercase tracking-wider text-[10px]">
-                <th className="py-3 px-4">Giai đoạn</th>
-                <th className="py-3 px-4">Mục tiêu năng lực</th>
-                <th className="py-3 px-4">Thời lượng</th>
-                <th className="py-3 px-4">Phương pháp trọng tâm</th>
-                <th className="py-3 px-4 text-center">Trạng thái</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
-              {studyPlanSchedule.map((row, idx) => (
-                <tr key={idx} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition">
-                  <td className="py-3 px-4 whitespace-nowrap">
-                    <span className="font-bold text-slate-900 dark:text-white block">{row.phase}</span>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400">{row.title}</span>
-                  </td>
-                  <td className="py-3 px-4 text-slate-800 dark:text-slate-200 max-w-xs leading-relaxed">
-                    {row.outcome}
-                  </td>
-                  <td className="py-3 px-4 whitespace-nowrap font-mono text-[11px] text-slate-600 dark:text-slate-300">
-                    {row.schedule}
-                  </td>
-                  <td className="py-3 px-4 text-slate-700 dark:text-slate-300 leading-snug">
-                    {row.method}
-                  </td>
-                  <td className="py-3 px-4 text-center whitespace-nowrap">
-                    <span className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-black border ${row.statusColor}`}>
-                      {row.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Agreement / Action Bar */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-          <div className="text-xs text-slate-600 dark:text-slate-400 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-            <span>AI sẽ tự động cập nhật độ khó các bài học sau mỗi lần bạn luyện tập.</span>
-          </div>
-
-          <div className="flex items-center gap-3 w-full sm:w-auto">
-            <button
-              onClick={handleAgreeAndGenerateAIRoadmap}
-              disabled={applyingPreset}
-              className="flex-1 sm:flex-initial px-6 py-3 rounded-2xl bg-[#2041F6] hover:bg-[#1a35cc] text-white font-black text-xs shadow-lg shadow-[#2041F6]/30 transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>{applyingPreset ? 'Đang tạo lộ trình...' : aiAgreed ? 'Đã Đồng Ý & Kích Hoạt Lộ Trình' : 'Đồng Ý & Khởi Tạo Lộ Trình AI'}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* 3. AI Roadmap Recommendations */}
-      {recommendations.length > 0 && (
-        <div className="space-y-3.5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#2041F6] dark:text-blue-400" />
-              <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                <span>Gợi Ý Lộ Trình Phù Hợp ({activeLanguage.name})</span>
-                <CountryFlag languageId={activeLanguage.id} size="xs" />
-              </h2>
-            </div>
-            <button
-              onClick={() => setShowConfigModal(true)}
-              className="text-xs font-bold text-[#2041F6] dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
-            >
-              <Sliders className="w-3.5 h-3.5" />
-              <span>Tùy chỉnh riêng</span>
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {recommendations.map((rec) => {
-              const isCurrentActive =
-                roadmap?.title?.toLowerCase().includes(rec.title.toLowerCase()) ||
-                (profile?.learningGoal === rec.learningGoal && profile?.targetLevel === rec.targetLevel);
-              return (
-                <div
-                  key={rec.id}
-                  className={`p-4 sm:p-5 rounded-2xl border transition-all duration-200 flex flex-col justify-between space-y-3.5 bg-white/90 dark:bg-slate-900/90 shadow-sm relative overflow-hidden ${
-                    isCurrentActive
-                      ? 'border-[#2041F6] ring-2 ring-[#2041F6]/25 bg-blue-50/20 dark:bg-blue-950/20'
-                      : 'border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                  }`}
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span
-                        className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full border ${
-                          rec.badgeColor || 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30'
-                        }`}
-                      >
-                        {rec.tag}
-                      </span>
-                      <span className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400">
-                        {rec.estimatedDays} ngày • {rec.dailyStudyMinutes}p/ngày
-                      </span>
-                    </div>
-
-                    <h3 className="text-sm font-black text-slate-900 dark:text-white line-clamp-2 leading-snug">
-                      {rec.title}
-                    </h3>
-
-                    <p className="text-[11px] text-slate-600 dark:text-slate-400 font-medium line-clamp-2 leading-relaxed">
-                      {rec.description}
-                    </p>
-
-                    <div className="flex flex-wrap gap-1 pt-1">
-                      {rec.highlightSkills?.map((skill, sIdx) => (
-                        <span
-                          key={sIdx}
-                          className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
-                        >
-                          {skill}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={() => handleApplyPreset(rec)}
-                    disabled={applyingPreset}
-                    className={`w-full py-2.5 rounded-xl font-black text-xs transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                      isCurrentActive
-                        ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
-                        : 'bg-[#2041F6] hover:bg-[#1a35cc] text-white shadow-md shadow-[#2041F6]/20'
-                    }`}
-                  >
-                    {isCurrentActive ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 stroke-[3]" />
-                        <span>Đang theo học</span>
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>Áp Dụng Lộ Trình Này</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* 4. Guidance Banner if no node selected */}
-      {!selectedNode && firstAvailableNode && (
-        <div className="flex flex-col items-center justify-center p-6 rounded-3xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-sm text-center max-w-xl mx-auto space-y-3 my-2 animate-fade-in">
-          <div className="w-11 h-11 rounded-2xl bg-[#2041F6]/10 text-[#2041F6] flex items-center justify-center shadow-xs">
-            <Compass className="w-5 h-5 animate-pulse" />
-          </div>
-          <div>
-            <h3 className="text-base font-black text-slate-900 dark:text-white">
-              Bản Đồ Học Tập Đang Mở
-            </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-300 font-semibold mt-0.5">
-              Chọn một bài học trên bản đồ để xem chi tiết và bắt đầu rèn luyện.
-            </p>
-          </div>
-          <button
-            onClick={() => handleSelectNode(firstAvailableNode!.node, firstAvailableNode!.chapter)}
-            className="px-4 py-2.5 rounded-xl bg-[#2041F6] hover:bg-[#1a35cc] text-white text-xs font-black shadow-md shadow-[#2041F6]/25 transition flex items-center gap-2 cursor-pointer"
-          >
-            <Play className="w-3.5 h-3.5 fill-white" />
-            <span>Bài tiếp theo: {firstAvailableNode.node.title}</span>
+          <button onClick={() => setShowConfigModal(true)} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-slate-700 dark:text-slate-100 dark:hover:bg-slate-800">
+            Mục tiêu
           </button>
         </div>
+      </header>
+
+      <section className="rounded-2xl bg-emerald-950 px-5 py-6 text-white sm:px-7" aria-labelledby="next-lesson-title">
+        {firstAvailableNode ? (
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.65fr)] lg:items-center">
+            <div className="space-y-3">
+              <p className="text-sm font-semibold text-emerald-200">Bài tiếp theo · {firstAvailableNode.node.durationMinutes} phút</p>
+              <h2 id="next-lesson-title" className="text-2xl font-bold tracking-tight sm:text-3xl">{firstAvailableNode.node.title}</h2>
+              <p className="max-w-2xl text-base leading-7 text-emerald-50">{firstAvailableNode.node.objective}</p>
+              <p className="text-sm text-emerald-200">{firstAvailableNode.chapter.title} · {firstAvailableNode.node.skills.join(' · ')}</p>
+              <button onClick={() => handleStartLesson(firstAvailableNode!.node)} className="mt-2 min-h-12 rounded-xl bg-white px-5 py-3 text-sm font-bold text-emerald-950 transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-950">
+                Bắt đầu bài học
+              </button>
+            </div>
+            <div className="border-t border-emerald-800 pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+              <h3 className="text-sm font-bold text-white">Bạn sẽ làm</h3>
+              <ol className="mt-3 space-y-2">
+                {firstAvailableNode.node.activities.slice(0, 5).map((activity: any, index: number) => (
+                  <li key={`${activity.title}-${index}`} className="flex gap-3 text-sm leading-6 text-emerald-100"><span className="font-semibold text-emerald-300">{index + 1}.</span><span>{activity.title}</span></li>
+                ))}
+              </ol>
+              <p className="mt-4 text-sm leading-6 text-emerald-200">
+                Thử tự nhớ và làm trước khi xem lời giải. {roadmap?.isBaseline ? 'Đây là bản xem thử; kết quả chỉ hiển thị trong phiên này.' : 'Kết quả sẽ cập nhật tiến độ sau khi hoàn tất.'}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <h2 id="next-lesson-title" className="text-xl font-bold">Chưa có bài học khả dụng</h2>
+            <p className="text-sm leading-6 text-emerald-100">Chọn mục tiêu khác hoặc quay lại sau khi đã có dữ liệu lộ trình riêng cho ngôn ngữ này.</p>
+            <button onClick={() => setShowConfigModal(true)} className="min-h-11 rounded-lg bg-white px-4 text-sm font-bold text-emerald-950">Chọn mục tiêu học</button>
+          </div>
+        )}
+      </section>
+
+      {stages.length === 0 && (
+        <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100" role="status">
+          Không có dữ liệu lộ trình cho {activeLanguage.name} trong không gian này. Nội dung của ngôn ngữ khác sẽ không được dùng thay thế.
+        </p>
       )}
 
-      {/* 5. Main Map & Side Detail Panel Layout */}
+      {recommendations.length > 0 && (
+        <details className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+          <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-semibold text-slate-800 marker:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-slate-100">
+            Đổi mục tiêu hoặc chọn lộ trình khác
+          </summary>
+          <div className="space-y-4 px-4 pb-5">
+            <p className="text-sm leading-6 text-slate-700 dark:text-slate-300">Các lựa chọn dưới đây là lộ trình mẫu. Thời gian thực tế phụ thuộc vào mức hiện tại và thời lượng học của bạn.</p>
+            <div className="grid gap-3 md:grid-cols-2">
+              {recommendations.map((rec) => {
+                const isCurrentActive = roadmap?.title?.toLowerCase().includes(rec.title.toLowerCase()) || (profile?.learningGoal === rec.learningGoal && profile?.targetLevel === rec.targetLevel);
+                return (
+                  <article key={rec.id} className="flex flex-col justify-between gap-3 rounded-lg border border-slate-200 p-4 dark:border-slate-700">
+                    <div>
+                      <h3 className="text-base font-bold text-slate-950 dark:text-white">{rec.title}</h3>
+                      <p className="mt-1 text-sm leading-6 text-slate-700 dark:text-slate-300">{rec.description}</p>
+                      <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{rec.dailyStudyMinutes} phút/ngày · {rec.highlightSkills?.join(' · ')}</p>
+                    </div>
+                    <button onClick={() => handleApplyPreset(rec)} disabled={applyingPreset || isCurrentActive} className="min-h-11 self-start rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-800 hover:bg-slate-100 disabled:cursor-default disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-slate-600 dark:text-slate-100 dark:hover:bg-slate-800">
+                      {applyingPreset ? 'Đang cập nhật…' : isCurrentActive ? 'Đang theo lộ trình này' : 'Chọn lộ trình'}
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+            <button onClick={() => setShowConfigModal(true)} className="min-h-11 rounded-lg px-4 text-sm font-semibold text-emerald-900 underline underline-offset-4 hover:text-emerald-700 dark:text-emerald-300">Tự đặt mục tiêu và thời lượng</button>
+          </div>
+        </details>
+      )}
+
+      {/* Curriculum map for browsing later lessons */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: The Interactive Adventure Map (8 cols on desktop) */}
         <div className="lg:col-span-8 space-y-8">

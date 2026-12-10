@@ -1571,7 +1571,7 @@
   overflow-wrap: anywhere;
 }
 
-.arena-shell.arena-live :is(.arena-comments, .arena-chart, .arena-winners, .arena-live-rankings) {
+.arena-shell.arena-live:not(.tournament-gameplay) :is(.arena-comments, .arena-chart, .arena-winners, .arena-live-rankings) {
   min-width: 0;
   min-height: 0;
 }
@@ -1649,7 +1649,7 @@
   .arena-shell.arena-live .arena-checking { min-height: 72px; }
   .arena-shell.arena-live .arena-explanation-compact { max-height: 72px; overflow: hidden; }
 
-  .arena-shell.arena-live :is(.arena-comments, .arena-chart, .arena-winners, .arena-live-rankings) {
+  .arena-shell.arena-live:not(.tournament-gameplay) :is(.arena-comments, .arena-chart, .arena-winners, .arena-live-rankings) {
     display: none !important;
   }
 

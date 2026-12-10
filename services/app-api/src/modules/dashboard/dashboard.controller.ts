@@ -1,4 +1,4 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { DashboardService } from './dashboard.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -18,8 +18,8 @@ export class DashboardController {
   }
 
   @Get('heatmap')
-  @ApiOperation({ summary: 'Get 30-day learning activity heatmap' })
-  getHeatmap(@CurrentUser('id') userId: string) {
-    return this.dashboardService.getHeatmap(userId);
+  @ApiOperation({ summary: 'Get learning activity heatmap for a year or the latest 30 days' })
+  getHeatmap(@CurrentUser('id') userId: string, @Query('year') year?: string) {
+    return this.dashboardService.getHeatmap(userId, year);
   }
 }

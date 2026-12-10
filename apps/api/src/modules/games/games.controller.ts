@@ -29,7 +29,7 @@ export class GamesController {
   async getLobby() {
     const hoursStatus = this.gamesService.getOperatingHoursStatus();
     const schedule = await this.gamesService.getGameSchedule();
-    const activeRooms = this.gamesService.roomManager.getActiveRooms().filter((room) => room.scheduled).map((r) => ({
+    const activeRooms = this.gamesService.roomManager.getActiveRooms().filter((room) => room.status !== 'WAITING').map((r) => ({
       roomCode: r.roomCode,
       gameMode: r.gameMode,
       title: r.title,
@@ -37,6 +37,9 @@ export class GamesController {
       playerCount: r.players.size,
       currentRound: r.currentRound,
       totalRounds: r.totalRounds,
+      players: this.gamesService.roomManager.getInAppLeaderboard(r.roomCode)
+        .filter((player) => player.isConnected)
+        .map(({ userId, displayName, avatar, score, rank }) => ({ userId, displayName, avatar, score, rank })),
     }));
 
     return {

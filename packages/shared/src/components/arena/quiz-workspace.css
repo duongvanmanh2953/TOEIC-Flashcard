@@ -1,0 +1,210 @@
+.quiz-discovery,
+.tournament-room {
+  --quiz-ground: var(--color-background);
+  --quiz-sheet: var(--surface-1);
+  --quiz-line: var(--color-border);
+  --quiz-ink: var(--color-text);
+  --quiz-muted: var(--color-text-muted);
+  --quiz-accent: var(--primary-hover);
+  --quiz-good: color-mix(in srgb, var(--color-success) 65%, var(--quiz-ink));
+  --quiz-bad: color-mix(in srgb, var(--color-danger) 65%, var(--quiz-ink));
+}
+
+.quiz-discovery-panel,
+.quiz-room-card {
+  background: var(--quiz-sheet);
+  border-color: var(--quiz-line);
+}
+.quiz-room-card[data-live="true"] {
+  background-color: color-mix(in srgb, var(--quiz-sheet), var(--color-primary) 12%);
+  border-color: color-mix(in srgb, var(--color-primary) 45%, var(--quiz-line));
+}
+.quiz-room-card-grid[data-live="true"] {
+  background-image: linear-gradient(var(--quiz-sheet), var(--quiz-sheet)), url('/game-assets/arena/signal-alloy.webp');
+  background-size: cover;
+  background-position: center;
+}
+.quiz-discovery-head,
+.quiz-mode-choices,
+.quiz-live-host-tools {
+  color: var(--quiz-ink);
+  padding: 16px clamp(12px, 2vw, 24px);
+}
+
+.quiz-discovery-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.quiz-discovery-head h1 { margin: 0; font-size: clamp(23px, 3vw, 30px); font-weight: 750; }
+.quiz-discovery-head p { display: flex; align-items: center; gap: 6px; }
+.quiz-discovery-head p,
+.quiz-mode-choices p { color: var(--quiz-muted); font-size: 14px; margin: 4px 0 8px; }
+
+.quiz-mode-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 0;
+}
+.quiz-mode-choices section {
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  padding: 12px 16px;
+  border: 1px solid var(--quiz-line);
+  border-radius: 12px;
+}
+.quiz-mode-choices h2 { font-size: 18px; font-weight: 730; }
+.quiz-quiet-action, .quiz-live-host-tools button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--quiz-accent);
+  font-size: 14px;
+  font-weight: 680;
+}
+.quiz-mode-choices .quiz-quiet-action { margin-top: auto; }
+.quiz-quiet-action:hover { text-decoration: underline; }
+.quiz-disconnected, .quiz-live-host-tools {
+  text-align: center;
+  padding: 8px 16px;
+  background: var(--quiz-ground);
+  color: var(--quiz-ink);
+  font-size: 14px;
+}
+.quiz-live-host-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
+.quiz-live-host-tools:empty { display: none; }
+
+/* Layout follows the same grid on both applications. */
+.tournament-question-content { flex: none; min-width: 0; }
+.tournament-gameplay .arena-list { position: relative; }
+.tournament-gameplay .arena-entry input {
+  min-width: 0;
+  color: var(--t-ink);
+  background: var(--t-surface);
+}
+.quiz-roster-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--quiz-line);
+}
+.quiz-score-delta {
+  position: absolute;
+  z-index: 1;
+  right: 12px;
+  bottom: 3px;
+  padding: 1px 5px;
+  background: var(--quiz-sheet);
+  color: var(--quiz-good);
+  font-size: 17px;
+  animation: quiz-score-rise 1.25s ease-out both;
+}
+.quiz-score-delta[data-negative="true"],
+.tournament-gameplay .arena-delta[data-negative="true"] { color: var(--quiz-bad); }
+@keyframes quiz-score-rise {
+  0% { transform: translateY(6px); opacity: 0; }
+  16%, 75% { opacity: 1; }
+  100% { transform: translateY(-13px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quiz-score-delta { animation: none; }
+}
+@media (max-width: 740px) {
+  .quiz-discovery-head { align-items: flex-start; }
+  .quiz-mode-choices section { padding: 10px; }
+  .quiz-mode-choices p { font-size: 13px; }
+}
+@media (max-width: 350px) {
+  .quiz-mode-choices { grid-template-columns: minmax(0, 1fr); }
+}
+.tournament-room .qa-exam-screen {
+  --qa-text: var(--quiz-ink);
+  --qa-muted: var(--quiz-muted);
+  --qa-surface: var(--quiz-sheet);
+  --qa-surface-elevated: var(--quiz-ground);
+  --qa-border: var(--quiz-line);
+  --qa-accent: var(--quiz-accent);
+  background: var(--quiz-ground);
+  color: var(--quiz-ink);
+}
+.tournament-room .qa-exam-screen :is(.qa-exam-header, .qa-exam-question, .qa-exam-overview, .qa-exam-wait) {
+  background: var(--quiz-sheet);
+  color: var(--quiz-ink);
+  border-color: var(--quiz-line);
+}
+.tournament-room .qa-exam-screen button:not(.qa-primary),
+.tournament-room .qa-exam-screen input {
+  min-height: 44px;
+  background: var(--quiz-sheet);
+  color: var(--quiz-ink);
+  border-color: var(--quiz-line);
+}
+.tournament-room .qa-exam-screen button[aria-pressed="true"] {
+  background: var(--color-primary-soft);
+  border-color: var(--quiz-accent);
+}
+.tournament-room .qa-lobby,
+.tournament-room .tournament-lobby {
+  --qa-text: var(--quiz-ink);
+  --qa-muted: var(--quiz-muted);
+  --qa-ground: var(--quiz-ground);
+  --qa-surface: var(--quiz-sheet);
+  --qa-border: var(--quiz-line);
+  --qa-accent: var(--quiz-accent);
+  --t-ink: var(--quiz-ink);
+  --t-muted: var(--quiz-muted);
+  --t-ground: var(--quiz-ground);
+  --t-surface: var(--quiz-sheet);
+  --t-line: var(--quiz-line);
+  --t-correct: var(--quiz-good);
+  --t-wrong: var(--quiz-bad);
+  background: var(--quiz-ground);
+  color: var(--quiz-ink);
+}
+.tournament-room .tournament-lobby { min-height: 0; flex: 1; }
+.tournament-room .tournament-lobby .qa-arena-backdrop,
+.tournament-room .tournament-lobby .tournament-signal,
+.tournament-room .qa-lobby .qa-waiting-badge { display: none; }
+.tournament-room .tournament-lobby .tournament-bar,
+.tournament-room .qa-lobby .qa-header,
+.tournament-room .qa-lobby .qa-waiting-card,
+.tournament-room .qa-lobby .qa-lobby-metric-card {
+  color: var(--quiz-ink);
+  background: var(--quiz-sheet);
+  border-color: var(--quiz-line);
+}
+.tournament-room .qa-lobby .qa-waiting-card { padding: 20px; gap: 10px; }
+.tournament-room .qa-lobby .qa-waiting-card :is(h1, h2, h3, .qa-lobby-metric-val, .text-white, .text-slate-200),
+.tournament-room .qa-lobby .qa-room-code { color: var(--quiz-ink); }
+.tournament-room .qa-lobby .qa-lobby-players-section,
+.tournament-room .qa-lobby .qa-lobby-players-section .border { border-color: var(--quiz-line); }
+.tournament-room .qa-lobby .qa-waiting-card .text-slate-400 { color: var(--quiz-muted); }
+.tournament-room .qa-lobby .qa-waiting-actions button { min-height: 44px; }
+.tournament-room .qa-lobby .qa-btn-secondary,
+.tournament-room .tournament-lobby .tournament-bar button {
+  background: var(--quiz-sheet);
+  color: var(--quiz-accent);
+  border-color: var(--quiz-line);
+}
+.tournament-room .tournament-lobby .tournament-kicker { color: var(--quiz-muted); }
+.tournament-room .tournament-lobby .tournament-identity h1 { font-size: clamp(23px, 3vw, 30px); color: var(--quiz-ink); }
+.tournament-room .tournament-lobby .tournament-setup { gap: clamp(12px, 2vw, 36px); padding: 16px 0; }
+.quiz-exam-summary {
+  width: fit-content;
+  margin: 0 auto 16px;
+  justify-content: center;
+}
+.tournament-room .tournament-lobby .tournament-room-meta dt,
+.tournament-room .tournament-lobby .tournament-bar > div > span { font-size: 13px; }
+.tournament-room .tournament-lobby .tournament-waiting .tournament-identity {
+  padding: clamp(16px, 4vw, 32px);
+  background: var(--quiz-sheet);
+  border: 1px solid var(--quiz-line);
+  border-radius: 14px;
+}

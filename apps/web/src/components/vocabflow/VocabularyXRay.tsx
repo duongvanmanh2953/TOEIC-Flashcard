@@ -83,10 +83,10 @@ export const VocabularyXRay: React.FC<VocabularyXRayProps> = ({ onInspectWord, o
         {onOpenCapture && (
           <button
             onClick={onOpenCapture}
-            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition shadow-sm inline-flex items-center gap-1.5"
+            className="min-h-11 max-w-full px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition shadow-sm inline-flex items-center justify-center gap-1.5"
           >
-            <Sparkles className="w-4 h-4" />
-            <span>Quét bài đọc tiếng Anh (Vocabulary Capture)</span>
+            <Sparkles className="w-4 h-4 shrink-0" />
+            <span className="min-w-0 whitespace-normal">Quét bài đọc tiếng Anh (Vocabulary Capture)</span>
           </button>
         )}
       </div>

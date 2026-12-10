@@ -7,6 +7,7 @@ interface ModalPortalProps {
   onClose?: () => void;
   className?: string;
   backdropClassName?: string;
+  ariaLabelledBy?: string;
 }
 
 export const ModalPortal: React.FC<ModalPortalProps> = ({
@@ -15,6 +16,7 @@ export const ModalPortal: React.FC<ModalPortalProps> = ({
   onClose,
   className = '',
   backdropClassName = '',
+  ariaLabelledBy,
 }) => {
   useEffect(() => {
     if (!isOpen) return;
@@ -40,6 +42,7 @@ export const ModalPortal: React.FC<ModalPortalProps> = ({
   return createPortal(
     <div
       role="dialog"
+      aria-labelledby={ariaLabelledBy}
       aria-modal="true"
       className={`fixed inset-0 z-[200] w-screen h-screen min-h-[100dvh] bg-slate-950/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto overscroll-contain animate-fade-in ${backdropClassName} ${className}`}
       onClick={(e) => {

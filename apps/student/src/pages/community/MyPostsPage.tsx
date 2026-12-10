@@ -140,7 +140,7 @@ export const MyPostsPage: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6 animate-fade-in pb-16">
+    <div className="w-full w-full mx-auto space-y-6 animate-fade-in pb-16">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800/80 pb-3">
           <button

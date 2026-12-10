@@ -3,7 +3,7 @@ import { BookOpen, Zap, Award, Users, FileText, ChevronRight } from 'lucide-reac
 
 export const LandingQuickActions: React.FC = React.memo(() => {
   return (
-    <section id="quick-actions" className="py-12 px-4 sm:px-6 max-w-7xl mx-auto w-full border-t border-white/[0.06]">
+    <section id="quick-actions" className="py-12 px-4 sm:px-6 w-full mx-auto w-full border-t border-white/[0.06]">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6" data-aos="fade-up">
         <div>
           <span className="text-[11px] font-black text-indigo-400 uppercase tracking-wider block">

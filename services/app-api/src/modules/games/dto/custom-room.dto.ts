@@ -1,4 +1,5 @@
-import { IsString, IsNotEmpty, IsOptional, IsEnum, IsBoolean, IsInt, Min, Max } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsString, IsNotEmpty, IsOptional, IsEnum, IsBoolean, IsInt, Min, Max, IsArray, ArrayMaxSize, ValidateNested, MaxLength, Matches, IsIn } from 'class-validator';
 import { GameModeType, RoomVisibility, QuestionSourceType } from '@prisma/client';
 
 export class CreateCustomRoomDto {
@@ -156,3 +157,41 @@ export class UpdateCustomRoomDto {
 }
 
 
+
+export class QuizQuestionDto {
+  @IsString() @MaxLength(100) id: string;
+  @IsString() @IsNotEmpty() @MaxLength(500) prompt: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(4)
+  @IsString({ each: true }) @MaxLength(300, { each: true }) options?: string[];
+  @IsOptional() @IsInt() @Min(0) @Max(3) correctOptionIndex?: number;
+  @IsOptional() @IsString() @MaxLength(300) correctAnswer?: string;
+  @IsOptional() @IsString() @MaxLength(1200) explanation?: string;
+  @IsOptional() @MaxLength(2048) @Matches(/^(?:https?:\/\/[^\s]+|\/(?![\/\\])[^\s\\]+)$/u) imageUrl?: string;
+  @IsOptional() @MaxLength(2048) @Matches(/^(?:https?:\/\/[^\s]+|\/(?![\/\\])[^\s\\]+)$/u) audioUrl?: string;
+  @IsOptional() @IsInt() @Min(0) @Max(10000) points?: number;
+  @IsOptional() @IsInt() @Min(5) @Max(120) durationSec?: number;
+}
+
+export class UpdateQuizRoomDto {
+  @IsArray() @ArrayMaxSize(50) @ValidateNested({ each: true }) @Type(() => QuizQuestionDto)
+  questions: QuizQuestionDto[];
+
+  @IsOptional() @IsInt() @Min(0) @Max(8_640_000_000_000_000) startsAt?: number | null;
+  @IsOptional() @IsInt() @Min(0) @Max(8_640_000_000_000_000) endsAt?: number | null;
+  @IsOptional() @IsBoolean() showLeaderboard?: boolean;
+  @IsOptional() @IsBoolean() showAnswerAfterEach?: boolean;
+  @IsOptional() @IsBoolean() allowSpectators?: boolean;
+  @IsOptional() @IsInt() @Min(0) @Max(10000) wrongPoints?: number;
+  @IsOptional() @IsIn(['ROUND_BY_ROUND', 'EXAM', 'TIMED_RUN']) gameplayFormat?: 'ROUND_BY_ROUND' | 'EXAM' | 'TIMED_RUN';
+  @IsOptional() @IsInt() @Min(0) @Max(14400) examTotalSeconds?: number;
+  @IsOptional() @IsBoolean() showFinalLeaderboard?: boolean;
+  @IsOptional() @IsBoolean() useSpeedBonus?: boolean;
+  @IsOptional() @IsBoolean() roundUntimed?: boolean;
+  @IsOptional() @IsInt() @Min(1) @Max(60) revealSec?: number;
+  @IsOptional() @IsBoolean() showExplanation?: boolean;
+  @IsOptional() @IsInt() @Min(1) @Max(60) chartSec?: number;
+  @IsOptional() @IsInt() @Min(1) @Max(60) rankingSec?: number;
+  @IsOptional() @IsInt() @Min(0) @Max(10000) liveBasePoints?: number;
+  @IsOptional() @IsArray() @ArrayMaxSize(3) @IsInt({ each: true })
+  @Min(0, { each: true }) @Max(10000, { each: true }) speedPoints?: number[];
+}

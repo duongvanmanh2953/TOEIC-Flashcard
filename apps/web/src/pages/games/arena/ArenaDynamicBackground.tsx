@@ -39,6 +39,14 @@ export const ArenaDynamicBackground: React.FC<ArenaDynamicBackgroundProps> = ({
     return 'esports';
   }, [theme, category]);
 
+  const themeGlow: Record<ArenaBackgroundTheme, string> = {
+    business: 'rgba(200, 151, 65, 0.18)',
+    science: 'rgba(99, 102, 241, 0.2)',
+    travel: 'rgba(20, 184, 166, 0.18)',
+    nature: 'rgba(34, 197, 94, 0.16)',
+    esports: 'rgba(217, 70, 239, 0.2)',
+  };
+
   return (
     <div
       aria-hidden="true"
@@ -52,14 +60,22 @@ export const ArenaDynamicBackground: React.FC<ArenaDynamicBackgroundProps> = ({
       <img
         src="/game-assets/arena/arena-stage-cyberpunk.jpg"
         alt=""
-        className="arena-stage-cyberpunk cyberpunk absolute inset-0 w-full h-full object-cover object-bottom opacity-50 mix-blend-screen scale-105 pointer-events-none filter contrast-125 brightness-100"
+        className="arena-stage-cyberpunk cyberpunk absolute inset-0 w-full h-full object-cover object-bottom opacity-35 mix-blend-screen scale-105 pointer-events-none filter contrast-125 brightness-100"
         onError={(e) => {
           (e.currentTarget as HTMLElement).style.display = 'none';
         }}
       />
 
       {/* Flat system-colored stadium backdrop */}
-      <div className="absolute inset-0 bg-[#0b1029]" />
+      <div className="absolute inset-0 bg-[#0b1029]/65 mix-blend-multiply" />
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{ background: `radial-gradient(ellipse at 50% 18%, ${themeGlow[resolvedTheme]}, transparent 58%), linear-gradient(155deg, rgb(9 11 25 / 52%) 4%, rgb(23 19 40 / 54%) 55%, rgb(9 12 27 / 62%))` }}
+      />
+      <div
+        className="absolute inset-0 pointer-events-none opacity-[0.14] bg-[length:32px_32px]"
+        style={{ backgroundImage: 'linear-gradient(rgba(226, 195, 133, .28) 1px, transparent 1px), linear-gradient(90deg, rgba(226, 195, 133, .28) 1px, transparent 1px)' }}
+      />
 
       {/* Overhead Arena Trusses & Light Rigs */}
       <svg
@@ -119,7 +135,7 @@ export const ArenaDynamicBackground: React.FC<ArenaDynamicBackgroundProps> = ({
       {/* Flat background accents use the selected theme's base colors. */}
 
       {/* 5. Glowing Floor Arena Ring (Concentric Stage Floor) */}
-      <div className="absolute -bottom-24 left-1/2 -translate-x-1/2 w-[120vw] max-w-5xl h-64 rounded-[100%] border-4 border-cyan-400/40 shadow-[0_0_60px_rgba(6,182,212,0.5),inset_0_0_60px_rgba(6,182,212,0.3)] bg-indigo-950/40 pointer-events-none">
+      <div className="absolute -bottom-24 left-1/2 -translate-x-1/2 w-[120vw] w-full h-64 rounded-[100%] border-4 border-cyan-400/40 shadow-[0_0_60px_rgba(6,182,212,0.5),inset_0_0_60px_rgba(6,182,212,0.3)] bg-indigo-950/40 pointer-events-none">
         <div className="absolute inset-4 rounded-[100%] border-2 border-indigo-500/50" />
         <div className="absolute inset-10 rounded-[100%] border border-cyan-300/30" />
       </div>

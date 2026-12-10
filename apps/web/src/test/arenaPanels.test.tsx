@@ -558,7 +558,7 @@ describe('VocabFlow Arena - 3 Independent Areas & Dynamic Backgrounds', () => {
       />
     );
 
-    expect(screen.getByText(/Đáp án đúng:/)).toBeDefined();
+    expect(screen.getByText(/Đáp án đúng/)).toBeDefined();
     expect(screen.getByText('D. Photosynthesis')).toBeDefined();
     expect(
       screen.getByText(/The biochemical process by which green plants synthesize nutrients/)
@@ -723,17 +723,23 @@ describe('VocabFlow Arena - 3 Independent Areas & Dynamic Backgrounds', () => {
       score: 910 - index * 23, rank: index + 1, correctCount: 8, answeredCount: 10,
     }));
     const tiktok = [{ userId: 'tt_minh', displayName: 'Minh', username: 'minh',
-      score: 65, rank: 1, correctCount: 4, speedPlacements: 3 }];
+      score: 65, rank: 1, correctCount: 4, speedPlacements: 3 },
+    { userId: 'tt_hanh', displayName: 'Hạnh', username: 'hanh', score: 18, rank: 4 }];
     render(<HallOfFame result={{ roomCode: 'FINAL', ranking: arena, commenterRanking: tiktok, playedRounds: 10 }}
       roomCode="FINAL" matchName="Office Vocabulary" currentUserId="arena-1" onLeave={() => {}} onPlayAgain={() => {}} />);
-    expect(screen.getByRole('heading', { name: 'The Champions' })).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Bảng Vàng' })).toBeDefined();
+    const podium = screen.getByRole('list', { name: 'Top 3 Arena Battle' });
+    expect(podium.querySelector('[data-place="1"] .honors-trophy')).not.toBeNull();
+    expect(podium.querySelectorAll('.honors-medal')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'TikTok Live' }));
+    expect(screen.getByRole('list', { name: 'Top 3 TikTok Live' }).textContent).toContain('65 điểm');
     const battle = screen.getByRole('table', { name: 'Arena Battle' });
-    const live = screen.getByRole('table', { name: 'TikTok Live Champions' });
+    const live = screen.getByRole('table', { name: 'Hạng 4–10 TikTok Live' });
     expect(battle.querySelectorAll('tbody tr')).toHaveLength(10);
     expect(battle.querySelector('tr[data-current="true"]')?.textContent).toContain('Minh · Bạn');
     expect(battle.textContent).toContain('80%');
     expect(live.querySelectorAll('tbody tr')).toHaveLength(1);
-    expect(live.textContent).toContain('@minh');
+    expect(live.textContent).toContain('@hanh');
     fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
     expect(battle.querySelectorAll('tbody tr')).toHaveLength(2);
     expect(battle.textContent).toContain('Player 12');

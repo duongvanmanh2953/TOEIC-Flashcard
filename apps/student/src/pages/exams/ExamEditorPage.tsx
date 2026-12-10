@@ -675,7 +675,7 @@ export const ExamEditorPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-in pb-28">
+    <div className="space-y-6 w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-in pb-28">
       {/* Top Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">

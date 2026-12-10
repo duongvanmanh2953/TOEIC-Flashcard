@@ -3,7 +3,7 @@ import { Swords, CheckCircle2, Mic } from 'lucide-react';
 
 export const LandingPvPArena: React.FC = React.memo(() => {
   return (
-    <section id="pvp-arena" className="py-16 px-4 sm:px-6 max-w-7xl mx-auto w-full border-t border-white/[0.06]">
+    <section id="pvp-arena" className="py-16 px-4 sm:px-6 w-full mx-auto w-full border-t border-white/[0.06]">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
         <div data-aos="fade-right" className="text-left space-y-5">
           <span className="text-xs font-black uppercase tracking-widest text-violet-400 bg-violet-500/10 px-3 py-1.5 rounded-full border border-violet-400/20 inline-block">

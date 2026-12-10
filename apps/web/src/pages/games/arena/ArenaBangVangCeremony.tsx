@@ -201,6 +201,12 @@ export const GoldenTrophyArtwork: React.FC<{ className?: string }> = ({ classNam
     aria-hidden="true"
   >
     <defs>
+      <linearGradient id="goldCupGradient" x1="48" y1="40" x2="112" y2="92" gradientUnits="userSpaceOnUse">
+        <stop stopColor="#FFF7C2" />
+        <stop offset="0.32" stopColor="#FBBF24" />
+        <stop offset="0.68" stopColor="#D97706" />
+        <stop offset="1" stopColor="#78350F" />
+      </linearGradient>
     </defs>
 
     {/* God-ray aura behind cup */}
@@ -242,8 +248,9 @@ export const GoldenTrophyArtwork: React.FC<{ className?: string }> = ({ classNam
 
     {/* Trophy Cup Body */}
     <path
+      id="goldCupBody"
       d="M48 40 L112 40 C112 40 114 74 80 92 C46 74 48 40 48 40 Z"
-      fill="#F59E0B"
+      fill="url(#goldCupGradient)"
       stroke="#FDE68A"
       strokeWidth="1.5"
     />

@@ -58,8 +58,7 @@ function useGalleryData<T>(api: GalleryApi, path: string | null) {
 function Cup() {
   return (
     <span className="hfg-cup" aria-hidden="true">
-      <span className="hfg-cup-bowl"><span>V</span></span>
-      <span className="hfg-cup-base" />
+      <img className="hfg-cup-art" src="/assets/games/championship-trophy.png?v=20261209" alt="" />
     </span>
   );
 }
@@ -107,7 +106,7 @@ function Standings({ track, api }: { track: Track; api: GalleryApi }) {
   const pageCount = Math.max(1, Math.ceil((data?.total ?? 0) / (data?.pageSize ?? 10)));
   const [podium, setPodium] = useState<{ period: Period; players: GalleryStanding[] }>();
   useEffect(() => {
-    if (data) setPodium({ period, players: data.podium });
+    if (data) setPodium({ period, players: Array.isArray(data.podium) ? data.podium : [] });
   }, [data, period]);
 
   const goToPage = (nextPage: number) => {
@@ -121,7 +120,9 @@ function Standings({ track, api }: { track: Track; api: GalleryApi }) {
         <Icon size={21} strokeWidth={1.5} aria-hidden="true" />
         <div><h2 id={heading}>{title}</h2><p>{subtitle}</p></div>
       </header>
-      <Podium track={track} winners={data?.podium ?? (podium?.period === period ? podium.players : [])} />
+      <Podium track={track} winners={Array.isArray(data?.podium)
+        ? data.podium
+        : podium?.period === period ? podium.players : []} />
       <div className="hfg-ranking">
         <header><h3>Bảng xếp hạng</h3>
           <select aria-label={`Thời gian ${title}`} value={period}
@@ -137,7 +138,7 @@ function Standings({ track, api }: { track: Track; api: GalleryApi }) {
               <th scope="col">Điểm</th><th scope="col">{live ? 'Top 3' : 'Trận / Thắng'}</th>
               <th scope="col">{live ? 'Đúng' : 'Chính xác'}</th></tr></thead>
             <tbody>
-              {data?.items.map((player) => (
+              {(Array.isArray(data?.items) ? data.items : []).map((player) => (
                 <tr key={player.userId} data-place={player.rank <= 3 ? player.rank : undefined}>
                   <td>{player.rank}</td>
                   <th scope="row"><div className="hfg-table-name">
@@ -149,7 +150,7 @@ function Standings({ track, api }: { track: Track; api: GalleryApi }) {
                   <td>{live ? player.correctCount ?? '–' : player.accuracy == null ? '–' : `${player.accuracy}%`}</td>
                 </tr>
               ))}
-              {!data?.items.length && (
+              {!(Array.isArray(data?.items) ? data.items.length : 0) && (
                 <tr><td colSpan={5} className="hfg-table-state">
                   {failed ? <div role="alert">Không tải được bảng xếp hạng. <button onClick={retry}>Thử lại</button></div>
                     : !data ? <span role="status">Đang tải bảng xếp hạng…</span>
@@ -259,7 +260,8 @@ function Awards({ api, userId, onSignIn }: { api: GalleryApi; userId?: string; o
   const [message, setMessage] = useState('');
   const processing = useRef(false);
   const heading = useId();
-  const rewards = (data?.rewards ?? []).map((reward) => confirmed[reward.id] ?? reward);
+  const rewards = (Array.isArray(data?.rewards) ? data.rewards : []).map((reward) => confirmed[reward.id] ?? reward);
+  const achievements = Array.isArray(data?.achievements) ? data.achievements : [];
   const history = rewards.filter((reward) => reward.status === 'CLAIMED' && reward.claimedAt)
     .sort((a, b) => Date.parse(b.claimedAt!) - Date.parse(a.claimedAt!));
   const reward = rewards.find(({ id }) => id === selected);
@@ -280,7 +282,7 @@ function Awards({ api, userId, onSignIn }: { api: GalleryApi; userId?: string; o
       setSelected(undefined);
     } catch {
       const refreshed = await api.get<GalleryAwards>(`${API}/awards`, AbortSignal.timeout(8000)).catch(() => null);
-      const saved = refreshed?.rewards.find(({ id }) => id === reward.id);
+      const saved = refreshed?.rewards?.find(({ id }) => id === reward.id);
       if (saved) setConfirmed((previous) => ({ ...previous, [saved.id]: saved }));
       if (saved?.status === 'CLAIMED' && saved.claimedAt) setSelected(undefined);
       else setMessage(saved?.status === 'EXPIRED'
@@ -331,10 +333,10 @@ function Awards({ api, userId, onSignIn }: { api: GalleryApi; userId?: string; o
       <div className="hfg-awards-grid">
         <section className="hfg-award-panel">
           <h3><Medal size={17} aria-hidden="true" /> My Achievements</h3>
-          {data?.achievements.length ? (
+          {achievements.length ? (
             <>
-              {!data.achievements.some((item) => item.unlockedAt) && <p className="hfg-case-note">Bạn chưa mở khóa thành tích nào.</p>}
-              <ul className="hfg-achievements">{data.achievements.map((item) => <AchievementCard key={item.id} achievement={item} />)}</ul>
+              {!achievements.some((item) => item.unlockedAt) && <p className="hfg-case-note">Bạn chưa mở khóa thành tích nào.</p>}
+              <ul className="hfg-achievements">{achievements.map((item) => <AchievementCard key={item.id} achievement={item} />)}</ul>
             </>
           ) : <AwardState icon={Medal} text={(!userId ? 'Đăng nhập để xem bộ sưu tập của bạn.' : unavailable) || 'Bộ sưu tập của bạn chưa có thành tích.'} />}
         </section>

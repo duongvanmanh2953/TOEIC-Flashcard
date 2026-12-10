@@ -52,7 +52,6 @@ import {
   Loader2,
 } from 'lucide-react';
 import api from '../lib/api';
-import { idbClearAllUserData } from '../lib/idb';
 
 export const SettingsPage: React.FC = () => {
   const { user, theme, toggleTheme, logout } = useAuth();
@@ -306,41 +305,15 @@ export const SettingsPage: React.FC = () => {
         newPassword,
       });
 
-      // 1. Immediately wipe all tokens from localStorage & sessionStorage
-      localStorage.removeItem('vocabflow_access_token');
-      localStorage.removeItem('vocabflow_refresh_token');
-      sessionStorage.clear();
-
-      // 2. Clear IndexedDB offline cache
-      await idbClearAllUserData().catch(() => {});
-
-      // 3. Clear auth context state
-      await logout().catch(() => {});
-
-      // 4. Notify user via global toast & local message
-      setPasswordMsg('Đổi mật khẩu thành công! Toàn bộ token và phiên đăng nhập đã được xóa sạch. Đang chuyển hướng về trang đăng nhập...');
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(
-          new CustomEvent('VOCABFLOW_TOAST', {
-            detail: {
-              type: 'success',
-              title: 'Đổi mật khẩu thành công',
-              message: 'Mật khẩu đã được cập nhật và toàn bộ phiên làm việc cũ đã bị thu hồi. Vui lòng đăng nhập lại.',
-            },
-          }),
-        );
-      }
-
+      setPasswordMsg('Đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới.');
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
 
-      // 5. Immediate redirect
-      setTimeout(() => {
-        window.location.href = '/login';
-      }, 800);
+      // The server already revoked the sessions when it changed the password.
+      await logout({ passwordChanged: true });
     } catch (err: any) {
-      setPasswordError(err?.response?.data?.message || 'Không thể đổi mật khẩu. Vui lòng kiểm tra lại mật khẩu hiện tại.');
+      setPasswordError(err?.response?.data?.message || err?.message || 'Không thể đổi mật khẩu. Vui lòng thử lại.');
     } finally {
       setChangingPassword(false);
     }

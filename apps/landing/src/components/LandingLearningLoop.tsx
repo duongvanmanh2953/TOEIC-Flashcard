@@ -29,7 +29,7 @@ export const LandingLearningLoop: React.FC<LandingLearningLoopProps> = React.mem
   onSelectStep,
 }) => {
   return (
-    <section id="learning-loop" className="py-14 px-4 sm:px-6 max-w-7xl mx-auto w-full border-t border-white/[0.06]">
+    <section id="learning-loop" className="py-14 px-4 sm:px-6 w-full mx-auto w-full border-t border-white/[0.06]">
       <div className="text-center max-w-2xl mx-auto space-y-3 mb-10" data-aos="fade-up">
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-400/25 text-indigo-300 text-xs font-bold">
           <Brain className="w-3.5 h-3.5" />

@@ -13,6 +13,12 @@
       "skillPath": "skills/code-review-expert/SKILL.md",
       "computedHash": "b5edc4ff0ed653de93d4a2b18d2d7cd6b914f6fff981e2e3b2a099497fbd57d1"
     },
+    "design-mobile-apps": {
+      "source": "designed-by-ai/skills",
+      "sourceType": "github",
+      "skillPath": "skills/design-mobile-apps/SKILL.md",
+      "computedHash": "6c54bf09c518751498bd21f8a2716f46480ba45241a127359a57c54407de154d"
+    },
     "extension-to-functions-codebase": {
       "source": "firebase/agent-skills",
       "sourceType": "github",
@@ -103,6 +109,12 @@
       "skillPath": "skills/frontend-design/SKILL.md",
       "computedHash": "106acf230014cbb43ca34e6410371321b56ca742f9ee0442e8ec05bf02eb0384"
     },
+    "language-learning": {
+      "source": "skillmedev/skills",
+      "sourceType": "github",
+      "skillPath": "skills/language-learning/SKILL.md",
+      "computedHash": "98ee3761ca06f748c94227a079f1adef6e6a8282a73576f6ce75bbd3588ba131"
+    },
     "sigma": {
       "source": "sanyuan0704/code-review-expert",
       "sourceType": "github",
@@ -127,6 +139,12 @@
       "skillPath": "skills/design-mobile-apps/SKILL.md",
       "computedHash": "45740bd1e00a2ebea5df037970d0933873817a1b592b6403a013abd1f358cec8"
     },
+    "ux-designer": {
+      "source": "szilu/ux-designer-skill",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "49dca2548c5260bf63b8d2557c561f626d5724d6e8bbf04450f5d474066b03cc"
+    },
     "vercel-react-best-practices": {
       "source": "vercel-labs/agent-skills",
       "sourceType": "github",
@@ -138,6 +156,12 @@
       "sourceType": "github",
       "skillPath": "skills/react-native-skills/SKILL.md",
       "computedHash": "a804b4e848059822638c390359976f7021380bcefb1469d473aa4e9202c15ecb"
+    },
+    "web-design-guidelines": {
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "computedHash": "c0a42a031832ef356aa550855ab608eb36f919d0e6460bbca6958f516b022424"
     },
     "wiki-ingest": {
       "source": "sanyuan0704/code-review-expert",

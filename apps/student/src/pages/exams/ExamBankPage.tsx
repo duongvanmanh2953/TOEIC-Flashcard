@@ -609,7 +609,7 @@ export const ExamBankPage: React.FC = () => {
 
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6 animate-fade-in pb-16">
+    <div className="w-full w-full mx-auto space-y-6 animate-fade-in pb-16">
       {/* Top Banner / Hero Header */}
       <div className="relative rounded-3xl bg-gradient-to-br from-indigo-900 via-indigo-950 to-slate-950 p-6 sm:p-8 text-white shadow-xl border border-indigo-500/20">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">

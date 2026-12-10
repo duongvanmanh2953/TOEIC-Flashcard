@@ -99,6 +99,7 @@ export const AITutorPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const initialWord = searchParams.get('word') || '';
+  const initialPrompt = searchParams.get('prompt') || '';
   const { t } = useTranslation();
   const { isGuest, promptLogin, user } = useAuth();
   const { activeLanguage } = useLearningContext();
@@ -109,7 +110,7 @@ export const AITutorPage: React.FC = () => {
   const effectiveTier = isPro ? 'PRO' : (quotaStatus?.tier || 'FREE');
 
   const [activeTab, setActiveTab] = useState<'chat' | 'extract' | 'story'>('chat');
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(initialPrompt);
   const [loading, setLoading] = useState(false);
   const [addedWord, setAddedWord] = useState<string | null>(null);
 
@@ -156,6 +157,7 @@ export const AITutorPage: React.FC = () => {
   // Instant Test from Text state
   const [pasteText, setPasteText] = useState('');
   const [extracting, setExtracting] = useState(false);
+  const [extractError, setExtractError] = useState<string | null>(null);
   const [extractedData, setExtractedData] = useState<{
     words: any[];
     quizzes: any[];
@@ -167,6 +169,7 @@ export const AITutorPage: React.FC = () => {
   const [storyWordsInput, setStoryWordsInput] = useState('');
   const [storyResult, setStoryResult] = useState<any>(null);
   const [generatingStory, setGeneratingStory] = useState(false);
+  const [storyError, setStoryError] = useState<string | null>(null);
 
   const [messages, setMessages] = useState<Message[]>(() => [
     {
@@ -215,6 +218,10 @@ export const AITutorPage: React.FC = () => {
     }
   }, [initialWord]);
 
+  useEffect(() => {
+    if (initialPrompt) setInput(initialPrompt);
+  }, [initialPrompt]);
+
   const fetchQuota = async () => {
     try {
       const endpoint = isGuest ? '/subscriptions/guest-quotas' : '/subscriptions/my-quotas';
@@ -226,7 +233,7 @@ export const AITutorPage: React.FC = () => {
     }
   };
 
-  const handleSendMessage = async (customPrompt?: string, actionType?: string) => {
+  const handleSendMessage = async (customPrompt?: string, _actionType?: string) => {
     const text = customPrompt || input;
     if (!text.trim() || loading) return;
 
@@ -252,26 +259,8 @@ export const AITutorPage: React.FC = () => {
       // Refresh quota after usage
       fetchQuota();
 
-      // Detect comparison intent or quiz intent
-      let compCard: ComparisonCardData | null = null;
-      let quizCard: QuizCardData | null = null;
-
-      if (actionType === 'compare' || text.toLowerCase().includes('so sánh') || text.toLowerCase().includes('compare')) {
-        compCard = {
-          wordA: 'economic',
-          wordB: 'economical',
-          diffExplanation: '"economic" thuộc về nền kinh tế tổng thể, trong khi "economical" mang nghĩa tiết kiệm, tối ưu chi phí sử dụng tài nguyên.',
-          exampleA: 'The country is undergoing rapid economic growth.',
-          exampleB: 'Hybrid cars are a much more economical choice for daily commuters.',
-        };
-      } else if (actionType === 'quiz' || text.toLowerCase().includes('đố') || text.toLowerCase().includes('quiz')) {
-        quizCard = {
-          question: 'Chọn từ chính xác nhất: "The sales director decided to __________ the contract terms to secure the deal."',
-          options: ['negotiate', 'compromise', 'collaborate', 'accommodate'],
-          correctAnswer: 'negotiate',
-          explanation: '"negotiate" mang nghĩa đàm phán các điều khoản hợp đồng mang tính chủ động kinh doanh.',
-        };
-      }
+      const compCard: ComparisonCardData | null = data?.comparisonCard || null;
+      const quizCard: QuizCardData | null = data?.quizCard || null;
 
       const aiMsg: Message = {
         id: (Date.now() + 1).toString(),
@@ -305,7 +294,7 @@ export const AITutorPage: React.FC = () => {
           {
             id: (Date.now() + 1).toString(),
             role: 'assistant',
-            content: 'Không thể kết nối máy chủ AI lúc này. Đây là gợi ý tự động: Hãy chú ý các cặp từ dễ nhầm lẫn như "sensible" (hợp lý) và "sensitive" (nhạy cảm).',
+            content: 'Không thể kết nối máy chủ AI lúc này. Hãy thử lại sau khi kết nối ổn định.',
             createdAt: new Date(),
           },
         ]);
@@ -343,6 +332,8 @@ export const AITutorPage: React.FC = () => {
   const handleExtractFromText = async () => {
     if (!pasteText.trim()) return;
     setExtracting(true);
+    setExtractedData(null);
+    setExtractError(null);
     setQuotaError(null);
 
     try {
@@ -354,36 +345,7 @@ export const AITutorPage: React.FC = () => {
       if (err?.response?.status === 403) {
         setQuotaError(err?.response?.data?.message || 'Đã chạm hạn mức trích xuất văn bản hôm nay.');
       } else {
-        // Fallback demo for resilience
-        setExtractedData({
-          words: [
-            {
-              word: 'comprehensive',
-              cefrLevel: 'B2',
-              partOfSpeech: 'adj',
-              phonetic: '/ˌkɑːmprɪˈhensɪv/',
-              meaningVi: 'toàn diện, bao hàm nhiều khía cạnh',
-              contextSentence: 'The report provides a comprehensive overview of global trade trends.',
-            },
-            {
-              word: 'fluctuation',
-              cefrLevel: 'C1',
-              partOfSpeech: 'noun',
-              phonetic: '/ˌflʌktʃuˈeɪʃn/',
-              meaningVi: 'sự biến động, dao động thất thường',
-              contextSentence: 'Businesses must prepare for price fluctuations in raw materials.',
-            },
-          ],
-          quizzes: [
-            {
-              id: 1,
-              question: 'Từ nào mang nghĩa "toàn diện, bao hàm nhiều khía cạnh"?',
-              options: ['comprehensive', 'fluctuation', 'facilitate', 'compromise'],
-              correctAnswer: 'comprehensive',
-              explanation: '"comprehensive" diễn tả sự đầy đủ, bao quát toàn diện các chi tiết.',
-            },
-          ],
-        });
+        setExtractError('Chưa trích xuất được nội dung. Kiểm tra kết nối rồi thử lại.');
       }
     } finally {
       setExtracting(false);
@@ -398,6 +360,8 @@ export const AITutorPage: React.FC = () => {
       .filter(Boolean);
 
     setGeneratingStory(true);
+    setStoryResult(null);
+    setStoryError(null);
     setQuotaError(null);
 
     try {
@@ -409,17 +373,11 @@ export const AITutorPage: React.FC = () => {
       fetchQuota();
     } catch (err: any) {
       if (err?.response?.status === 403) {
-        setQuotaError(err?.response?.data?.message || 'Tính năng AI Story chỉ dành cho thành viên Pro hoặc đã hết hạn mức.');
+        const message = err?.response?.data?.message || 'Tính năng AI Story chỉ dành cho thành viên Pro hoặc đã hết hạn mức.';
+        setQuotaError(message);
+        if (isPro) setStoryError(message);
       } else {
-        // Fallback graceful sample
-        setStoryResult({
-          title: 'The Quarterly Negotiation',
-          story: 'During the high-stakes meeting, our team had to **negotiate** terms carefully due to sudden market **fluctuation**. Fortunately, our **comprehensive** financial forecast gave us strong leverage to close the agreement.',
-          targetWords: ['negotiate', 'fluctuation', 'comprehensive'],
-          comprehensionQuestion: 'Why did the team need to negotiate carefully?',
-          options: ['Market fluctuation', 'Lack of time', 'New regulations', 'Staff turnover'],
-          correctAnswer: 'Market fluctuation',
-        });
+        setStoryError('Chưa tạo được câu chuyện. Kiểm tra kết nối rồi thử lại.');
       }
     } finally {
       setGeneratingStory(false);
@@ -431,9 +389,9 @@ export const AITutorPage: React.FC = () => {
       {/* Top Header & Mode Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 dark:border-slate-800/80 pb-3 shrink-0">
         <div className="flex items-center gap-3">
-          <VocabFlowLogo size="md" className="w-10 h-10 shadow-md shadow-indigo-500/20 shrink-0" />
+          <VocabFlowLogo size="md" className="w-10 h-10 shadow-md shadow-slate-500/20 shrink-0" />
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-xs font-bold uppercase tracking-wider mb-0.5 border border-indigo-500/20">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-500/10 text-slate-600 dark:text-slate-400 text-sm font-semibold mb-0.5 border border-slate-500/20">
               <Sparkles className="w-3.5 h-3.5" />
               <span>Gia Sư VocabFlow AI 24/7</span>
             </div>
@@ -449,33 +407,33 @@ export const AITutorPage: React.FC = () => {
             onClick={() => setActiveTab('chat')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
               activeTab === 'chat'
-                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                ? 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 shadow-xs'
                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
-            <span>💬 Trò chuyện</span>
+            <span>Trò chuyện</span>
           </button>
           <button
             onClick={() => setActiveTab('extract')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
               activeTab === 'extract'
-                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                ? 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 shadow-xs'
                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
-            <span>📄 Text-to-Vocab</span>
+            <span>Text-to-Vocab</span>
           </button>
           <button
             onClick={() => setActiveTab('story')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
               activeTab === 'story'
-                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                ? 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 shadow-xs'
                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
             <BookOpen className="w-3.5 h-3.5" />
-            <span>📖 AI Story</span>
+            <span>AI Story</span>
             {!isPro && (
               <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[9px] font-black uppercase">
                 <Lock className="w-2.5 h-2.5" />
@@ -487,14 +445,14 @@ export const AITutorPage: React.FC = () => {
       </div>
 
       {/* AI Transparency Notice (Tuân thủ Điều 11 Luật Trí tuệ nhân tạo 134/2025/QH15) */}
-      <div className="shrink-0 px-3.5 py-2 rounded-2xl bg-indigo-50/50 dark:bg-slate-800/50 border border-indigo-200/50 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400 flex items-center justify-between gap-2">
+      <div className="shrink-0 px-3.5 py-2 rounded-2xl bg-slate-50/50 dark:bg-slate-800/50 border border-slate-200/50 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Sparkles className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+          <Sparkles className="w-3.5 h-3.5 text-slate-500 shrink-0" />
           <span>
             <strong>Trợ lý AI VocabFlow:</strong> Nội dung phản hồi được sinh tự động bằng mô hình ngôn ngữ lớn nhằm mục đích hỗ trợ học thuật. Vui lòng đối chiếu với kiến thức chính khóa.
           </span>
         </div>
-        <Link to="/privacy-policy" className="text-indigo-600 dark:text-indigo-400 hover:underline shrink-0 font-semibold text-[10px] hidden sm:inline">
+        <Link to="/privacy-policy" className="text-slate-600 dark:text-slate-400 hover:underline shrink-0 font-semibold text-[10px] hidden sm:inline">
           Minh bạch AI & Dữ liệu
         </Link>
       </div>
@@ -502,13 +460,13 @@ export const AITutorPage: React.FC = () => {
       {/* Quota & Token Meter Display */}
       {quotaStatus && (
         <div className="shrink-0 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-transparent border border-indigo-500/20 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-500/20 text-xs">
             <div className="flex items-center gap-2">
               <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
               <span className="font-bold text-slate-900 dark:text-white">
                 Số lượt & Token hôm nay:
               </span>
-              <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+              <span className="font-semibold text-slate-600 dark:text-slate-400">
                 {isPro ? 'Không giới hạn (VIP)' : `${quotaStatus.aiTutor?.remaining ?? 10} / ${quotaStatus.aiTutor?.limit ?? 10} lượt`}
               </span>
               <span className="text-slate-500 dark:text-slate-400 text-[11px]">
@@ -518,13 +476,13 @@ export const AITutorPage: React.FC = () => {
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider bg-indigo-600 text-white shadow-xs">
+              <span className="px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider bg-emerald-800 text-white shadow-xs">
                 Gói {effectiveTier}
               </span>
               {!isPro && (
                 <button
                   onClick={() => navigate('/subscription')}
-                  className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+                  className="text-[11px] font-bold text-slate-600 dark:text-slate-400 hover:underline flex items-center gap-1"
                 >
                   <span>Nâng hạn mức</span>
                   <ChevronRight className="w-3 h-3" />
@@ -581,7 +539,7 @@ export const AITutorPage: React.FC = () => {
                 <div
                   className={`space-y-3 ${
                     msg.role === 'user'
-                      ? 'max-w-[85%] sm:max-w-xl bg-indigo-600 text-white p-3.5 rounded-2xl rounded-tr-none text-xs sm:text-sm font-medium shadow-sm'
+                      ? 'max-w-[85%] sm:max-w-xl bg-emerald-800 text-white p-3.5 rounded-2xl rounded-tr-none text-xs sm:text-sm font-medium shadow-sm'
                       : 'w-full max-w-2xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 rounded-2xl shadow-xs space-y-3'
                   }`}
                 >
@@ -599,10 +557,10 @@ export const AITutorPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleSendMessage('Hãy đố tôi 1 câu hỏi phản xạ từ vựng', 'quiz')}
-                          className="px-2.5 py-1 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 text-indigo-600 dark:text-indigo-400 text-[11px] font-bold transition flex items-center gap-1.5 border border-indigo-200/50 dark:border-indigo-800/40"
+                          className="px-2.5 py-1 rounded-xl bg-slate-50 dark:bg-slate-950/50 hover:bg-slate-100 text-slate-600 dark:text-slate-400 text-[11px] font-bold transition flex items-center gap-1.5 border border-slate-200/50 dark:border-slate-800/40"
                         >
-                          <span>🎯 Đố tôi 1 câu</span>
-                          <span className="px-1.5 py-0.2 rounded-md bg-indigo-600/10 text-[9px] font-mono text-indigo-500">~420 tok</span>
+                          <span>Đố tôi 1 câu</span>
+                          <span className="px-1.5 py-0.2 rounded-md bg-emerald-800/10 text-[9px] font-mono text-slate-500">~420 tok</span>
                         </button>
                         <button
                           type="button"
@@ -618,7 +576,7 @@ export const AITutorPage: React.FC = () => {
                           onClick={() => handleSendMessage('So sánh sự khác nhau giữa các từ dễ nhầm lẫn liên quan', 'compare')}
                           className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 text-[11px] font-bold transition flex items-center gap-1.5 border border-slate-200/60 dark:border-slate-700/60"
                         >
-                          <Scale className="w-3 h-3 text-indigo-500" />
+                          <Scale className="w-3 h-3 text-slate-500" />
                           <span>So sánh từ tương tự</span>
                           <span className="px-1.5 py-0.2 rounded-md bg-slate-200 dark:bg-slate-700 text-[9px] font-mono text-slate-500">~520 tok</span>
                         </button>
@@ -630,14 +588,14 @@ export const AITutorPage: React.FC = () => {
 
                   {/* 1. Structured Vocabulary Card */}
                   {msg.vocabularyCard && (
-                    <GlassCard className="p-4 border border-indigo-500/30 shadow-md space-y-3 bg-white/95 dark:bg-slate-900/95">
+                    <GlassCard className="p-4 border border-slate-500/30 shadow-md space-y-3 bg-white/95 dark:bg-slate-900/95">
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <div className="flex items-center gap-2">
                             <h2 className="text-xl font-bold text-slate-900 dark:text-white leading-snug">
                               {msg.vocabularyCard.word}
                             </h2>
-                            <span className="px-2 py-0.5 rounded-md bg-indigo-600/10 text-indigo-600 dark:text-indigo-400 text-[10px] font-bold uppercase border border-indigo-500/20">
+                            <span className="px-2 py-0.5 rounded-md bg-emerald-800/10 text-slate-600 dark:text-slate-400 text-[10px] font-bold uppercase border border-slate-500/20">
                               {msg.vocabularyCard.cefrLevel}
                             </span>
                             {msg.vocabularyCard.partOfSpeech && (
@@ -657,7 +615,7 @@ export const AITutorPage: React.FC = () => {
                       </div>
 
                       <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800/80 space-y-1">
-                        <p className="text-xs font-bold text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5">
+                        <p className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
                           <CountryFlag languageId="vi" size="xs" />
                           <span>{msg.vocabularyCard.meaningVi}</span>
                         </p>
@@ -678,7 +636,7 @@ export const AITutorPage: React.FC = () => {
                             </>
                           ) : (
                             <>
-                              <Bookmark className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                              <Bookmark className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
                               <span>Lưu vào Kho từ của tôi</span>
                             </>
                           )}
@@ -690,14 +648,14 @@ export const AITutorPage: React.FC = () => {
                   {/* 2. Structured Comparison Card (No raw ASCII) */}
                   {msg.comparisonCard && (
                     <GlassCard className="p-4 border border-amber-500/30 shadow-md space-y-3 bg-white/95 dark:bg-slate-900/95">
-                      <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 font-bold text-xs uppercase tracking-wider">
+                      <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 font-bold text-sm">
                         <Scale className="w-4 h-4" />
                         <span>Phân Tích So Sánh Sắc Thái Nghĩa</span>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 text-xs">
                         <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
-                          <span className="font-bold text-indigo-600 dark:text-indigo-400 block text-sm">
+                          <span className="font-bold text-slate-600 dark:text-slate-400 block text-sm">
                             {msg.comparisonCard.wordA}
                           </span>
                           <p className="text-slate-600 dark:text-slate-300 italic mt-1">
@@ -705,7 +663,7 @@ export const AITutorPage: React.FC = () => {
                           </p>
                         </div>
                         <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
-                          <span className="font-bold text-purple-600 dark:text-purple-400 block text-sm">
+                          <span className="font-bold text-slate-700 dark:text-slate-300 block text-sm">
                             {msg.comparisonCard.wordB}
                           </span>
                           <p className="text-slate-600 dark:text-slate-300 italic mt-1">
@@ -723,8 +681,8 @@ export const AITutorPage: React.FC = () => {
                   {/* 3. Structured Interactive Quiz Card */}
                   {msg.quizCard && (
                     <GlassCard className="p-4 border border-emerald-500/30 shadow-md space-y-3 bg-white/95 dark:bg-slate-900/95">
-                      <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-xs uppercase tracking-wider">
-                        <span>🎯 Thử Thách Phản Xạ Ngay</span>
+                      <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 font-bold text-sm">
+                        <span>Thử Thách Phản Xạ Ngay</span>
                       </div>
 
                       <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-snug">
@@ -751,8 +709,8 @@ export const AITutorPage: React.FC = () => {
 
                   {/* 4. Structured Community Knowledge Citations Card */}
                   {msg.citations && msg.citations.length > 0 && (
-                    <GlassCard className="p-4 border border-indigo-500/30 shadow-md space-y-2.5 bg-white/95 dark:bg-slate-900/95">
-                      <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 font-bold text-xs uppercase tracking-wider">
+                    <GlassCard className="p-4 border border-slate-500/30 shadow-md space-y-2.5 bg-white/95 dark:bg-slate-900/95">
+                      <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400 font-bold text-sm">
                         <BookOpen className="w-4 h-4" />
                         <span>Bài Viết Dẫn Chứng Từ Kho Tri Thức Cộng Đồng</span>
                       </div>
@@ -763,14 +721,14 @@ export const AITutorPage: React.FC = () => {
                             href={c.url || `/community?post=${c.id}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="block p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/40 border border-slate-200/60 dark:border-slate-700/60 hover:border-indigo-500/50 transition group"
+                            className="block p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-50/50 dark:hover:bg-slate-950/40 border border-slate-200/60 dark:border-slate-700/60 hover:border-slate-500/50 transition group"
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                              <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white group-hover:text-slate-600 dark:group-hover:text-slate-400 transition-colors">
                                 {c.title}
                               </h4>
                               <span className="text-[11px] text-rose-500 font-bold shrink-0">
-                                ❤️ {c.likeCount} lượt thích
+                                {c.likeCount} lượt thích
                               </span>
                             </div>
                             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
@@ -778,7 +736,7 @@ export const AITutorPage: React.FC = () => {
                             </p>
                             <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-400">
                               <span>Tác giả: <strong className="text-slate-700 dark:text-slate-300">{c.authorName}</strong></span>
-                              <span className="text-indigo-600 dark:text-indigo-400 font-bold group-hover:underline flex items-center gap-1">
+                              <span className="text-slate-600 dark:text-slate-400 font-bold group-hover:underline flex items-center gap-1">
                                 Đọc bài viết đầy đủ <ChevronRight className="w-3 h-3" />
                               </span>
                             </div>
@@ -795,7 +753,7 @@ export const AITutorPage: React.FC = () => {
               <div className="flex items-center gap-3">
                 <VocabFlowLogo size="xs" showContainer={false} className="w-7 h-7 object-contain animate-pulse shrink-0 select-none" />
                 <div className="glass-panel p-3.5 rounded-2xl rounded-bl-none text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
-                  <span className="inline-block w-2 h-2 rounded-full bg-indigo-500 animate-pulse" />
+                  <span className="inline-block w-2 h-2 rounded-full bg-slate-500 animate-pulse" />
                   <span>AI đang phân tích ngữ cảnh...</span>
                 </div>
               </div>
@@ -806,9 +764,9 @@ export const AITutorPage: React.FC = () => {
 
           {/* Bottom Composer with Real-time Token Cost Estimator */}
           <div className="shrink-0 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
-            {/* Curated Suggestion Selector using CustomSelect (Kho tri thức ⚡ 0 Token) */}
+            {/* Curated Suggestion Selector using CustomSelect (Kho tri thức 0 Token) */}
             <div className="flex items-center gap-1.5 py-1">
-              <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 shrink-0 flex items-center gap-1">
+              <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400 shrink-0 flex items-center gap-1">
                 <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                 <span className="hidden sm:inline">Gợi ý 0 Token:</span>
               </span>
@@ -826,21 +784,21 @@ export const AITutorPage: React.FC = () => {
                     if (opt) handleSendMessage(opt.text, opt.type as any);
                   }}
                   size="sm"
-                  placeholder="⚡ Chọn câu hỏi gợi ý 0 Token..."
+                  placeholder="Chọn câu hỏi gợi ý 0 Token..."
                   options={[
-                    { value: 'quiz', label: '🎯 Đố 1 câu phản xạ từ vựng', badge: '⚡ 0 tok', description: 'Đố câu hỏi trắc nghiệm phản xạ' },
-                    { value: 'example', label: '💡 Ví dụ câu giao tiếp thực tế', badge: '⚡ 0 tok', description: 'Ví dụ mẫu câu thực tế chuẩn văn phòng' },
-                    { value: 'compare', label: '⚖️ So sánh Economic vs Economical', badge: '⚡ 0 tok', description: 'Phân biệt cặp từ dễ nhầm lẫn trong TOEIC' },
-                    { value: 'strategy', label: '📚 Chiến lược 600 từ TOEIC', badge: '⚡ 0 tok', description: 'Lộ trình học 600 từ vựng TOEIC hiệu quả' },
+                    { value: 'quiz', label: 'Đố 1 câu phản xạ từ vựng', badge: '0 tok', description: 'Đố câu hỏi trắc nghiệm phản xạ' },
+                    { value: 'example', label: 'Ví dụ câu giao tiếp thực tế', badge: '0 tok', description: 'Ví dụ mẫu câu thực tế chuẩn văn phòng' },
+                    { value: 'compare', label: 'So sánh Economic vs Economical', badge: '0 tok', description: 'Phân biệt cặp từ dễ nhầm lẫn trong TOEIC' },
+                    { value: 'strategy', label: 'Chiến lược 600 từ TOEIC', badge: '0 tok', description: 'Lộ trình học 600 từ vựng TOEIC hiệu quả' },
                   ]}
                   className="w-full"
                 />
               </div>
             </div>
             {input.trim() && (
-              <div className="flex items-center justify-between px-3.5 py-1.5 rounded-xl bg-indigo-50/90 dark:bg-indigo-950/50 border border-indigo-200/60 dark:border-indigo-800/60 text-[11px] animate-fade-in">
-                <span className="flex items-center gap-1.5 font-bold text-indigo-600 dark:text-indigo-400">
-                  <Sparkles className="w-3.5 h-3.5 fill-indigo-500/20" />
+              <div className="flex items-center justify-between px-3.5 py-1.5 rounded-xl bg-slate-50/90 dark:bg-slate-950/50 border border-slate-200/60 dark:border-slate-800/60 text-[11px] animate-fade-in">
+                <span className="flex items-center gap-1.5 font-bold text-slate-600 dark:text-slate-400">
+                  <Sparkles className="w-3.5 h-3.5 fill-slate-500/20" />
                   <span>
                     Ước tính chi phí câu hỏi: <strong>~{Math.min(1500, Math.ceil(input.trim().length / 3) + 780)} tokens</strong> (1 lượt hỏi)
                   </span>
@@ -855,9 +813,9 @@ export const AITutorPage: React.FC = () => {
 
             {/* Real-time DB Question & Vocabulary Suggestions */}
             {showInputSuggestions && inputSuggestions.length > 0 && input.trim() && (
-              <div className="p-2.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-indigo-100 dark:border-slate-800 shadow-xl space-y-1.5 animate-in fade-in slide-in-from-bottom-2 duration-200">
+              <div className="p-2.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-100 dark:border-slate-800 shadow-xl space-y-1.5 animate-in fade-in slide-in-from-bottom-2 duration-200">
                 <div className="flex items-center justify-between px-2 py-1 text-[11px] font-bold border-b border-slate-100 dark:border-slate-800">
-                  <span className="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400">
+                  <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
                     <Sparkles className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
                     <span>Gợi ý câu hỏi tương tự từ thư viện DB:</span>
                   </span>
@@ -879,15 +837,15 @@ export const AITutorPage: React.FC = () => {
                         setShowInputSuggestions(false);
                         handleSendMessage(item.title);
                       }}
-                      className="w-full text-left p-2 rounded-xl hover:bg-indigo-50/80 dark:hover:bg-slate-800/80 flex items-center justify-between gap-2 transition group cursor-pointer"
+                      className="w-full text-left p-2 rounded-xl hover:bg-slate-50/80 dark:hover:bg-slate-800/80 flex items-center justify-between gap-2 transition group cursor-pointer"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         {item.hasCache ? (
                           <Zap className="w-3.5 h-3.5 text-amber-500 shrink-0 fill-amber-400" />
                         ) : (
-                          <BookOpen className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                          <BookOpen className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                         )}
-                        <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-300 truncate">
+                        <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 group-hover:text-slate-600 dark:group-hover:text-slate-300 truncate">
                           {item.title}
                         </span>
                       </div>
@@ -895,10 +853,10 @@ export const AITutorPage: React.FC = () => {
                         className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-md shrink-0 flex items-center gap-1 ${
                           item.hasCache
                             ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30'
-                            : 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20'
+                            : 'bg-slate-500/10 text-slate-600 dark:text-slate-300 border border-slate-500/20'
                         }`}
                       >
-                        {item.tokenBadge || (item.hasCache ? '⚡ 0 tok (Kho tri thức)' : '~1.2k tok')}
+                        {item.tokenBadge || (item.hasCache ? '0 tok (Kho tri thức)' : '~1.2k tok')}
                       </span>
                     </button>
                   ))}
@@ -942,7 +900,7 @@ export const AITutorPage: React.FC = () => {
           <GlassCard variant="liquid" className="p-5 md:p-6 bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/80 shadow-md space-y-3">
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white leading-snug flex items-center gap-2">
-                <FileText className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                <FileText className="w-4 h-4 text-slate-600 dark:text-slate-400" />
                 <span>Dán Đoạn Văn Bản / Email {activeLanguage?.name || 'Ngoại Ngữ'} Bất Kỳ</span>
               </h2>
               <p className="text-xs text-slate-400 mt-1">
@@ -955,7 +913,7 @@ export const AITutorPage: React.FC = () => {
               value={pasteText}
               onChange={(e) => setPasteText(e.target.value)}
               placeholder={`Dán đoạn văn ${activeLanguage?.name || 'ngoại ngữ'} ở đây (ví dụ: email đối tác, bài báo kinh tế, tài liệu dự án...)`}
-              className="w-full p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:border-indigo-500 text-slate-900 dark:text-white"
+              className="w-full p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:border-slate-500 text-slate-900 dark:text-white"
             />
 
             <div className="flex justify-end">
@@ -970,21 +928,23 @@ export const AITutorPage: React.FC = () => {
             </div>
           </GlassCard>
 
+          {extractError && <p className="text-sm text-rose-700 dark:text-rose-300" role="alert">{extractError}</p>}
+
           {/* Extracted Vocabulary Cards */}
           {extractedData && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                <h3 className="text-sm font-semibold text-slate-400">
                   Từ vựng quan trọng được trích xuất ({extractedData.words.length} từ)
                 </h3>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 {extractedData.words.map((w, idx) => (
-                  <GlassCard key={idx} className="p-4 space-y-2 border border-indigo-500/20 shadow-xs">
+                  <GlassCard key={idx} className="p-4 space-y-2 border border-slate-500/20 shadow-xs">
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-base text-slate-900 dark:text-white">{w.word}</span>
-                      <span className="px-2 py-0.2 rounded text-[10px] font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+                      <span className="px-2 py-0.2 rounded text-[10px] font-bold bg-slate-500/10 text-slate-600 dark:text-slate-400">
                         {w.cefrLevel}
                       </span>
                     </div>
@@ -1059,7 +1019,7 @@ export const AITutorPage: React.FC = () => {
             <div className="flex items-start justify-between">
               <div>
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white leading-snug flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                  <BookOpen className="w-4 h-4 text-slate-600 dark:text-slate-400" />
                   <span>Dệt Câu Chuyện Ngữ Cảnh (Context Storytelling)</span>
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -1070,7 +1030,7 @@ export const AITutorPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => navigate('/upgrade')}
-                  className="px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-500 via-brand-600 to-indigo-600 hover:from-amber-600 hover:to-indigo-700 text-white text-[11px] font-black uppercase tracking-wider shadow-sm flex items-center gap-1.5 transition hover:scale-105 active:scale-95"
+                  className="px-3 py-1.5 rounded-full bg-emerald-800 hover:bg-emerald-900 text-white text-[11px] font-black uppercase tracking-wider shadow-sm flex items-center gap-1.5 transition hover:scale-105 active:scale-95"
                 >
                   <LockOpen className="w-3.5 h-3.5 text-amber-200" />
                   <span>Mở Khóa Pro</span>
@@ -1124,7 +1084,7 @@ export const AITutorPage: React.FC = () => {
                   key={pIdx}
                   type="button"
                   onClick={() => setStoryWordsInput(preset)}
-                  className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-[11px] text-slate-600 dark:text-slate-300 transition"
+                  className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-950/40 text-[11px] text-slate-600 dark:text-slate-300 transition"
                 >
                   {preset}
                 </button>
@@ -1141,13 +1101,14 @@ export const AITutorPage: React.FC = () => {
                 <span>{generatingStory ? 'AI đang dệt câu chuyện...' : 'Tạo Câu Chuyện Ngay'}</span>
               </button>
             </div>
+            {storyError && <p className="text-sm text-rose-700 dark:text-rose-300" role="alert">{storyError}</p>}
           </GlassCard>
 
           {/* Generated Story Display */}
           {storyResult && (
-            <GlassCard className="p-6 space-y-4 border border-indigo-500/30 shadow-lg bg-white/95 dark:bg-slate-900/95 animate-fade-in">
+            <GlassCard className="p-6 space-y-4 border border-slate-500/30 shadow-lg bg-white/95 dark:bg-slate-900/95 animate-fade-in">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+                <span className="text-sm font-semibold text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
                   <BookOpen className="w-4 h-4" />
                   <span>{storyResult.title || 'Câu Chuyện Tình Huống'}</span>
                 </span>
@@ -1155,7 +1116,7 @@ export const AITutorPage: React.FC = () => {
                   {(storyResult.targetWords || []).map((w: string, idx: number) => (
                     <span
                       key={idx}
-                      className="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-[11px] font-bold border border-indigo-500/20"
+                      className="px-2 py-0.5 rounded-md bg-slate-500/10 text-slate-600 dark:text-slate-400 text-[11px] font-bold border border-slate-500/20"
                     >
                       {w}
                     </span>
@@ -1168,8 +1129,8 @@ export const AITutorPage: React.FC = () => {
               </div>
 
               {storyResult.comprehensionQuestion && (
-                <div className="p-4 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-200/50 dark:border-indigo-800/40 space-y-2">
-                  <p className="text-xs font-bold text-indigo-900 dark:text-indigo-200 flex items-center gap-1.5">
+                <div className="p-4 rounded-2xl bg-slate-50/50 dark:bg-slate-950/30 border border-slate-200/50 dark:border-slate-800/40 space-y-2">
+                  <p className="text-xs font-bold text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
                     <Lightbulb className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                     <span>Câu hỏi kiểm tra hiểu ngữ cảnh: {storyResult.comprehensionQuestion}</span>
                   </p>
@@ -1185,7 +1146,7 @@ export const AITutorPage: React.FC = () => {
                               alert(`Chưa chính xác. Đáp án đúng là: ${storyResult.correctAnswer}`);
                             }
                           }}
-                          className="p-2 rounded-xl text-left text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-indigo-500 transition font-medium text-slate-800 dark:text-slate-200"
+                          className="p-2 rounded-xl text-left text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-slate-500 transition font-medium text-slate-800 dark:text-slate-200"
                         >
                           {opt}
                         </button>

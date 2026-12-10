@@ -12,7 +12,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { CustomRoomsService } from './custom-rooms.service';
-import { CreateCustomRoomDto, VerifyRoomPasswordDto, InviteRoomPlayerDto, UpdateCustomRoomDto } from './dto/custom-room.dto';
+import { CreateCustomRoomDto, VerifyRoomPasswordDto, InviteRoomPlayerDto, UpdateCustomRoomDto, UpdateQuizRoomDto } from './dto/custom-room.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { Public } from '../../common/decorators/public.decorator';
 
@@ -50,6 +50,18 @@ export class CustomRoomsController {
       success: true,
       data: room,
     };
+  }
+
+  @Get(':roomCode/quiz')
+  @UseGuards(JwtAuthGuard)
+  async getQuizDraft(@Request() req: any, @Param('roomCode') roomCode: string) {
+    return { success: true, data: await this.customRoomsService.getQuizDraft(req.user.id, roomCode) };
+  }
+
+  @Patch(':roomCode/quiz')
+  @UseGuards(JwtAuthGuard)
+  updateQuizDraft(@Request() req: any, @Param('roomCode') roomCode: string, @Body() body: UpdateQuizRoomDto) {
+    return this.customRoomsService.updateQuizDraft(req.user.id, roomCode, body);
   }
 
   @Patch(':roomCode')
@@ -193,13 +205,15 @@ export class CustomRoomsController {
     };
   }
 
-  @Public()
+  @UseGuards(JwtAuthGuard)
   @Post(':roomCode/live/comments')
-  ingestComments(
+  async ingestComments(
+    @Request() req: any,
     @Param('roomCode') roomCode: string,
     @Body() body: any,
   ) {
-    const list = Array.isArray(body) ? body : [body];
+    await this.customRoomsService.assertLiveHost(roomCode, req.user?.id);
+    const list = Array.isArray(body) ? body.slice(0, 100) : [body];
     for (const item of list) {
       if (item && (item.comment || item.commentText)) {
         this.customRoomsService.ingestLiveComment(roomCode, {

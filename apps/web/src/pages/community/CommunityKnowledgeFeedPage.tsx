@@ -268,7 +268,7 @@ export const CommunityKnowledgeFeedPage: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6 animate-fade-in pb-16">
+    <div className="w-full w-full mx-auto space-y-6 animate-fade-in pb-16">
       {/* Top Banner / Hero Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800/80 pb-4">
           <div>

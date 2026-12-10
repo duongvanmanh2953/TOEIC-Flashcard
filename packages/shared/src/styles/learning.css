@@ -1,0 +1,190 @@
+/* Self-hosted Plus Jakarta Sans Variable Font */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('/fonts/plus-jakarta-sans-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('/fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --learning-font: 'Plus Jakarta Sans', sans-serif;
+  --learning-ground: #f8fafc;
+  --learning-panel: #fff;
+  --learning-inset: #f1f5f9;
+  --learning-line: #e2e8f0;
+  --learning-canvas:
+    radial-gradient(ellipse at 8% 0%, rgb(59 130 246 / 9%), transparent 38%),
+    radial-gradient(ellipse at 96% 8%, rgb(249 115 22 / 8%), transparent 36%),
+    radial-gradient(ellipse at 78% 100%, rgb(20 184 166 / 7%), transparent 42%),
+    linear-gradient(155deg, #f8fafc 0%, #f1f5f9 52%, #f8fafc 100%);
+  --feature-ground: #efebfc;
+  --feature-copy-start: #f9f7ff;
+  --feature-copy-mid: rgb(249 247 255 / 92%);
+  --feature-copy-end: rgb(249 247 255 / 5%);
+  --learning-action: #203858;
+  --learning-action-ink: #fff;
+  --learning-action-hover: #142740;
+}
+
+.dark {
+  --learning-ground: #0b1120;
+  --learning-panel: #0f172a;
+  --learning-inset: #1e293b;
+  --learning-line: #334155;
+  --learning-canvas:
+    radial-gradient(ellipse at 8% 0%, rgb(37 99 235 / 22%), transparent 38%),
+    radial-gradient(ellipse at 96% 8%, rgb(249 115 22 / 18%), transparent 36%),
+    radial-gradient(ellipse at 78% 100%, rgb(20 184 166 / 12%), transparent 42%),
+    linear-gradient(155deg, #080d17 0%, #101827 52%, #0a111b 100%);
+  --feature-ground: #242b49;
+  --feature-copy-start: #171128;
+  --feature-copy-mid: rgb(23 17 40 / 94%);
+  --feature-copy-end: rgb(23 17 40 / 12%);
+  --learning-action: #edc66f;
+  --learning-action-ink: #20170a;
+  --learning-action-hover: #f7d993;
+}
+
+/* Shared with the search inputs in the word bank. */
+.learning-field {
+  background-color: var(--learning-panel);
+  border-color: var(--learning-line);
+}
+
+.learning-field:focus-visible {
+  outline: 2px solid var(--learning-action);
+  outline-offset: 2px;
+}
+
+/* Keep solid action buttons calm and consistent; green remains available for success data. */
+button[class~="bg-emerald-800"],
+button[class~="bg-emerald-700"],
+button[class~="bg-emerald-600"],
+button[class~="bg-emerald-500"],
+button[class~="bg-emerald-900"],
+button[class~="bg-green-800"],
+button[class~="bg-green-700"],
+button[class~="bg-green-600"],
+button[class~="bg-green-500"],
+button[class~="bg-green-900"] {
+  background-color: #334155;
+  border-color: #334155;
+  color: #fff;
+  box-shadow: none;
+}
+
+button[class~="bg-emerald-800"]:not(:disabled):hover,
+button[class~="bg-emerald-700"]:not(:disabled):hover,
+button[class~="bg-emerald-600"]:not(:disabled):hover,
+button[class~="bg-emerald-500"]:not(:disabled):hover,
+button[class~="bg-emerald-900"]:not(:disabled):hover,
+button[class~="bg-green-800"]:not(:disabled):hover,
+button[class~="bg-green-700"]:not(:disabled):hover,
+button[class~="bg-green-600"]:not(:disabled):hover,
+button[class~="bg-green-500"]:not(:disabled):hover,
+button[class~="bg-green-900"]:not(:disabled):hover {
+  background-color: #1e293b;
+  border-color: #1e293b;
+}
+
+.dark button[class~="bg-emerald-800"],
+.dark button[class~="bg-emerald-700"],
+.dark button[class~="bg-emerald-600"],
+.dark button[class~="bg-emerald-500"],
+.dark button[class~="bg-emerald-900"],
+.dark button[class~="bg-green-800"],
+.dark button[class~="bg-green-700"],
+.dark button[class~="bg-green-600"],
+.dark button[class~="bg-green-500"],
+.dark button[class~="bg-green-900"] {
+  background-color: #475569;
+  border-color: #475569;
+  color: #fff;
+}
+
+.dark button[class~="bg-emerald-800"]:not(:disabled):hover,
+.dark button[class~="bg-emerald-700"]:not(:disabled):hover,
+.dark button[class~="bg-emerald-600"]:not(:disabled):hover,
+.dark button[class~="bg-emerald-500"]:not(:disabled):hover,
+.dark button[class~="bg-emerald-900"]:not(:disabled):hover,
+.dark button[class~="bg-green-800"]:not(:disabled):hover,
+.dark button[class~="bg-green-700"]:not(:disabled):hover,
+.dark button[class~="bg-green-600"]:not(:disabled):hover,
+.dark button[class~="bg-green-500"]:not(:disabled):hover,
+.dark button[class~="bg-green-900"]:not(:disabled):hover {
+  background-color: #334155;
+  border-color: #334155;
+}
+
+:is(.learning-canvas, .dashboard-canvas, .arena-canvas) {
+  background: var(--learning-canvas);
+  background-attachment: fixed;
+}
+
+.learning-feature {
+  display: flex;
+  align-items: center;
+  min-height: var(--feature-height, 190px);
+  overflow: hidden;
+  border: 1px solid var(--learning-line);
+  border-radius: 16px;
+  background:
+    linear-gradient(90deg, var(--feature-copy-start) 0%, var(--feature-copy-start) 28%, var(--feature-copy-mid) 52%, var(--feature-copy-end) 86%),
+    var(--feature-art) var(--feature-position, center) / cover no-repeat,
+    var(--feature-ground);
+  color: var(--color-text);
+}
+
+.learning-feature--study {
+  --feature-art: url('./artwork/study-flashcards.webp');
+  --feature-position: center 49%;
+}
+
+.dashboard-study-plan {
+  --feature-copy-width: 100%;
+}
+
+.learning-feature--progress {
+  --feature-art: url('./artwork/study-progress.webp');
+  --feature-position: center 52%;
+  --feature-height: 176px;
+  --feature-padding: clamp(16px, 2.3vw, 26px);
+}
+
+.learning-feature > :first-child {
+  min-width: 0;
+  width: min(100%, var(--feature-copy-width, 60%));
+  padding: var(--feature-padding, clamp(20px, 3vw, 36px));
+}
+
+@media (max-width: 767px) {
+  .learning-feature {
+    align-items: start;
+    min-height: var(--feature-mobile-height, 216px);
+    background:
+      linear-gradient(180deg, var(--feature-copy-start) 0%, var(--feature-copy-start) 32%, var(--feature-copy-mid) 62%, transparent 100%),
+      var(--feature-art) var(--feature-mobile-position, 78% 100%) / auto 86% no-repeat,
+      var(--feature-ground);
+  }
+
+  .learning-feature > :first-child {
+    width: 100%;
+    padding: 18px 18px var(--feature-mobile-art-space, 62px);
+  }
+}
+
+/* Score and room-code utilities keep their tabular digits in the app typeface. */
+:is(.arena-canvas, .tournament-room, .dashboard-canvas) .font-mono {
+  font-family: var(--learning-font);
+  font-variant-numeric: tabular-nums;
+}

@@ -1758,14 +1758,14 @@
 }
 
 @media (max-width: 700px) {
-  .arena-shell.arena-live {
+  .arena-shell.arena-live:not(.tournament-gameplay) {
     height: 100dvh;
     max-height: 100dvh;
     overflow: hidden;
   }
 
-  .arena-shell.arena-live .arena-grid,
-  .arena-shell[data-mobile="true"].arena-live .arena-grid {
+  .arena-shell.arena-live:not(.tournament-gameplay) .arena-grid,
+  .arena-shell[data-mobile="true"].arena-live:not(.tournament-gameplay) .arena-grid {
     grid-template: 'stage' minmax(0, 1fr) / minmax(0, 1fr);
     flex: 1 1 auto;
     min-height: 0;
@@ -1774,8 +1774,8 @@
     padding: 0 6px 6px;
   }
 
-  .arena-shell.arena-live .arena-stage,
-  .arena-shell[data-mobile="true"].arena-live .arena-stage {
+  .arena-shell.arena-live:not(.tournament-gameplay) .arena-stage,
+  .arena-shell[data-mobile="true"].arena-live:not(.tournament-gameplay) .arena-stage {
     min-height: 0;
     height: 100%;
     padding: 8px;
@@ -1783,61 +1783,61 @@
     justify-content: flex-start;
   }
 
-  .arena-shell.arena-live .arena-clock {
+  .arena-shell.arena-live:not(.tournament-gameplay) .arena-clock {
     gap: 4px;
     padding: 5px 9px;
   }
 
-  .arena-shell.arena-live .arena-clock-value {
+  .arena-shell.arena-live:not(.tournament-gameplay) .arena-clock-value {
     font-size: clamp(22px, 5.8vh, 30px);
   }
 
-  .arena-shell.arena-live .arena-prompt {
+  .arena-shell.arena-live:not(.tournament-gameplay) .arena-prompt {
     min-height: 0;
     padding: 8px 10px;
     gap: 6px;
   }
 
-  .arena-shell.arena-live .arena-prompt-body {
+  .arena-shell.arena-live:not(.tournament-gameplay) .arena-prompt-body {
     gap: 8px;
   }
 
-  .arena-shell.arena-live .arena-question-text {
+  .arena-shell.arena-live:not(.tournament-gameplay) .arena-question-text {
     font-size: clamp(16px, 4.7vw, 22px);
     line-height: 1.15;
   }
 
-  .arena-shell.arena-live .arena-choices {
+  .arena-shell.arena-live:not(.tournament-gameplay) .arena-choices {
     gap: 6px;
     padding: 0;
   }
 
-  .arena-shell.arena-live .arena-choices > * {
+  .arena-shell.arena-live:not(.tournament-gameplay) .arena-choices > * {
     min-height: 48px;
     padding: 7px;
     gap: 7px;
     font-size: 12px;
   }
 
-  .arena-shell.arena-live .arena-choices .arena-key {
+  .arena-shell.arena-live:not(.tournament-gameplay) .arena-choices .arena-key {
     width: 26px;
     height: 26px;
   }
 
-  .arena-shell.arena-live .arena-checking {
+  .arena-shell.arena-live:not(.tournament-gameplay) .arena-checking {
     min-height: 72px;
   }
 
-  .arena-shell.arena-live .arena-explanation-compact {
+  .arena-shell.arena-live:not(.tournament-gameplay) .arena-explanation-compact {
     max-height: 72px;
     overflow: hidden;
   }
 
-  .arena-shell.arena-live :is(.arena-comments, .arena-chart, .arena-winners, .arena-live-rankings) {
+  .arena-shell.arena-live:not(.tournament-gameplay) :is(.arena-comments, .arena-chart, .arena-winners, .arena-live-rankings) {
     display: none !important;
   }
 
-  .arena-shell.arena-live .arena-footer {
+  .arena-shell.arena-live:not(.tournament-gameplay) .arena-footer {
     min-height: 24px;
     flex: none;
   }

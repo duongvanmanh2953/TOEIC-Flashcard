@@ -210,7 +210,7 @@ export const SubscriptionUpgradePage: React.FC = () => {
   ];
 
   return (
-    <div className="max-w-6xl mx-auto space-y-7 animate-fade-in pb-12">
+    <div className="w-full mx-auto space-y-7 animate-fade-in pb-12">
       {/* Header with compact badge & title */}
       <div className="text-center space-y-2.5">
         <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-brand-500/[0.08] dark:bg-brand-500/[0.15] text-brand-600 dark:text-brand-300 text-xs font-black uppercase tracking-wider border border-brand-400/40 backdrop-blur-xl">
@@ -368,7 +368,7 @@ export const SubscriptionUpgradePage: React.FC = () => {
       </div>
 
       {/* Dynamic Pricing Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch w-full max-w-6xl mx-auto">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch w-full w-full mx-auto">
         {displayPlans.map((plan) => {
           const isFree = plan.priceMonthly === 0;
           const isPlanPro = plan.tier === 'PRO';

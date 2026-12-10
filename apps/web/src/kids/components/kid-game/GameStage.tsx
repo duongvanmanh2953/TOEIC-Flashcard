@@ -39,7 +39,7 @@ export const GameStage: React.FC<GameStageProps> = memo(({
       </div>
 
       {/* Main interactive game content wrapper */}
-      <div className="relative z-10 w-full max-w-5xl flex-1 flex flex-col items-center justify-center min-h-0">
+      <div className="relative z-10 w-full w-full flex-1 flex flex-col items-center justify-center min-h-0">
         {children}
       </div>
     </main>

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CefrLevel } from '@prisma/client';
 
@@ -314,6 +314,24 @@ const MULTILINGUAL_PLACEMENT_QUESTIONS: Record<string, PlacementQuestion[]> = {
   // ==========================================
   en: [
     {
+      id: 'pt-en-a1-1',
+      cefrLevel: CefrLevel.A1,
+      languageCode: 'en',
+      category: 'A1 Starter Words',
+      question: 'What does "book" mean?',
+      options: ['A thing you read', 'A place to sleep', 'A kind of food', 'A day of the week'],
+      correctAnswer: 'A thing you read',
+    },
+    {
+      id: 'pt-en-a1-2',
+      cefrLevel: CefrLevel.A1,
+      languageCode: 'en',
+      category: 'A1 Basic Sentences',
+      question: 'Choose the correct sentence.',
+      options: ['I am a student.', 'I is a student.', 'I are a student.', 'I be a student.'],
+      correctAnswer: 'I am a student.',
+    },
+    {
       id: 'pt-en-1',
       cefrLevel: CefrLevel.A2,
       languageCode: 'en',
@@ -412,10 +430,7 @@ export class PlacementTestService {
 
   getPlacementQuestions(languageId?: string): PlacementQuestion[] {
     const lang = (languageId || 'en').toLowerCase().trim();
-    if (MULTILINGUAL_PLACEMENT_QUESTIONS[lang]) {
-      return MULTILINGUAL_PLACEMENT_QUESTIONS[lang];
-    }
-    return MULTILINGUAL_PLACEMENT_QUESTIONS.en;
+    return MULTILINGUAL_PLACEMENT_QUESTIONS[lang] || [];
   }
 
   async evaluatePlacementTest(
@@ -424,6 +439,16 @@ export class PlacementTestService {
     languageId?: string,
   ) {
     const lang = (languageId || 'en').toLowerCase().trim();
+    const questions = this.getPlacementQuestions(lang);
+    if (!questions.length) {
+      throw new BadRequestException(`Chưa có bài đánh giá riêng cho không gian ngôn ngữ "${lang}".`);
+    }
+    const questionsById = new Map(questions.map((question) => [question.id, question]));
+    const verifiedAnswers = (answers || []).flatMap((answer) => {
+      const question = questionsById.get(answer.questionId);
+      return question ? [{ question, selectedOption: answer.selectedOption }] : [];
+    });
+    let scoreA1 = 0, totalA1 = 0;
     let scoreA2 = 0, totalA2 = 0;
     let scoreB1 = 0, totalB1 = 0;
     let scoreB2 = 0, totalB2 = 0;
@@ -431,67 +456,108 @@ export class PlacementTestService {
 
     const categoryStats: Record<string, { correct: number; total: number }> = {};
 
-    for (const a of answers) {
-      const isCorrect = a.selectedOption === a.correctAnswer;
-      if (!categoryStats[a.category]) {
-        categoryStats[a.category] = { correct: 0, total: 0 };
+    const answeredIds = new Set<string>();
+    for (const { question, selectedOption } of verifiedAnswers) {
+      if (answeredIds.has(question.id)) continue;
+      answeredIds.add(question.id);
+      const isCorrect = selectedOption === question.correctAnswer;
+      if (!categoryStats[question.category]) {
+        categoryStats[question.category] = { correct: 0, total: 0 };
       }
-      categoryStats[a.category].total += 1;
-      if (isCorrect) categoryStats[a.category].correct += 1;
+      categoryStats[question.category].total += 1;
+      if (isCorrect) categoryStats[question.category].correct += 1;
 
-      if (a.cefrLevel === CefrLevel.A2) {
+      if (question.cefrLevel === CefrLevel.A1) {
+        totalA1++;
+        if (isCorrect) scoreA1++;
+      } else if (question.cefrLevel === CefrLevel.A2) {
         totalA2++;
         if (isCorrect) scoreA2++;
-      } else if (a.cefrLevel === CefrLevel.B1) {
+      } else if (question.cefrLevel === CefrLevel.B1) {
         totalB1++;
         if (isCorrect) scoreB1++;
-      } else if (a.cefrLevel === CefrLevel.B2) {
+      } else if (question.cefrLevel === CefrLevel.B2) {
         totalB2++;
         if (isCorrect) scoreB2++;
-      } else if (a.cefrLevel === CefrLevel.C1) {
+      } else if (question.cefrLevel === CefrLevel.C1) {
         totalC1++;
         if (isCorrect) scoreC1++;
       }
     }
 
     // Determine estimated CEFR
-    let estimatedLevel: CefrLevel = CefrLevel.A2;
-    let estimatedVocabSize = 1800;
+    let estimatedLevel: CefrLevel = totalA1 > 0
+      ? (scoreA1 >= 2 && scoreA2 >= 2 ? CefrLevel.A2 : CefrLevel.A1)
+      : (scoreA2 >= 2 ? CefrLevel.A2 : CefrLevel.A1);
+    let estimatedVocabSize = estimatedLevel === CefrLevel.A1 ? 500 : 1800;
 
-    if (scoreC1 >= 1 && scoreB2 >= 2 && scoreB1 >= 2) {
+    if (estimatedLevel !== CefrLevel.A1 && scoreC1 >= 1 && scoreB2 >= 2 && scoreB1 >= 2) {
       estimatedLevel = CefrLevel.C1;
       estimatedVocabSize = 6500;
-    } else if (scoreB2 >= 2 && scoreB1 >= 2) {
+    } else if (estimatedLevel !== CefrLevel.A1 && scoreB2 >= 2 && scoreB1 >= 2) {
       estimatedLevel = CefrLevel.B2;
       estimatedVocabSize = 4800;
-    } else if (scoreB1 >= 2) {
+    } else if (estimatedLevel !== CefrLevel.A1 && scoreB1 >= 2) {
       estimatedLevel = CefrLevel.B1;
       estimatedVocabSize = 3200;
     }
 
-    // Identify strong & weak areas
-    const strongAreas: string[] = [];
-    const weakAreas: string[] = [];
+    const strongAreas = Object.entries(categoryStats).filter(([, stats]) => stats.total > 0 && stats.correct / stats.total >= 0.7).map(([category]) => category);
+    const weakAreas = Object.entries(categoryStats).filter(([, stats]) => stats.total === 0 || stats.correct / stats.total < 0.7).map(([category]) => category);
 
-    for (const [cat, data] of Object.entries(categoryStats)) {
-      const rate = data.total > 0 ? data.correct / data.total : 0;
-      if (rate >= 0.7) strongAreas.push(cat);
-      else weakAreas.push(cat);
+    const languageLevels: Record<string, string[]> = {
+      en: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'],
+      zh: ['HSK 1', 'HSK 2', 'HSK 3', 'HSK 4'],
+      ja: ['N5', 'N4', 'N3', 'N2'],
+      ko: ['TOPIK 1', 'TOPIK 2', 'TOPIK 3', 'TOPIK 4'],
+    };
+    const cefrToLanguageLevel: Record<string, Record<string, string>> = {
+      en: { A1: 'A1', A2: 'A2', B1: 'B1', B2: 'B2', C1: 'C1', C2: 'C2' },
+      zh: { A1: 'HSK 1', A2: 'HSK 1', B1: 'HSK 2', B2: 'HSK 3', C1: 'HSK 4', C2: 'HSK 4' },
+      ja: { A1: 'N5', A2: 'N4', B1: 'N3', B2: 'N2', C1: 'N2', C2: 'N2' },
+      ko: { A1: 'TOPIK 1', A2: 'TOPIK 2', B1: 'TOPIK 3', B2: 'TOPIK 4', C1: 'TOPIK 4', C2: 'TOPIK 4' },
+    };
+    const languageLevel = cefrToLanguageLevel[lang]?.[estimatedLevel] || estimatedLevel;
+    const targetLevels = languageLevels[lang] || ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+    const targetIndex = targetLevels.indexOf(languageLevel);
+    const suggestedTargetLevel = targetLevels[Math.min(targetIndex + 1, targetLevels.length - 1)];
+
+    if (lang === 'en') {
+      await this.prisma.userProfile.upsert({
+        where: { userId },
+        update: {
+          englishLevel: estimatedLevel,
+          targetLevel: suggestedTargetLevel as any,
+          dailyGoal: estimatedLevel === CefrLevel.B2 ? 25 : 20,
+        },
+        create: {
+          userId,
+          englishLevel: estimatedLevel,
+          targetLevel: suggestedTargetLevel as any,
+          dailyGoal: 20,
+        },
+      });
     }
 
-    // Update UserProfile
-    await this.prisma.userProfile.upsert({
-      where: { userId },
-      update: {
-        englishLevel: estimatedLevel,
-        targetLevel: estimatedLevel === CefrLevel.C1 ? CefrLevel.C2 : CefrLevel.C1,
-        dailyGoal: estimatedLevel === CefrLevel.B2 ? 25 : 20,
-      },
+    await this.prisma.learningProfile.upsert({
+      where: { userId_languageId: { userId, languageId: lang } },
       create: {
         userId,
-        englishLevel: estimatedLevel,
-        targetLevel: CefrLevel.C1,
-        dailyGoal: 20,
+        languageId: lang,
+        currentEstimatedLevel: languageLevel,
+        targetLevel: suggestedTargetLevel,
+        learningGoal: 'COMMUNICATION',
+        dailyStudyMinutes: 20,
+        strengths: strongAreas,
+        weaknesses: weakAreas,
+        assessmentCompletedAt: new Date(),
+      },
+      update: {
+        currentEstimatedLevel: languageLevel,
+        targetLevel: suggestedTargetLevel,
+        strengths: strongAreas,
+        weaknesses: weakAreas,
+        assessmentCompletedAt: new Date(),
       },
     });
 
@@ -512,6 +578,8 @@ export class PlacementTestService {
       languageId: lang,
       targetLanguage: targetLangDisplay,
       estimatedLevel,
+      languageLevel,
+      suggestedTargetLevel,
       estimatedVocabSize,
       strongAreas: strongAreas.length ? strongAreas : ['Từ vựng cơ bản'],
       weakAreas: weakAreas.length ? weakAreas : ['Cấu trúc nâng cao', 'Văn cảnh thực tế'],

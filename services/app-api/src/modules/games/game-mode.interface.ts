@@ -15,6 +15,8 @@ export interface AnswerEvaluation {
 
 export interface GameQuestionPayload {
   id: string;
+  durationSec?: number;
+  points?: number;
   prompt: string;
   direction: string;
   correctAnswer: string;
@@ -27,6 +29,8 @@ export interface GameQuestionPayload {
   audioUrl?: string;
   languageCode?: string;
   questionType?: string;
+  part?: string | number;
+  imageUrl?: string;
   phonetic?: string;
   targetWord?: string;
   hint?: string;

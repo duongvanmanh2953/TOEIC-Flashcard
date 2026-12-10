@@ -1,5 +1,6 @@
+import '@vocabflow/shared/src/components/arena/arena-identity.css';
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import api from '../lib/api';
 import { useAuth, isProUser } from '../contexts/AuthContext';
 import { useTranslation } from '../i18n';
@@ -8,7 +9,7 @@ import { idbGetWords } from '../lib/idb';
 import { GlassCard } from '../components/common/GlassCard';
 import { CountryFlag } from '../components/language/CountryFlag';
 import { MemoryRescueCard } from '../components/dashboard/MemoryRescueCard';
-import { StreakCalendarCard } from '../components/dashboard/StreakCalendarCard';
+import type { ArenaLobbyHours } from '@vocabflow/shared';
 import { QuotaMeter } from '../components/common/QuotaMeter';
 import { PremiumBadge } from '../components/common/PremiumBadge';
 import {
@@ -21,21 +22,13 @@ import {
   Award,
   BookOpen,
   CalendarCheck,
-  BrainCircuit,
-  TrendingUp,
-  Clock,
-  Zap,
   BarChart3,
   Layers,
   ChevronRight,
-  HelpCircle,
-  LockOpen,
-  X,
   Crown,
   Compass,
   BookCheck,
   PenTool,
-  Gamepad2,
   Headphones,
 } from 'lucide-react';
 
@@ -46,38 +39,30 @@ export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const [data, setData] = useState<any>(null);
   const [localWords, setLocalWords] = useState<any[]>([]);
-  const [heatmap, setHeatmap] = useState<any[]>([]);
   const [memoryRescue, setMemoryRescue] = useState<any>(null);
   const [quotas, setQuotas] = useState<any>(null);
   const [roadmap, setRoadmap] = useState<any>(null);
+  const [dailyPlan, setDailyPlan] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [showSpotlight, setShowSpotlight] = useState(() => {
-    return localStorage.getItem('vocabflow_hide_dash_spotlight') !== 'true';
-  });
-
-  const dismissSpotlight = () => {
-    setShowSpotlight(false);
-    localStorage.setItem('vocabflow_hide_dash_spotlight', 'true');
-  };
-
+  const arenaHours = useOutletContext<ArenaLobbyHours | null>();
   useEffect(() => {
     let isMounted = true;
     const fetchDashboard = async () => {
       try {
         const quotaEndpoint = isGuest ? '/subscriptions/guest-quotas' : '/subscriptions/my-quotas';
-        const [dashRes, heatRes, rescueRes, quotaRes, roadmapRes]: any = await Promise.all([
+        const [dashRes, rescueRes, quotaRes, roadmapRes, dailyPlanRes]: any = await Promise.all([
           api.get('/dashboard', { params: { language: activeLanguage.id } }).catch(() => ({ data: {} })),
-          api.get('/dashboard/heatmap').catch(() => ({ data: [] })),
           api.get('/reviews/memory-rescue', { params: { language: activeLanguage.id } }).catch(() => ({ data: null })),
           api.get(quotaEndpoint).catch(() => ({ data: null })),
           api.get('/learning-journey/roadmap', { params: { languageId: activeLanguage.id } }).catch(() => ({ data: null })),
+          api.get('/learning-journey/daily-plan', { params: { languageId: activeLanguage.id } }).catch(() => ({ data: null })),
         ]);
         if (!isMounted) return;
         setData(dashRes.data || dashRes || {});
-        setHeatmap(heatRes.data || heatRes || []);
         setMemoryRescue(rescueRes?.data || rescueRes || null);
         setQuotas(quotaRes?.data || quotaRes || null);
         setRoadmap(roadmapRes?.data || roadmapRes || null);
+        setDailyPlan(dailyPlanRes?.data?.data || dailyPlanRes?.data || dailyPlanRes || null);
       } catch (err) {
         console.error('Error loading dashboard data', err);
       } finally {
@@ -100,13 +85,9 @@ export const DashboardPage: React.FC = () => {
     };
   }, [isGuest, activeLanguage.id, user?.id]);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
-      </div>
-    );
-  }
+  const arenaOpen = Boolean(arenaHours?.isOpen || arenaHours?.testMode);
+  const arenaStatus = arenaOpen ? 'Đang mở'
+    : arenaHours?.nextGameTime ? `Mở lúc ${arenaHours.nextGameTime} (giờ Việt Nam)` : '';
 
   // Dynamic positive greeting based on current hour
   const currentHour = new Date().getHours();
@@ -117,142 +98,147 @@ export const DashboardPage: React.FC = () => {
     timeGreeting = t('dashboard.greetingEvening', 'Chào buổi tối');
   }
 
+  const dashboardStreak = data?.streak;
+  const currentStreak = typeof dashboardStreak === 'number'
+    ? dashboardStreak
+    : dashboardStreak?.currentStreak ?? user?.streak?.currentStreak ?? activeProfile.currentStreak;
+  const longestStreak = data?.longestStreak ?? dashboardStreak?.longestStreak
+    ?? user?.streak?.longestStreak ?? activeProfile.longestStreak;
   const dailyGoal = activeProfile?.dailyWordGoal || data?.dailyGoal || 20;
   const completedToday = data?.completedToday || 0;
   const goalPercent = Math.min(100, Math.round((completedToday / dailyGoal) * 100));
+  const roadmapProgress = roadmap && roadmap.totalNodes > 0
+    ? Math.min(100, Math.round((roadmap.completedNodes / roadmap.totalNodes) * 100))
+    : null;
   const reviewDue = Math.max(
     localWords.filter((w) => (w.dueAt || 0) <= Date.now()).length,
     data?.reviewDue || 0
   );
 
   // Real 7-day activity data from API
-  const weeklyData = data?.weeklyData && data.weeklyData.length > 0 ? data.weeklyData : [
-    { day: 'T2', reviews: 0, retention: 0 },
-    { day: 'T3', reviews: 0, retention: 0 },
-    { day: 'T4', reviews: 0, retention: 0 },
-    { day: 'T5', reviews: 0, retention: 0 },
-    { day: 'T6', reviews: 0, retention: 0 },
-    { day: 'T7', reviews: 0, retention: 0 },
-    { day: 'CN', reviews: completedToday, retention: data?.accuracy || 100 },
-  ];
+  const weeklyData = Array.isArray(data?.weeklyData) ? data.weeklyData : [];
+  const weeklyReviewCount = weeklyData.reduce((total: number, item: any) => total + item.reviews, 0);
+  const weeklyReviewDays = weeklyData.filter((item: any) => item.reviews > 0).length;
+  const weeklyAccuracy = weeklyReviewCount > 0
+    ? Math.round(weeklyData.reduce((total: number, item: any) => total + item.retention * item.reviews, 0) / weeklyReviewCount)
+    : null;
 
   const maxWeeklyReviews = Math.max(...weeklyData.map((d: any) => d.reviews), 10);
 
   // Real CEFR Distribution from API
-  const cefrStats = data?.cefrStats && data.cefrStats.length > 0 ? data.cefrStats : [
-    { level: 'A2', count: 0, percent: 0, color: 'bg-emerald-500' },
-    { level: 'B1', count: 0, percent: 0, color: 'bg-indigo-500' },
-    { level: 'B2', count: 0, percent: 0, color: 'bg-amber-500' },
-    { level: 'C1', count: 0, percent: 0, color: 'bg-rose-500' },
-  ];
+  const cefrStats = Array.isArray(data?.cefrStats) ? data.cefrStats : [];
 
   const isPro = isProUser(user) || quotas?.isPro || quotas?.tier === 'PRO';
   const effectiveTier = isPro ? 'PRO' : (quotas?.tier || 'FREE');
+  const nextLessonId = dailyPlan?.nextLesson?.id;
+  const nextLessonRoute = nextLessonId ? `/journey?nodeId=${encodeURIComponent(nextLessonId)}` : '/journey';
+  const reviewRoute = nextLessonId ? `/review?nextLessonId=${encodeURIComponent(nextLessonId)}` : '/review';
+  const primaryStudyRoute = reviewDue > 0 ? reviewRoute : nextLessonRoute;
+  const primaryStudyLabel = reviewDue > 0
+    ? `Bắt đầu với ${reviewDue} từ cần ôn`
+    : dailyPlan?.nextLesson ? 'Bắt đầu bài học tiếp theo' : 'Chọn bài học đầu tiên';
+  const productionPracticePrompt = 'Hãy làm gia sư luyện nói và viết tiếng Anh cho tôi. Yêu cầu tôi tự tạo 3 câu dùng từ hoặc ý vừa học, mỗi lần chỉ hỏi một câu. Sau khi tôi trả lời, sửa nhẹ nhàng, giải thích ngắn gọn và yêu cầu tôi nhắc lại câu tự nhiên.';
+  const getDailyPlanItemRoute = (type: string) => type === 'SRS_REVIEW'
+    ? reviewRoute
+    : type === 'LISTENING_LAB' ? '/listening?mode=PASSIVE'
+      : type === 'ACTIVE_OUTPUT' ? `/ai-tutor?prompt=${encodeURIComponent(productionPracticePrompt)}`
+        : type === 'VOCAB_CAPTURE' ? '/word-bank' : nextLessonRoute;
 
   return (
-    <div className="w-full space-y-5 animate-fade-in">
-      {/* 1. Hero / Today's Plan — High Contrast Translucent Card (Compact & Focused) */}
-      <GlassCard variant="liquid" className="p-4 sm:p-5 md:p-6 relative overflow-hidden bg-white/95 dark:bg-slate-900/95 border border-slate-200/80 dark:border-slate-800 shadow-sm rounded-2xl">
-        <div className="max-w-3xl relative z-10 space-y-2.5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-xs font-black uppercase tracking-wider border border-indigo-500/20">
-            <CountryFlag languageId={activeLanguage.id} countryCode={activeLanguage.countryCode} size="xs" />
-            <span>Không gian {activeLanguage.name} ({activeLanguage.nativeName}) • Trình độ {activeProfile.level}</span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white leading-snug tracking-tight">
-              {timeGreeting}, {user?.displayName || 'Learner'} 👋
+    <div className="dashboard-canvas w-full space-y-5 animate-fade-in">
+      {loading ? <p className="dashboard-loading" role="status">Đang tải tổng quan học tập…</p> : <>
+      <section className="learning-feature learning-feature--study dashboard-study-plan" aria-labelledby="today-plan-title">
+        <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)] lg:items-center">
+          <div className="space-y-4">
+            <p className="flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
+              <CountryFlag languageId={activeLanguage.id} countryCode={activeLanguage.countryCode} size="xs" />
+              {activeLanguage.name} · {activeProfile.level}
+              {activeProfile.currentStreak > 0 && <span className="ml-1 text-amber-700 dark:text-amber-300">· {activeProfile.currentStreak} ngày học liên tục</span>}
+            </p>
+            <h1 id="today-plan-title" className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white">
+              Buổi học hôm nay
             </h1>
-            {isPro && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-400/20 via-amber-300/15 to-yellow-400/20 border border-amber-400/50 text-amber-700 dark:text-amber-300 text-xs font-black shadow-xs">
-                <Crown className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
-                <span>HỘI VIÊN PRO VIP</span>
-              </span>
-            )}
+            <p className="max-w-2xl text-base leading-7 text-slate-700 dark:text-slate-300">
+              Một lộ trình ngắn để ôn điều đã học, tiếp nhận tiếng Anh trong ngữ cảnh và tự dùng điều mới.
+              {dailyPlan?.totalBudgetMinutes ? ` Khoảng ${dailyPlan.totalBudgetMinutes} phút.` : ' Bắt đầu với bài tiếp theo trong lộ trình.'}
+            </p>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                onClick={() => navigate(primaryStudyRoute)}
+                className="min-h-11 rounded-xl bg-emerald-800 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+              >
+                {primaryStudyLabel}
+              </button>
+              {reviewDue > 0 && (
+                <button onClick={() => navigate('/review')} className="min-h-11 rounded-xl px-4 py-3 text-sm font-semibold text-slate-800 underline decoration-slate-400 underline-offset-4 hover:text-emerald-800 dark:text-slate-200 dark:hover:text-emerald-300">
+                  Ôn {reviewDue} từ đến hạn trước
+                </button>
+              )}
+            </div>
           </div>
 
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
-            Hôm nay bạn có{' '}
-            <strong className="text-indigo-600 dark:text-indigo-400 font-black">
-              {reviewDue} từ {activeLanguage.name}
-            </strong>{' '}
-            {t('dashboard.heroSubtitle', 'đang trong thời điểm vàng cần kích hoạt trí nhớ dài hạn.')}
-            {activeProfile.currentStreak > 0 && (
-              <span className="ml-2 inline-flex items-center gap-1 font-bold text-amber-500">
-                <Flame className="w-3.5 h-3.5 fill-amber-500" />
-                {activeProfile.currentStreak} ngày liên tục
-              </span>
-            )}
-          </p>
-
-          <div className="pt-2 flex flex-wrap items-center gap-3">
-            <button
-              onClick={() => navigate('/review')}
-              className="btn-glass-primary text-xs sm:text-sm !py-2.5 !px-5 gap-2 shadow-lg shadow-indigo-500/25"
-            >
-              <Sparkles className="w-4 h-4 fill-white" />
-              <span>{t('dashboard.startReviewCTA', 'Bắt đầu phiên ôn tập')}</span>
-              <ArrowRight className="w-3.5 h-3.5 ml-1" />
-            </button>
-
-            <button
-              onClick={() => navigate('/word-bank')}
-              className="btn-glass-secondary text-xs sm:text-sm !py-2.5 !px-4"
-            >
-              Kho từ của tôi
-            </button>
-
-            <button
-              onClick={() => navigate('/vocabulary')}
-              className="btn-glass-secondary text-xs sm:text-sm !py-2.5 !px-4"
-            >
-              Thư viện 600+ từ
-            </button>
-          </div>
-
-          {/* Quick Win Micro-Learning Selector (2, 5, 10, 15 min) */}
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 flex items-center gap-1">
-              <Zap className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-              <span>Quick Win:</span>
-            </span>
-            <button
-              onClick={() => navigate('/review?limit=3')}
-              className="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 border border-slate-200/60 dark:border-slate-700/60 transition"
-              title="3 từ nhanh trong 2 phút"
-            >
-              2 phút
-            </button>
-            <button
-              onClick={() => navigate('/review?limit=5')}
-              className="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 border border-slate-200/60 dark:border-slate-700/60 transition"
-              title="5 từ trong 5 phút"
-            >
-              5 phút
-            </button>
-            <button
-              onClick={() => navigate('/review?limit=10')}
-              className="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 border border-slate-200/60 dark:border-slate-700/60 transition"
-              title="10 từ trong 10 phút"
-            >
-              10 phút
-            </button>
-            <button
-              onClick={() => navigate('/review?limit=15')}
-              className="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 border border-slate-200/60 dark:border-slate-700/60 transition"
-              title="15 từ trong 15 phút"
-            >
-              15 phút
-            </button>
-            <span className="text-[11px] text-slate-600 dark:text-slate-400 italic hidden sm:inline">
-              (Học vi mô mọi lúc rảnh rỗi)
-            </span>
+          <div className="rounded-2xl bg-white/80 p-5 sm:p-6 dark:bg-slate-900/70">
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">Các bước trong buổi học</h2>
+            <ol className="mt-4 space-y-1">
+              {(Array.isArray(dailyPlan?.planItems) && dailyPlan.planItems.length > 0
+                ? dailyPlan.planItems
+                : [
+                    { id: 'review', title: `Ôn từ đến hạn (${reviewDue} từ)`, durationMinutes: reviewDue ? 5 : 0, type: 'SRS_REVIEW', isCompleted: reviewDue === 0 },
+                    { id: 'lesson', title: dailyPlan?.nextLesson?.title || 'Bài học tiếp theo trong lộ trình', durationMinutes: dailyPlan?.nextLesson?.durationMinutes || 15, type: 'ROADMAP_LESSON', isCompleted: false },
+                    { id: 'listening', title: 'Nghe và kiểm tra mức độ hiểu', durationMinutes: 5, type: 'LISTENING_LAB', isCompleted: false },
+                    { id: 'output', title: 'Tự nói hoặc viết 3 câu với điều vừa học', durationMinutes: 5, type: 'ACTIVE_OUTPUT', isCompleted: false },
+                    { id: 'capture', title: 'Thêm 3–5 từ hoặc cụm từ mới vào Kho từ, ưu tiên theo câu', durationMinutes: 2, type: 'VOCAB_CAPTURE', isCompleted: false },
+                  ]
+              ).filter((item: any) => item.type !== 'ROADMAP_LESSON' || dailyPlan?.nextLesson).map((item: any, index: number) => {
+                const stepComplete = item.type === 'SRS_REVIEW' ? reviewDue === 0 : item.isCompleted;
+                return (
+                  <li key={item.id}>
+                    <button
+                      disabled={stepComplete}
+                      onClick={() => navigate(getDailyPlanItemRoute(item.type))}
+                      className="flex min-h-12 w-full items-center gap-3 rounded-lg px-2 text-left text-sm text-slate-800 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 disabled:cursor-default disabled:opacity-70 disabled:hover:bg-transparent dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">{stepComplete ? '✓' : index + 1}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold">{stepComplete && item.type === 'SRS_REVIEW' ? 'Đã ôn hết từ đến hạn' : item.type === 'SRS_REVIEW' ? `Ôn lại từ đã học (${reviewDue} từ)` : item.type === 'ROADMAP_LESSON' ? (dailyPlan?.nextLesson?.title || 'Học bài tiếp theo') : item.type === 'LISTENING_LAB' ? 'Nghe nền tiếng Anh vừa sức' : item.type === 'ACTIVE_OUTPUT' ? 'Tự nói hoặc viết 3 câu với điều vừa học' : item.type === 'VOCAB_CAPTURE' ? 'Thêm 3–5 từ/cụm từ mới vào Kho từ, ưu tiên theo câu' : item.title}</span>
+                        {item.durationMinutes > 0 && <span className="block text-xs text-slate-600 dark:text-slate-400">Khoảng {item.durationMinutes} phút</span>}
+                      </span>
+                      {!stepComplete && <ArrowRight className="size-4 shrink-0 text-slate-500" aria-hidden="true" />}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+            <p className="mt-4 text-sm leading-6 text-slate-700 dark:text-slate-300">
+              Sau bài học, thử nói hoặc viết một câu với điều mới trước khi xem gợi ý. Khi nghe lại, chọn nội dung bạn hiểu phần lớn; không cần dừng để tra từng từ.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+              <button onClick={() => navigate('/listening?mode=PASSIVE')} className="min-h-11 text-sm font-semibold text-emerald-900 underline decoration-emerald-700 underline-offset-4 hover:text-emerald-700 dark:text-emerald-300">
+                Nghe thêm khi rảnh
+              </button>
+              <button onClick={() => navigate(`/ai-tutor?prompt=${encodeURIComponent(productionPracticePrompt)}`)} className="min-h-11 text-sm font-semibold text-emerald-900 underline decoration-emerald-700 underline-offset-4 hover:text-emerald-700 dark:text-emerald-300">
+                Tự nói/viết 3 câu với gia sư AI
+              </button>
+            </div>
           </div>
         </div>
-      </GlassCard>
+      </section>
 
+      </>}
+      {/* Nổi bật uses the same public schedule as the Arena lobby. */}
+      <section className="learning-feature arena-feature arena-feature--overview" aria-labelledby="overview-feature-title">
+        <div className="arena-feature-copy">
+          <h2 id="overview-feature-title">{arenaOpen ? 'Đấu trường đã mở' : 'Đấu trường VocabFlow'}</h2>
+          <p>So tài phản xạ ngôn ngữ với bạn bè hoặc xem các phòng đang mở.</p>
+          {arenaStatus && <p className="arena-feature-status" data-open={arenaOpen}>{arenaStatus}</p>}
+          <div className="arena-feature-actions">
+            <Link to="/games" className="arena-action">Vào Đấu trường <ArrowRight size={16} aria-hidden="true" /></Link>
+          </div>
+        </div>
+      </section>
+      {!loading && <>
       {/* 4 Core Pillars: Mastery Learning Suite Hub */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Grammar Mastery */}
         <div
           onClick={() => navigate('/grammar')}
@@ -304,51 +290,26 @@ export const DashboardPage: React.FC = () => {
         </div>
 
 
-        {/* Multiplayer Game Arena & Custom Rooms */}
-        <div
-          onClick={() => navigate('/games')}
-          className="group relative p-4 rounded-2xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800/80 hover:border-amber-400/80 hover:shadow-lg hover:shadow-amber-500/10 transition-all duration-300 cursor-pointer overflow-hidden"
-        >
-          <div className="flex items-center justify-between mb-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/10 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold">
-              <Gamepad2 className="w-5 h-5" />
-            </div>
-            <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-300/40">
-              Phòng đấu
-            </span>
-          </div>
-          <h3 className="font-extrabold text-sm text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
-            Đấu Trường Phản Xạ
-          </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
-            Tạo phòng đấu bạn bè qua mã PIN, tranh tài tốc độ thời gian thực.
-          </p>
-          <div className="mt-3 flex items-center text-xs font-bold text-amber-600 dark:text-amber-400 gap-1 group-hover:translate-x-0.5 transition-transform">
-            <span>Tham gia đấu trường</span>
-            <ChevronRight className="w-3.5 h-3.5" />
-          </div>
-        </div>
-
         {/* UMS Smart Progress & Radar */}
         <div
           onClick={() => navigate('/progress')}
-          className="group relative p-4 rounded-2xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800/80 hover:border-indigo-400/80 hover:shadow-lg hover:shadow-indigo-500/10 transition-all duration-300 cursor-pointer overflow-hidden"
+          className="group relative p-4 rounded-2xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800/80 hover:border-slate-400/80 hover:shadow-lg hover:shadow-slate-500/10 transition-all duration-300 cursor-pointer overflow-hidden"
         >
           <div className="flex items-center justify-between mb-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
+            <div className="w-10 h-10 rounded-xl bg-slate-500/10 dark:bg-slate-500/20 text-slate-600 dark:text-slate-400 flex items-center justify-center font-bold">
               <Award className="w-5 h-5" />
             </div>
-            <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-300/40">
+            <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-950/60 text-slate-700 dark:text-slate-300 border border-slate-300/40">
               UMS AI
             </span>
           </div>
-          <h3 className="font-extrabold text-sm text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+          <h3 className="font-extrabold text-sm text-slate-900 dark:text-white group-hover:text-slate-600 dark:group-hover:text-slate-400 transition-colors">
             Chỉ Số Thông Thạo UMS
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
             Radar năng lực 6 chiều, đường cong quên lãng & phân tích trí nhớ FSRS.
           </p>
-          <div className="mt-3 flex items-center text-xs font-bold text-indigo-600 dark:text-indigo-400 gap-1 group-hover:translate-x-0.5 transition-transform">
+          <div className="mt-3 flex items-center text-xs font-bold text-slate-600 dark:text-slate-400 gap-1 group-hover:translate-x-0.5 transition-transform">
             <span>Xem phân tích</span>
             <ChevronRight className="w-3.5 h-3.5" />
           </div>
@@ -357,8 +318,8 @@ export const DashboardPage: React.FC = () => {
 
       {/* Empty State Banner if no words learned yet in this language */}
       {localWords.length === 0 && (
-        <GlassCard variant="liquid" className="p-6 sm:p-8 rounded-3xl border-2 border-dashed border-indigo-400/40 bg-white/95 dark:bg-slate-900/95 text-center space-y-3">
-          <div className="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto shadow-sm">
+        <GlassCard variant="liquid" className="p-6 sm:p-8 rounded-3xl border-2 border-dashed border-slate-400/40 bg-white/95 dark:bg-slate-900/95 text-center space-y-3">
+          <div className="w-14 h-14 rounded-2xl bg-slate-50 dark:bg-slate-950/60 text-slate-600 dark:text-slate-400 flex items-center justify-center mx-auto shadow-sm">
             <CountryFlag languageId={activeLanguage.id} countryCode={activeLanguage.countryCode} size="lg" />
           </div>
           <div>
@@ -371,11 +332,11 @@ export const DashboardPage: React.FC = () => {
           </div>
           <div className="pt-2 flex items-center justify-center gap-3">
             <button
-              onClick={() => navigate('/review')}
-              className="btn-glass-primary text-xs sm:text-sm !py-2.5 !px-5 gap-2 shadow-lg shadow-indigo-500/25"
+              onClick={() => navigate('/journey')}
+              className="btn-glass-primary text-xs sm:text-sm !py-2.5 !px-5 gap-2 shadow-lg shadow-slate-500/25"
             >
               <Sparkles className="w-4 h-4 fill-white" />
-              <span>Bắt đầu học ngay ({activeLanguage.name} Starter)</span>
+              <span>Bắt đầu bài học đầu tiên</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
             <button
@@ -386,86 +347,6 @@ export const DashboardPage: React.FC = () => {
             </button>
           </div>
         </GlassCard>
-      )}
-
-      {/* Next Best Action Card — Cohesive, Human-Crafted Learning Recommendation */}
-      {showSpotlight && (
-        <div className="relative rounded-2xl p-5 sm:p-6 border border-indigo-200/90 dark:border-indigo-800/60 bg-gradient-to-r from-indigo-50/70 via-white to-amber-50/40 dark:from-indigo-950/40 dark:via-slate-900/95 dark:to-amber-950/20 shadow-sm hover:shadow-md transition-shadow">
-          <button
-            onClick={dismissSpotlight}
-            className="absolute top-3.5 right-3.5 p-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition z-10 cursor-pointer"
-            title="Ẩn thông báo này"
-          >
-            <X className="w-4 h-4" />
-          </button>
-
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pr-6 sm:pr-8">
-            <div className="flex items-start sm:items-center gap-3.5 sm:gap-4">
-              {/* Crest Icon with Count Badge */}
-              <div className="relative w-12 h-12 rounded-xl bg-indigo-500/15 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 flex items-center justify-center shrink-0">
-                <BrainCircuit className="w-6 h-6" />
-                {reviewDue > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-black border-2 border-white dark:border-slate-900 shadow-sm">
-                    {reviewDue}
-                  </span>
-                )}
-              </div>
-
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 px-2.5 py-0.5 rounded-full border border-indigo-200/60 dark:border-indigo-800/50">
-                    Gợi ý ôn tập thông minh • FSRS v5
-                  </span>
-                  {reviewDue > 0 && (
-                    <span className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">
-                      Sắp quên
-                    </span>
-                  )}
-                </div>
-
-                {reviewDue > 0 ? (
-                  <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug">
-                    <span className="text-rose-600 dark:text-rose-400 font-extrabold">{reviewDue} từ vựng</span> đã chạm ngưỡng cần củng cố (SRS Retrievability &lt; 75%)
-                  </h2>
-                ) : (
-                  <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug">
-                    Bộ nhớ hoàn hảo: Bạn đã hoàn thành toàn bộ từ vựng cần ôn hôm nay
-                  </h2>
-                )}
-
-                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed max-w-xl">
-                  {reviewDue > 0
-                    ? 'Thuật toán FSRS ước tính các từ này đang ở thời điểm vàng để kích hoạt trí nhớ dài hạn. Ôn tập 3 phút ngay bây giờ để khôi phục 100% phản xạ.'
-                    : 'Hãy tiếp tục khám phá thêm từ vựng mới hoặc tham gia trò chơi để tích lũy XP.'}
-                </p>
-
-                {reviewDue > 0 && (
-                  <div className="pt-1 flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                    <span className="flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5 text-indigo-500" />
-                      Ước tính: ~3 phút
-                    </span>
-                    <span>•</span>
-                    <span className="flex items-center gap-1">
-                      <Target className="w-3.5 h-3.5 text-emerald-500" />
-                      Mục tiêu: Đạt 90%+ trí nhớ dài hạn
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Clean, High-Contrast Action Button */}
-            <button
-              onClick={() => navigate('/review')}
-              className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer self-start sm:self-auto"
-            >
-              <Zap className="w-4 h-4 text-amber-300 fill-amber-300" />
-              <span>{reviewDue > 0 ? `Ôn tập ${reviewDue} từ này` : 'Luyện tập thêm'}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
       )}
 
       {/* Memory Rescue Slipping Words Alert Widget */}
@@ -486,13 +367,13 @@ export const DashboardPage: React.FC = () => {
         return (
           <GlassCard className={`p-4 sm:p-5 shadow-sm space-y-3 rounded-2xl ${
             isPro
-              ? 'border border-amber-400/50 dark:border-amber-400/30 bg-gradient-to-r from-amber-500/[0.04] via-white to-amber-500/[0.02] dark:from-amber-950/25 dark:via-slate-900/95 dark:to-amber-950/15'
+              ? 'border border-amber-400/50 dark:border-amber-400/30 bg-white dark:bg-slate-900'
               : 'border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90'
           }`}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800/80 pb-2.5">
               <div className="flex items-center gap-2.5">
                 {isPro ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-400 via-amber-300 to-yellow-400 text-slate-950 text-xs font-black shadow-sm">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-300 text-slate-950 text-xs font-black shadow-sm">
                     <Crown className="w-3.5 h-3.5 fill-slate-950" />
                     <span>VOCABFLOW PRO VIP</span>
                   </span>
@@ -557,7 +438,7 @@ export const DashboardPage: React.FC = () => {
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 {t('dashboard.dailyGoal', 'Mục tiêu ngày')}
               </span>
-              <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
+              <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-950/60 text-slate-600 dark:text-slate-400">
                 <Target className="w-4 h-4" />
               </div>
             </div>
@@ -565,17 +446,17 @@ export const DashboardPage: React.FC = () => {
               <span className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white leading-tight">
                 {completedToday}
               </span>
-              <span className="text-xs text-indigo-600 dark:text-indigo-400 font-bold">/ {dailyGoal} từ</span>
+              <span className="text-xs text-slate-600 dark:text-slate-400 font-bold">/ {dailyGoal} từ</span>
             </div>
           </div>
           <div className="mt-3">
             <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
               <div
-                className="h-full bg-indigo-600 rounded-full transition-colors duration-200"
+                className="h-full bg-emerald-800 rounded-full transition-colors duration-200"
                 style={{ width: `${goalPercent}%` }}
               />
             </div>
-            <span className="text-[11px] text-indigo-600 dark:text-indigo-400 mt-1.5 block font-bold">{goalPercent}% hoàn thành</span>
+            <span className="text-[11px] text-slate-600 dark:text-slate-400 mt-1.5 block font-bold">{goalPercent}% hoàn thành</span>
           </div>
         </div>
 
@@ -583,7 +464,7 @@ export const DashboardPage: React.FC = () => {
         <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/90 shadow-sm p-5 flex flex-col justify-between hover:shadow-md transition-shadow">
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+              <span className="text-xs font-bold text-slate-600 dark:text-slate-400">
                 {t('dashboard.streak', 'Chuỗi liên tiếp')}
               </span>
               <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400">
@@ -591,11 +472,11 @@ export const DashboardPage: React.FC = () => {
               </div>
             </div>
             <p className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white leading-tight mt-1">
-              {data?.streak?.currentStreak || 0} <span className="text-base sm:text-lg font-bold text-amber-700 dark:text-amber-400">ngày</span>
+              {currentStreak} <span className="text-base sm:text-lg font-bold text-amber-700 dark:text-amber-400">ngày</span>
             </p>
           </div>
           <p className="text-xs text-slate-600 dark:text-slate-400 mt-3 font-medium">
-            Kỷ lục cao nhất: <strong className="font-bold text-slate-700 dark:text-slate-200">{data?.streak?.longestStreak || 0} ngày</strong>
+            Kỷ lục cao nhất: <strong className="font-bold text-slate-700 dark:text-slate-200">{longestStreak} ngày</strong>
           </p>
         </div>
 
@@ -603,7 +484,7 @@ export const DashboardPage: React.FC = () => {
         <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/90 shadow-sm p-5 flex flex-col justify-between hover:shadow-md transition-shadow">
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+              <span className="text-xs font-bold text-slate-600 dark:text-slate-400">
                 {t('dashboard.totalWords', 'Từ đã thành thạo')}
               </span>
               <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
@@ -623,7 +504,7 @@ export const DashboardPage: React.FC = () => {
         <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/90 shadow-sm p-5 flex flex-col justify-between hover:shadow-md transition-shadow">
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+              <span className="text-xs font-bold text-slate-600 dark:text-slate-400">
                 {t('dashboard.level', 'Cấp độ & XP')}
               </span>
               <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-cyan-50 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800/60">
@@ -640,15 +521,14 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 2.5. MY LEARNING JOURNEY & STREAK ACTIVITY CALENDAR (User Explicit Request) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        {/* Left: Journey Progression Card (7 cols) */}
-        <div className="lg:col-span-7 p-5 sm:p-6 rounded-2xl border border-blue-200/80 dark:border-blue-900/60 bg-gradient-to-br from-blue-50/70 via-white to-indigo-50/50 dark:from-slate-900 dark:via-slate-900/95 dark:to-blue-950/30 shadow-sm flex flex-col justify-between space-y-4">
+      {/* 2.5. MY LEARNING JOURNEY */}
+      <div className="space-y-5">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center gap-5 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#2041F6]/10 text-[#2041F6] dark:text-blue-400 text-xs font-black uppercase tracking-wider border border-[#2041F6]/20">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300 text-xs font-semibold border border-emerald-200 dark:border-emerald-900">
                 <Compass className="w-3.5 h-3.5" />
-                <span>My Learning Journey • {activeLanguage.name}</span>
+                <span>Lộ trình học • {activeLanguage.name}</span>
               </span>
               <span className="text-xs font-bold text-slate-500">
                 Mục tiêu: {roadmap?.targetLevel || 'B1'}
@@ -656,26 +536,26 @@ export const DashboardPage: React.FC = () => {
             </div>
 
             <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white leading-snug">
-              {roadmap?.title || 'Lộ Trình Học Cá Nhân Hóa (Spaced Learning Trail)'}
+              {roadmap?.title || 'Lộ trình học cá nhân hóa'}
             </h2>
 
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
-              Bản đồ phiêu lưu tương tác với chặng kiểm tra Checkpoint và cơ chế mở khóa bài học theo từng kỹ năng: Từ vựng, Ngữ pháp, Nghe và Đọc hiểu.
+              Học lần lượt qua các chặng từ vựng, ngữ pháp, nghe và đọc để tiến gần hơn tới mục tiêu của bạn.
             </p>
 
             {/* Journey Progress Bar */}
             <div className="space-y-1.5 pt-1">
               <div className="flex items-center justify-between text-xs font-extrabold">
-                <span className="text-slate-500 dark:text-slate-400">Tiến trình chặng hiện tại</span>
-                <span className="text-[#2041F6] dark:text-blue-400">
-                  {roadmap ? Math.min(100, Math.round((roadmap.completedNodes / Math.max(1, roadmap.totalNodes)) * 100)) : 15}%
+                <span className="text-slate-500 dark:text-slate-400">{roadmapProgress === null ? 'Chưa có tiến độ' : 'Tiến độ lộ trình'}</span>
+                <span className="text-emerald-800 dark:text-emerald-300">
+                  {roadmapProgress === null ? '—' : `${roadmapProgress}%`}
                 </span>
               </div>
               <div className="h-2.5 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-[#2041F6] to-indigo-500 rounded-full transition-all duration-300"
+                  className="h-full bg-emerald-700 rounded-full transition-all duration-300"
                   style={{
-                    width: `${roadmap ? Math.min(100, Math.round((roadmap.completedNodes / Math.max(1, roadmap.totalNodes)) * 100)) : 15}%`,
+                    width: `${roadmapProgress ?? 0}%`,
                   }}
                 ></div>
               </div>
@@ -685,9 +565,9 @@ export const DashboardPage: React.FC = () => {
           <div className="pt-2 flex flex-wrap items-center gap-3">
             <button
               onClick={() => navigate('/journey')}
-              className="px-5 py-2.5 rounded-xl bg-[#2041F6] hover:bg-[#1a35cc] text-white text-xs font-extrabold shadow-md shadow-[#2041F6]/25 transition flex items-center gap-2 cursor-pointer"
+              className="min-h-11 px-5 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer"
             >
-              <span>Vào Bản Đồ Lộ Trình (My Journey)</span>
+              <span>Xem lộ trình</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
 
@@ -695,21 +575,12 @@ export const DashboardPage: React.FC = () => {
               onClick={() => navigate('/listening')}
               className="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-bold transition flex items-center gap-1.5 shadow-2xs cursor-pointer"
             >
-              <Headphones className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-              <span>Phòng Luyện Nghe Lab</span>
+              <Headphones className="w-3.5 h-3.5 text-emerald-800 dark:text-emerald-300" />
+              <span>Luyện nghe</span>
             </button>
           </div>
         </div>
 
-        {/* Right: Streak Activity Calendar (5 cols) */}
-        <div className="lg:col-span-5">
-          <StreakCalendarCard
-            currentStreak={data?.streak?.currentStreak || activeProfile.currentStreak || 0}
-            longestStreak={data?.streak?.longestStreak || activeProfile.longestStreak || 0}
-            lastStudyDate={data?.streak?.lastStudyDate}
-            className="h-full flex flex-col justify-between"
-          />
-        </div>
       </div>
 
       {/* 3. Visual Statistical Charts Section (User Requested Charts) */}
@@ -722,7 +593,7 @@ export const DashboardPage: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
             <div>
               <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                <BarChart3 className="w-4 h-4 text-slate-600 dark:text-slate-400" />
                 <span>Biểu Đồ Hoạt Động Ôn Tập & Đường Cong Ghi Nhớ 7 Ngày</span>
               </h2>
               <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
@@ -732,52 +603,52 @@ export const DashboardPage: React.FC = () => {
 
             <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-600 dark:text-slate-400">
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-sm bg-indigo-600"></span>
+                <span className="w-2.5 h-2.5 rounded-sm bg-emerald-800"></span>
                 <span>Từ đã ôn</span>
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                <span>Tỷ lệ nhớ (~90%)</span>
+                <span>Tỷ lệ trả lời đúng</span>
               </span>
             </div>
           </div>
 
           {/* SVG Visual Bar & Trend Chart */}
           <div className="h-44 w-full flex items-end justify-between gap-2 sm:gap-4 pt-4 px-2 border-b border-slate-100 dark:border-slate-800">
-            {weeklyData.map((item, idx) => {
-              const heightPct = Math.max(15, Math.round((item.reviews / maxWeeklyReviews) * 100));
+            {weeklyData.length > 0 ? weeklyData.map((item, idx) => {
+              const heightPct = item.reviews > 0 ? Math.max(6, Math.round((item.reviews / maxWeeklyReviews) * 100)) : 0;
               return (
                 <div key={idx} className="flex-1 flex flex-col items-center gap-2 group h-full justify-end">
-                  <div className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 opacity-0 group-hover:opacity-100 transition">
-                    {item.reviews} từ
+                  <div className="text-[10px] font-bold text-slate-600 dark:text-slate-400 opacity-0 group-hover:opacity-100 transition">
+                    {item.reviews} lượt
                   </div>
                   <div className="w-full max-w-[32px] bg-slate-100 dark:bg-slate-800 rounded-t-xl overflow-hidden relative flex items-end h-32">
                     <div
-                      className="w-full bg-gradient-to-t from-indigo-600 to-indigo-400 group-hover:from-indigo-500 group-hover:to-purple-500 transition-colors duration-200 rounded-t-xl"
+                      className="w-full bg-emerald-600 group-hover:bg-emerald-700 transition-colors duration-200 rounded-t-xl"
                       style={{ height: `${heightPct}%` }}
                     ></div>
                   </div>
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">{item.day}</span>
                 </div>
               );
-            })}
+            }) : <p className="self-center text-sm text-slate-500 dark:text-slate-400">Chưa có dữ liệu hoạt động tuần này.</p>}
           </div>
 
           {/* Chart Footnote Insights */}
           <div className="grid grid-cols-3 gap-3 pt-4 text-center">
             <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/50 dark:border-slate-700/50">
-              <span className="text-[10px] uppercase font-bold text-slate-600 dark:text-slate-400">Tổng từ tuần này</span>
+              <span className="text-[10px] uppercase font-bold text-slate-600 dark:text-slate-400">Lượt ôn tập tuần này</span>
               <p className="text-base font-extrabold text-slate-900 dark:text-white mt-0.5">
-                {weeklyData.reduce((acc, curr) => acc + curr.reviews, 0)} từ
+                {weeklyData.length > 0 ? weeklyReviewCount : '—'}
               </p>
             </div>
             <div className="p-2 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-400/30">
-              <span className="text-[10px] uppercase font-bold text-emerald-600 dark:text-emerald-400">Độ nhớ trung bình</span>
-              <p className="text-base font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">89.5%</p>
+              <span className="text-[10px] uppercase font-bold text-emerald-700 dark:text-emerald-300">Trả lời đúng trung bình</span>
+              <p className="text-base font-extrabold text-emerald-700 dark:text-emerald-300 mt-0.5">{weeklyAccuracy === null ? '—' : `${weeklyAccuracy}%`}</p>
             </div>
-            <div className="p-2 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-400/30">
-              <span className="text-[10px] uppercase font-bold text-indigo-600 dark:text-indigo-400">Dự báo ngày mai</span>
-              <p className="text-base font-extrabold text-indigo-600 dark:text-indigo-400 mt-0.5">18 từ</p>
+            <div className="p-2 rounded-xl bg-slate-50/80 dark:bg-slate-950/40 border border-slate-400/30">
+              <span className="text-[10px] uppercase font-bold text-slate-600 dark:text-slate-400">Ngày có ôn tập</span>
+              <p className="text-base font-extrabold text-slate-700 dark:text-slate-300 mt-0.5">{weeklyData.length > 0 ? `${weeklyReviewDays}/7` : '—'}</p>
             </div>
           </div>
         </GlassCard>
@@ -790,10 +661,10 @@ export const DashboardPage: React.FC = () => {
           <div>
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Layers className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                <Layers className="w-4 h-4 text-emerald-800 dark:text-emerald-300" />
                 <span>Phân Bổ Từ Vựng CEFR</span>
               </h2>
-              <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 border border-purple-400/30">
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                 Chuẩn Quốc Tế
               </span>
             </div>
@@ -802,6 +673,7 @@ export const DashboardPage: React.FC = () => {
             </p>
 
             <div className="space-y-3">
+              {cefrStats.length === 0 && <p className="text-sm text-slate-500 dark:text-slate-400" role="status">Chưa tải được thống kê cấp độ từ vựng.</p>}
               {cefrStats.map((item) => (
                 <div key={item.level} className="space-y-1">
                   <div className="flex justify-between text-xs font-semibold">
@@ -824,7 +696,7 @@ export const DashboardPage: React.FC = () => {
           <div className="pt-4 border-t border-slate-100 dark:border-slate-800 mt-4">
             <button
               onClick={() => navigate('/vocabulary')}
-              className="w-full py-2.5 rounded-xl bg-purple-500/10 hover:bg-purple-500/15 dark:bg-purple-950/40 dark:hover:bg-purple-900/50 text-purple-700 dark:text-purple-300 text-xs font-bold border border-purple-400/20 transition flex items-center justify-center gap-1.5"
+              className="w-full min-h-11 py-2.5 rounded-xl bg-slate-100 hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold border border-slate-200 dark:border-slate-700 transition-colors flex items-center justify-center gap-1.5"
             >
               <span>Xem danh sách từ theo cấp độ</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -842,7 +714,7 @@ export const DashboardPage: React.FC = () => {
         >
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 leading-snug">
-              <CalendarCheck className="w-4 h-4 text-indigo-500" />
+              <CalendarCheck className="w-4 h-4 text-slate-500" />
               <span>{t('dashboard.todayPlan', 'Kế hoạch học tập hôm nay')}</span>
             </h2>
             <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
@@ -892,10 +764,10 @@ export const DashboardPage: React.FC = () => {
         {/* Memory Rescue & Weak Words Alert (Ruby / Rose Accent) */}
         <GlassCard
           variant="liquid"
-          className="p-5 md:p-6 bg-gradient-to-br from-rose-500/[0.08] via-white/90 to-amber-500/[0.04] dark:from-rose-950/40 dark:via-slate-900/90 dark:to-amber-950/20 border border-rose-400/40 dark:border-rose-500/35 shadow-md flex flex-col justify-between"
+          className="p-5 md:p-6 bg-rose-50 dark:bg-rose-950/30 border border-rose-400/40 dark:border-rose-500/35 shadow-md flex flex-col justify-between"
         >
           <div>
-            <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400 text-xs font-bold uppercase tracking-wider mb-2">
+            <div className="flex items-center gap-2 text-rose-700 dark:text-rose-300 text-sm font-semibold mb-2">
               <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500" />
               <span>Memory Rescue</span>
             </div>
@@ -961,11 +833,11 @@ export const DashboardPage: React.FC = () => {
         <GlassCard variant="liquid" className="p-4 sm:p-5 bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800/80 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400">Tính Đều Đặn (Consistency)</span>
-            <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400">Rất Cao</span>
+            <span className="text-xs font-bold text-slate-600 dark:text-slate-400">Rất Cao</span>
           </div>
           <p className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">91%</p>
           <div className="mt-2 h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-            <div className="h-full bg-indigo-500 rounded-full" style={{ width: '91%' }} />
+            <div className="h-full bg-slate-500 rounded-full" style={{ width: '91%' }} />
           </div>
         </GlassCard>
 
@@ -984,7 +856,7 @@ export const DashboardPage: React.FC = () => {
       {/* Flexible Journey Reassurance */}
       <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-xs flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="text-base">🌱</span>
+          <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="font-semibold">
             Hành trình học tập linh hoạt: Dù bạn có bận một ngày, trí nhớ vẫn được bảo tồn và tối ưu tự động khi quay lại.
           </span>
@@ -993,6 +865,7 @@ export const DashboardPage: React.FC = () => {
           Zero-Pressure Learning
         </span>
       </div>
+      </>}
     </div>
   );
 };

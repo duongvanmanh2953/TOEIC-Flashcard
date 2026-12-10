@@ -118,7 +118,7 @@ export const ForgottenWordsPage: React.FC = () => {
   });
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-6 space-y-6 animate-fade-in">
+    <div className="w-full mx-auto px-4 py-6 space-y-6 animate-fade-in">
       {/* Top Breadcrumb & Title */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
         <div>

@@ -220,7 +220,7 @@ export const CreateCustomRoomModal: React.FC<CreateCustomRoomModalProps> = ({
         if (parsed.gameMode) setGameMode(parsed.gameMode);
         if (parsed.difficulty) setDifficulty(parsed.difficulty);
         if (parsed.questionCount) setQuestionCount(parsed.questionCount);
-        if (parsed.roundDurationSec) setRoundDurationSec(Math.min(15, Number(parsed.roundDurationSec)));
+        if (parsed.roundDurationSec) setRoundDurationSec(Math.max(5, Math.min(60, Number(parsed.roundDurationSec))));
         if (parsed.sourceType) setSourceType(parsed.sourceType);
       }
     } catch (_) {}
@@ -291,6 +291,10 @@ export const CreateCustomRoomModal: React.FC<CreateCustomRoomModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user || isGuest) {
+      setError('Đăng nhập để tạo phòng Quiz.');
+      return;
+    }
     if (!title.trim()) {
       setError('Vui lòng nhập tên phòng thi đấu.');
       return;
@@ -342,24 +346,6 @@ export const CreateCustomRoomModal: React.FC<CreateCustomRoomModalProps> = ({
             sourceType: effectiveSourceType,
           }),
         );
-      }
-
-      if (isLive && (!user || isGuest)) {
-        const chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-        const codeSuffix = Array.from(
-          crypto.getRandomValues(new Uint8Array(10)),
-          (value) => chars[value % chars.length],
-        ).join('');
-        const liveRoomCode = `LIVE-${codeSuffix}`;
-        onRoomCreated({
-          roomCode: liveRoomCode,
-          title: payload.title,
-          gameMode,
-          languageId: payload.languageId,
-          isLiveMode: true,
-          themeColor,
-        });
-        return;
       }
 
       const res: any = await api.post('/games/rooms', payload);
@@ -587,7 +573,7 @@ export const CreateCustomRoomModal: React.FC<CreateCustomRoomModalProps> = ({
 
               <div className="pt-3 flex items-center justify-between gap-3 text-xs">
                 <div
-                  className="p-2 rounded-xl flex items-center gap-1.5 font-mono font-bold"
+                  className="p-2 rounded-xl flex items-center gap-1.5 tabular-nums font-bold"
                   style={{
                     color: THEME_OPTIONS.find((t) => t.id === themeColor)?.hex || '#06B6D4',
                     background: `${THEME_OPTIONS.find((t) => t.id === themeColor)?.hex}15`,
@@ -921,7 +907,7 @@ export const CreateCustomRoomModal: React.FC<CreateCustomRoomModalProps> = ({
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Mật khẩu (tối thiểu 3 ký tự)..."
                     maxLength={20}
-                    className="px-3 py-1.5 rounded-xl bg-slate-700 border border-slate-600 text-white text-xs font-mono focus:outline-none focus:border-amber-400 animate-fade-in"
+                    className="px-3 py-1.5 rounded-xl bg-slate-700 border border-slate-600 text-white text-xs tabular-nums focus:outline-none focus:border-amber-400 animate-fade-in"
                   />
                 )}
               </div>

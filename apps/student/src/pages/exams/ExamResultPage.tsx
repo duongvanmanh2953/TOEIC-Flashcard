@@ -92,7 +92,7 @@ export const ExamResultPage: React.FC = () => {
   const durationSec = result.durationSeconds % 60;
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-in">
+    <div className="space-y-6 w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-in">
       {/* Top Banner: Score & Congratulations */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-900 via-indigo-950 to-slate-950 p-6 sm:p-8 text-white shadow-xl border border-indigo-500/20">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">

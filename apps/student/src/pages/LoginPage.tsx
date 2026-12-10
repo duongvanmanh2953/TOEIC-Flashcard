@@ -1,3 +1,4 @@
+import { arenaLoginReturn } from '@vocabflow/shared/src/arena/arenaLoginReturn';
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -20,8 +21,13 @@ export const LoginPage: React.FC = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [socialLoading, setSocialLoading] = useState<'google' | 'facebook' | null>(null);
-  const { login, loginWithGoogle, loginWithFacebook } = useAuth();
+  const { authState, login, loginWithGoogle, loginWithFacebook } = useAuth();
   const navigate = useNavigate();
+  const returnTo = arenaLoginReturn(new URLSearchParams(window.location.search).get('redirect'));
+
+  React.useEffect(() => {
+    if (authState === 'AUTHENTICATED' && returnTo) navigate(returnTo, { replace: true });
+  }, [authState, navigate, returnTo]);
   const params = new URLSearchParams(window.location.search);
   const mobileProvider = params.get('mobile_auth') === 'true' ? params.get('provider') : null;
 
@@ -36,15 +42,6 @@ export const LoginPage: React.FC = () => {
     return () => window.removeEventListener('vocabflow:oauth-return', onOAuthReturn);
   }, []);
 
-  const handlePostAuthRedirect = () => {
-    const redirect = new URLSearchParams(window.location.search).get('redirect');
-    if (redirect?.startsWith('/games/room/') && !redirect.startsWith('//')) {
-      navigate(redirect);
-      return;
-    }
-    navigate('/dashboard');
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -52,7 +49,7 @@ export const LoginPage: React.FC = () => {
     setLoading(true);
     try {
       await login({ email, password });
-      handlePostAuthRedirect();
+      if (!returnTo) navigate('/dashboard');
     } catch (err: any) {
       if (
         err?.code === 'DEVICE_LIMIT_EXCEEDED' ||
@@ -109,6 +106,12 @@ export const LoginPage: React.FC = () => {
           <a href={appCallback} className="mb-4 flex min-h-11 items-center justify-center rounded-lg bg-slate-900 px-4 text-white">
             Quay lại ứng dụng LetStuN
           </a>
+        )}
+
+        {!error && !deviceLimitError && params.get('passwordChanged') === '1' && (
+          <p role="status" className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+            Đổi mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới.
+          </p>
         )}
 
         {error && (
@@ -196,7 +199,7 @@ export const LoginPage: React.FC = () => {
               try {
                 await loginWithGoogle();
                 if (!Capacitor.isNativePlatform() && !mobileProvider) {
-                  handlePostAuthRedirect();
+                  if (!returnTo) navigate('/dashboard');
                 }
               } catch (err: any) {
                 setError(err?.message || 'Không thể đăng nhập bằng Google.');
@@ -236,7 +239,7 @@ export const LoginPage: React.FC = () => {
               try {
                 await loginWithFacebook();
                 if (!Capacitor.isNativePlatform() && !mobileProvider) {
-                  handlePostAuthRedirect();
+                  if (!returnTo) navigate('/dashboard');
                 }
               } catch (err: any) {
                 setError(err?.message || 'Không thể đăng nhập bằng Facebook.');
@@ -254,7 +257,7 @@ export const LoginPage: React.FC = () => {
 
         <div className="mt-6 pt-6 border-t border-slate-100 dark:border-slate-800 text-center text-xs text-slate-500">
           Chưa có tài khoản?{' '}
-          <Link to="/register" className="font-bold text-brand-600 dark:text-brand-400 hover:underline">
+          <Link to={returnTo ? '/register?' + new URLSearchParams({ redirect: returnTo }) : '/register'} className="font-bold text-brand-600 dark:text-brand-400 hover:underline">
             Đăng ký ngay
           </Link>
           <div className="flex items-center justify-center gap-3 mt-3 text-[11px] text-slate-400">

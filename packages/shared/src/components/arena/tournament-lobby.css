@@ -1,0 +1,107 @@
+.tournament-lobby,.tournament-countdown,.tournament-room,.tournament-connection-dialog {
+  --t-ground: var(--color-background);
+  --t-surface: var(--surface-1);
+  --t-raised: var(--surface-2);
+  --t-action: color-mix(in srgb, var(--color-primary) 87%, #000);
+  --t-ink: var(--color-text);
+  --t-muted: var(--color-text-muted);
+  --t-line: var(--color-border);
+  --t-accent: var(--primary-hover);
+  --t-correct: color-mix(in srgb, var(--color-success) 65%, var(--t-ink));
+  --t-wrong: color-mix(in srgb, var(--color-danger) 65%, var(--t-ink));
+  background:var(--t-ground);color:var(--t-ink);font-family:var(--learning-font);
+  font-variant-numeric:tabular-nums;
+}
+.tournament-lobby {position:relative;isolation:isolate;min-height:100%;display:flex;flex-direction:column;overflow:hidden;}
+.qa-arena-backdrop {position:absolute;inset:0;z-index:-1;pointer-events:none;}
+.qa-arena-backdrop--live {
+  background:repeating-radial-gradient(ellipse at 18% 52%,transparent 0 79px,#7e8bfd13 80px 81px,transparent 82px 118px),
+    repeating-linear-gradient(0deg,transparent 0 54px,#858dce0b 55px 56px),radial-gradient(ellipse at 20% 55%,var(--color-primary-soft) 0%,transparent 56%),
+    radial-gradient(ellipse at 97% 0%,var(--color-primary-soft) 0%,transparent 58%),var(--t-ground);
+}
+.qa-arena-backdrop--battle {
+  background:linear-gradient(123deg,transparent 0 29%,#7677d824 29.2%,transparent 29.4% 69%,#7779d825 69.2%,transparent 69.4%),
+    repeating-linear-gradient(120deg,transparent 0 98px,#7567f013 99px 100px),radial-gradient(ellipse at 34% 10%,var(--color-primary-soft),transparent 58%),var(--t-ground);
+}
+.tournament-bar {min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 3%;border-bottom:1px solid var(--t-line);background:var(--t-surface);}
+.tournament-bar > div,.tournament-bar button {display:flex;align-items:center;gap:10px;}
+.tournament-bar > div > span {color:var(--t-muted);font-size:13px;padding-left:10px;border-left:1px solid var(--t-line);}
+.tournament-lobby button,.tournament-close {min-height:44px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:8px;border:1px solid var(--t-line,var(--color-border));font-size:14px;font-weight:700;background:var(--t-raised);color:var(--t-ink);}
+.tournament-bar button {background:transparent;border-color:transparent;}
+.tournament-lobby button:hover,.tournament-close:hover {background:var(--color-primary-soft);}
+.tournament-lobby button:active {translate:0 1px;}
+.tournament-lobby :is(button,input,summary):focus-visible,.tournament-close:focus-visible {outline:2px solid var(--t-accent,var(--primary-hover));outline-offset:3px;}
+.tournament-lobby .tournament-primary {background:var(--t-action);color:#fff;border-color:var(--t-action);}
+.tournament-lobby .tournament-primary:hover {background:color-mix(in srgb, var(--color-primary) 94%, #000);}
+.tournament-lobby button:disabled {opacity:.6;cursor:wait;}
+.tournament-setup,.tournament-waiting {width:min(94%,1120px);margin:auto;display:grid;gap:clamp(18px,4vw,64px);align-items:center;padding:clamp(26px,7vh,86px) 0;}
+.tournament-setup {grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);}
+.tournament-identity {min-width:0;}
+.tournament-waiting {max-width:660px;text-align:center;}
+.tournament-signal {display:grid;place-items:center;position:relative;width:clamp(102px,16vw,180px);aspect-ratio:1;margin-bottom:22px;border:1px solid #6f7eb37d;border-radius:50%;background:radial-gradient(circle,var(--color-primary-soft),var(--t-surface) 60%,transparent 61%);}
+.tournament-signal::before,.tournament-signal::after {content:"";position:absolute;inset:12%;border:1px solid #8d9bd961;border-radius:50%;}
+.tournament-signal::after {inset:-10%;border-color:#8d9bd935;}
+.tournament-waiting .tournament-signal {margin-inline:auto;animation:broadcast-signal 3.8s ease-in-out infinite;}
+[data-status="CONNECTING"] .tournament-signal::after {border-top-color:var(--t-accent);animation:broadcast-spin 1.1s linear infinite;}
+.tournament-signal-icon {width:38%;height:38%;color:var(--t-accent);}
+.tournament-kicker {color:var(--t-accent);font-weight:700;font-size:14px;margin:0 0 8px;}
+.tournament-identity h1 {font-size:clamp(29px,4.4vw,61px);letter-spacing:-.045em;line-height:1.02;overflow-wrap:anywhere;margin:0;}
+.tournament-topic {color:var(--t-muted);margin:12px 0 0;font-size:15px;line-height:1.55;}
+.tournament-room-meta {display:flex;flex-wrap:wrap;gap:12px 24px;margin:22px 0 0;}
+.tournament-waiting .tournament-room-meta {justify-content:center;}
+.tournament-room-meta dt {font-size:12px;color:var(--t-muted);}
+.tournament-room-meta dd {margin:4px 0 0;font-size:14px;font-weight:700;}
+.tournament-connector {border:1px solid var(--t-line);border-radius:14px;background:var(--t-surface);backdrop-filter:blur(16px);padding:clamp(16px,3vw,34px);min-width:0;}
+.tournament-connector > header {display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.tournament-connector h2 {font-size:clamp(18px,2vw,24px);margin:0;letter-spacing:-.025em;}
+.tournament-connector header p {color:var(--t-muted);font-size:13px;margin:4px 0;overflow-wrap:anywhere;}
+.tournament-connection-status {display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--t-muted);min-height:26px;}
+.tournament-connection-status i {width:7px;height:7px;border-radius:50%;background:currentColor;}
+[data-status="CONNECTED"] .tournament-connection-status {color:var(--t-correct);}
+[data-status="WAITING_FOR_LIVE"] .tournament-connection-status {color:color-mix(in srgb, var(--color-warning) 65%, var(--t-ink));}
+[data-status="ERROR"] .tournament-connection-status {color:var(--t-wrong);}
+.tournament-connection-progress {margin:22px 0;padding:0;list-style:none;display:grid;gap:12px;font-size:14px;}
+.tournament-connection-progress li {display:flex;align-items:center;gap:10px;position:relative;color:var(--t-muted);}
+.tournament-connection-progress li+li::before {content:"";position:absolute;left:9px;top:-13px;height:15px;border-left:1px solid var(--t-line);}
+.tournament-connection-progress li > span {width:19px;height:19px;border-radius:50%;border:1px solid var(--t-line);display:grid;place-items:center;}
+.tournament-connection-progress [data-complete="true"] {color:var(--t-ink);}
+.tournament-connection-progress [data-complete="true"] > span {color:var(--t-correct);border-color:var(--t-correct);}
+.tournament-connection-message {display:flex;gap:7px;font-size:13px;line-height:1.5;margin:0 0 14px;color:var(--t-muted);}
+.tournament-connection-message svg {flex-shrink:0;color:var(--t-wrong);margin-top:2px;}
+.tournament-connect-form,.tournament-connect-form label {display:grid;gap:7px;font-size:14px;}
+.tournament-connect-form {gap:12px;}
+.tournament-connect-form input {min-height:46px;border-radius:8px;border:1px solid var(--t-line);background:var(--t-ground);color:var(--t-ink);padding:0 12px;width:100%;font-size:16px;}
+.tournament-connect-form details label {margin:9px 0;}
+.tournament-connect-form summary {min-height:44px;line-height:44px;color:var(--t-muted);cursor:pointer;}
+.tournament-actions {display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;}
+.tournament-countdown {position:absolute;inset:0;isolation:isolate;display:grid;justify-items:center;align-content:center;text-align:center;padding:24px;}
+.tournament-countdown > svg {color:var(--t-accent);}
+.tournament-countdown h1 {font-size:clamp(23px,4vw,44px);margin:10px 0 0;}
+.tournament-countdown p {font-weight:700;color:var(--t-accent);margin:10px;}
+.tournament-countdown-number {display:grid;place-items:center;position:relative;width:min(45vw,235px);aspect-ratio:1;}
+.tournament-countdown-number i {position:absolute;inset:9%;border:1px solid var(--t-accent);border-radius:50%;animation:tournament-ripple .85s ease-out both;}
+.tournament-countdown-number strong {font-size:clamp(72px,15vw,168px);line-height:1;animation:tournament-beat .55s cubic-bezier(.2,.65,.3,1) both;}
+.tournament-countdown[data-go="true"] strong {color:var(--t-correct);font-size:clamp(64px,12vw,130px);}
+.tournament-connection-dialog {position:fixed;inset:0;max-width:min(94vw,950px);max-height:90dvh;margin:auto;border:1px solid var(--t-line);border-radius:15px;background:var(--surface-elevated);color:var(--t-ink);backdrop-filter:blur(16px);}
+.tournament-connection-dialog::backdrop {background:#030713c9;}
+.tournament-close {position:absolute;right:8px;top:7px;z-index:1;width:44px;padding:0;}
+.tournament-connection-dialog .tournament-bar button {visibility:hidden;}
+@keyframes tournament-beat {0%{transform:scale(.65);opacity:.3}58%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
+@keyframes tournament-ripple {from{transform:scale(.7);opacity:.9}to{transform:scale(1.28);opacity:0}}
+@keyframes broadcast-signal {50%{transform:scale(1.045)}}
+@keyframes broadcast-spin {to{transform:rotate(360deg)}}
+@media(max-width:680px) {
+  .tournament-setup {grid-template-columns:minmax(0,1fr);}
+  .tournament-setup .tournament-signal {width:66px;margin-bottom:14px;}
+  .tournament-setup .tournament-room-meta {margin-top:12px;}
+  .tournament-setup .tournament-identity h1 {font-size:30px;}
+  .tournament-bar {min-height:52px;}
+  .tournament-connect-form .tournament-primary {width:100%;}
+}
+@media(prefers-reduced-motion:reduce) {
+  .tournament-signal,.tournament-signal::after,.tournament-countdown-number i,.tournament-countdown-number strong {animation:none!important;}
+}
+.tournament-identity h1 {font-weight:780;}
+.tournament-connector h2 {font-weight:750;}
+.tournament-bar > div > span,.tournament-bar button {white-space:nowrap;}
+.tournament-identity h1 {text-wrap:balance;}

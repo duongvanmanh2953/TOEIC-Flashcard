@@ -331,7 +331,7 @@ export const EditCustomRoomModal: React.FC<EditCustomRoomModalProps> = ({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={room.hasPassword ? 'Nhập mật khẩu mới (hoặc để trống nếu giữ nguyên)' : 'Nhập mật khẩu phòng (tối thiểu 3 ký tự)...'}
-                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs tabular-nums text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500"
                 />
               </div>
             )}

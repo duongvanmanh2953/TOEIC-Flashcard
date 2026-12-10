@@ -4,7 +4,7 @@ import { VocabFlowLogo } from '@vocabflow/shared';
 export const LandingFooter: React.FC = React.memo(() => {
   return (
     <footer className="mt-auto py-10 px-4 sm:px-6 border-t border-white/[0.08] text-xs text-slate-400">
-      <div className="max-w-7xl mx-auto space-y-6">
+      <div className="w-full mx-auto space-y-6">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <VocabFlowLogo size="xs" showContainer={false} />

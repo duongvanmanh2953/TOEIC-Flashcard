@@ -3,6 +3,7 @@ export type LiveProviderType = 'MOCK' | 'TIKTOK_LIVE';
 export type LiveConnectionStatus =
   | 'DISCONNECTED'
   | 'CONNECTING'
+  | 'WAITING_FOR_LIVE'
   | 'CONNECTED'
   | 'MOCK_ACTIVE'
   | 'ERROR';
@@ -26,6 +27,7 @@ export interface LiveConnectionResult {
   message: string;
   provider: LiveProviderType;
   channelOrUsername?: string;
+  roomId?: string;
 }
 
 export interface ILiveIntegrationAdapter {

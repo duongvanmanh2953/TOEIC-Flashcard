@@ -14,6 +14,7 @@ interface AnswerDistributionChartProps {
   acceptedAnswers?: string[];
   selectedOptionIndex?: number;
   animate?: boolean;
+  vertical?: boolean;
   className?: string;
   embedded?: boolean;
   responses?: { eventId: string; displayName: string; answer?: string }[];
@@ -26,6 +27,7 @@ function ChartValues({
   correctOptionIndex,
   acceptedAnswers,
   animate,
+  vertical,
   responses,
 }: AnswerDistributionChartProps) {
   const [animated, setAnimated] = useState(!animate);
@@ -43,6 +45,32 @@ function ChartValues({
     ? options.slice(0, 4).map((_, index) => OPTION_KEYS[index])
     : Object.keys(votes).sort((a, b) => votes[b] - votes[a] || a.localeCompare(b));
   const total = labels.reduce((sum, label) => sum + (votes[label] ?? 0), 0);
+
+  if (vertical) return (
+    <>
+      <div className="arena-panel-heading">
+        <h2><BarChart3 size={16} aria-hidden="true" /> Tỷ lệ đáp án</h2>
+        <span className="astral-valid-badge">{total} đáp án hợp lệ</span>
+      </div>
+      <ol className="tournament-audience-chart" aria-label="Tỷ lệ đáp án">
+        {labels.map((label, index) => {
+          const count = votes[label] ?? 0;
+          const fraction = total ? count / total : 0;
+          const percent = Math.round(100 * fraction);
+          return (
+            <li key={label} data-correct={revealed && index === correctOptionIndex} title={options?.[index]}>
+              <div className="tournament-chart-track">
+                <div className="tournament-chart-fill" style={{ height: `${animated ? 100 * fraction : 0}%` }}>
+                  <strong>{percent}%</strong>
+                </div>
+              </div>
+              <b>{label}</b><small>{count} lượt</small>
+            </li>
+          );
+        })}
+      </ol>
+    </>
+  );
 
   return (
     <>

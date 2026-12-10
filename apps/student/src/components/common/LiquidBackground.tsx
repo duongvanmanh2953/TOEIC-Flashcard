@@ -8,10 +8,10 @@ export const LiquidBackground: React.FC = () => {
       aria-hidden="true"
     >
       {/* 1. Base Atmospheric Luminous Gradient Canvas (GPU optimized, zero blur penalty) */}
-      <div className="absolute inset-0 bg-gradient-to-b from-slate-50/80 via-indigo-50/20 to-slate-100/70 dark:from-[#060913]/95 dark:via-[#080d1e]/90 dark:to-[#04060c]/98" />
+      <div className="absolute inset-0 bg-gradient-to-b from-slate-50/80 via-indigo-50/20 to-slate-100/70 dark:from-[#100d20]/98 dark:via-[#171229]/95 dark:to-[#0e1120]/98" />
 
       {/* 2. Top-Left Luminous Indigo / Violet Pool */}
-      <div className="absolute -top-24 -left-20 w-[420px] sm:w-[560px] h-[420px] sm:h-[560px] rounded-full bg-gradient-to-br from-indigo-500/25 via-violet-600/18 to-transparent blur-3xl dark:from-indigo-500/25 dark:via-purple-600/20 dark:to-transparent transform-gpu" />
+      <div className="absolute -top-24 -left-20 w-[420px] sm:w-[560px] h-[420px] sm:h-[560px] rounded-full bg-gradient-to-br from-indigo-500/25 via-violet-600/18 to-transparent blur-3xl dark:from-violet-600/30 dark:via-purple-700/24 dark:to-transparent transform-gpu" />
 
       {/* 4. Top-Right Radiant Azure / Cyan Spot */}
       <div className="absolute -top-16 -right-16 w-[380px] sm:w-[520px] h-[380px] sm:h-[520px] rounded-full bg-gradient-to-bl from-sky-400/25 via-cyan-400/18 to-transparent blur-3xl dark:from-sky-500/22 dark:via-cyan-500/16 dark:to-transparent transform-gpu" />

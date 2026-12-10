@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Sora:wght@400;500;600;700;800&display=swap');
-
 .hfg {
   --paper: #f5f3ed;
   --muted: #8c96a8;
@@ -10,13 +8,13 @@
   --silver: #bcc5d2;
   --bronze: #a97855;
   --border: #293348;
-  --heading: 'Sora', sans-serif;
+  --heading: var(--learning-font);
   color: var(--paper);
   background: var(--night);
   border: 1px solid var(--border);
   border-radius: 22px;
   container-type: inline-size;
-  font: 400 13px/1.55 'Be Vietnam Pro', sans-serif;
+  font: 400 13px/1.55 var(--learning-font);
   font-variant-numeric: tabular-nums;
   min-width: 0;
 }
@@ -25,15 +23,16 @@
 .hfg :is(h1, h2, h3, h4) { font-family: var(--heading); line-height: 1.2; }
 .hfg p { overflow-wrap: anywhere; }
 .hfg button, .hfg select {
-  background: #151e2e;
+  background: #4b647a1f;
   color: var(--paper);
   min-height: 44px;
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: 12px;
   padding: 6px 11px;
   font-weight: 600;
 }
 .hfg button:not(:disabled), .hfg select { cursor: pointer; }
+.hfg select { color-scheme: dark; }
 .hfg button:hover:not(:disabled), .hfg select:hover { border-color: var(--gold); }
 .hfg button:disabled { opacity: .5; }
 .hfg button[data-primary] { background: var(--champagne); color: var(--night); border-color: var(--champagne); }
@@ -42,9 +41,19 @@
 .hfg .avatar-initial-fallback { color: var(--champagne); background: #253049; }
 
 .hfg-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   text-align: center;
-  padding: 30px 14px 28px;
-  background: radial-gradient(ellipse at 50% 0%, #26263a 0%, transparent 65%);
+  min-height: clamp(250px, 30vw, 390px);
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: 34px 16px;
+  background:
+    linear-gradient(180deg, rgb(14 10 24 / 36%), rgb(14 10 24 / 80%)),
+    url('/assets/games/honors-room.webp') center 54% / cover no-repeat,
+    radial-gradient(ellipse at 50% 0%, #26263a 0%, transparent 65%);
   border-radius: 22px 22px 0 0;
   border-bottom: 1px solid var(--border);
 }
@@ -87,6 +96,8 @@
 
 .hfg-cup { --size: 30px; display: grid; position: relative; justify-items: center; width: var(--size); height: var(--size); }
 .hfg-crest .hfg-cup { --size: 49px; }
+.hfg-cup-art { width: 46px; height: 56px; object-fit: contain; filter: drop-shadow(0 3px 5px rgb(0 0 0 / 48%)); }
+.hfg-crest .hfg-cup-art { width: 49px; height: 58px; }
 .hfg-cup-bowl {
   position: relative;
   display: grid;
@@ -133,12 +144,17 @@
   grid-template-columns: minmax(0, .9fr) minmax(0, 1.18fr) minmax(0, .9fr);
   align-items: end;
   gap: 5px;
-  padding: 15px 10px 0;
+  min-height: 370px;
+  padding: 24px clamp(12px, 5vw, 64px) 0;
+  background:
+    linear-gradient(180deg, rgb(9 14 27 / 10%) 0%, rgb(9 14 27 / 40%) 47%, #090e1b 100%),
+    url('/assets/games/honors-room.webp') center 68% / cover no-repeat;
+  border-bottom: 1px solid var(--border);
 }
 .hfg [data-place='1'] { --place: var(--gold); --place-ink: var(--champagne); }
 .hfg [data-place='2'] { --place: var(--silver); --place-ink: var(--silver); }
 .hfg [data-place='3'] { --place: var(--bronze); --place-ink: #d5a481; }
-.hfg-podium > li { display: grid; min-width: 0; min-height: 183px; align-content: end; }
+.hfg-podium > li { display: grid; min-width: 0; min-height: 320px; align-content: end; }
 .hfg-podium > li[data-place='1'] { grid-column: 2; grid-row: 1; }
 .hfg-podium > li[data-place='2'] { grid-column: 1; grid-row: 1; }
 .hfg-podium > li[data-place='3'] { grid-column: 3; grid-row: 1; }
@@ -165,14 +181,14 @@
 .hfg-open-place { color: var(--muted); font-size: 10px; }
 .hfg-podium-person strong { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 100%; }
 .hfg-podium-score { font: 750 15px var(--heading); }
-.hfg-podium-score small { font: 400 9px 'Be Vietnam Pro', sans-serif; color: var(--muted); }
+.hfg-podium-score small { font: 400 9px var(--learning-font); color: var(--muted); }
 .hfg [data-place='1'] .hfg-podium-score { color: var(--champagne); font-size: 19px; }
 .hfg-pedestal {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  height: 58px;
+  height: 108px;
   color: var(--place-ink);
   background: #192235;
   border: 1px solid var(--border);
@@ -180,9 +196,10 @@
   border-radius: 7px 7px 0 0;
   box-shadow: inset 0 -4px #090e1b65;
 }
-.hfg [data-place='1'] .hfg-pedestal { height: 81px; background: #272635; border-inline-color: #d8b66a45; }
-.hfg-pedestal .hfg-cup { --size: 38px; }
-.hfg [data-place='3'] .hfg-pedestal { height: 47px; }
+.hfg [data-place='1'] .hfg-pedestal { height: 150px; background: linear-gradient(135deg,#554423,#282638 48%,#715d33); border-inline-color: #d8b66a75; box-shadow: inset 0 4px rgb(255 229 157 / 28%), inset 0 -12px rgb(0 0 0 / 24%), 0 12px 28px rgb(0 0 0 / 40%); }
+.hfg-pedestal .hfg-cup { --size: 68px; width: 68px; height: 84px; }
+.hfg-pedestal .hfg-cup-art { width: 68px; height: 84px; }
+.hfg [data-place='3'] .hfg-pedestal { height: 86px; }
 .hfg-pedestal > span:last-child { font: 700 18px var(--heading); }
 .hfg [data-place='1'] .hfg-pedestal > span:last-child { font-size: 22px; }
 

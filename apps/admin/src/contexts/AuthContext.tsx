@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import api from '../lib/api';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import api, { isUnauthorizedError } from '../lib/api';
 import {
   signInAnonymously,
   signInWithGoogle,
@@ -111,7 +111,7 @@ interface AuthContextType {
   register: (data: { email: string; password: string; displayName: string }) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
   loginWithFacebook: () => Promise<void>;
-  logout: () => Promise<void>;
+  logout: (options?: { passwordChanged?: boolean }) => Promise<void>;
   refreshProfile: () => Promise<void>;
   migrateGuestData: (targetUserId: string) => Promise<void>;
 }
@@ -126,6 +126,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loginPromptReason, setLoginPromptReason] = useState('');
   const [firebaseConfigModalOpen, setFirebaseConfigModalOpen] = useState(false);
   const [isConfigured, setIsConfigured] = useState(() => checkFirebaseConfigured());
+  const profileRequest = useRef(0);
 
   const openFirebaseConfigModal = () => setFirebaseConfigModalOpen(true);
   const closeFirebaseConfigModal = () => {
@@ -190,6 +191,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const refreshProfile = async () => {
+    const request = ++profileRequest.current;
     const hadTokens = Boolean(
       localStorage.getItem('vocabflow_access_token') ||
       localStorage.getItem('vocabflow_refresh_token')
@@ -197,6 +199,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     try {
       const res: any = await api.get('/auth/me', { _skipAuthRedirect: true } as any);
+      if (request !== profileRequest.current) return;
       if (res?.success && res.data) {
         setUser(normalizeUser({ ...res.data, isAnonymous: false }));
         setAuthState('AUTHENTICATED');
@@ -205,15 +208,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         return;
       }
-    } catch {
-      // Fallback to check refresh token
+    } catch (error) {
+      if (request !== profileRequest.current) return;
+      if (!isUnauthorizedError(error)) {
+        setAuthState((state) => state === 'AUTH_LOADING' ? 'AUTH_ERROR' : state);
+        return;
+      }
     }
 
     // Attempt token recovery via refresh token (from cross-app SSO handoff or cookie)
+    if (request !== profileRequest.current) return;
     const refreshToken = localStorage.getItem('vocabflow_refresh_token');
     if (refreshToken) {
       try {
         const refRes: any = await api.post('/auth/refresh', { refreshToken });
+        if (request !== profileRequest.current) return;
         const newAccess = refRes?.data?.accessToken || refRes?.accessToken;
         const newRefresh = refRes?.data?.refreshToken || refRes?.refreshToken;
         if (newAccess) {
@@ -222,26 +231,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             localStorage.setItem('vocabflow_refresh_token', newRefresh);
           }
           const retryRes: any = await api.get('/auth/me', { _skipAuthRedirect: true } as any);
+          if (request !== profileRequest.current) return;
           if (retryRes?.success && retryRes.data) {
             setUser(normalizeUser({ ...retryRes.data, isAnonymous: false }));
             setAuthState('AUTHENTICATED');
             return;
           }
         }
-      } catch {
-        // Refresh failed
+      } catch (error) {
+        if (request !== profileRequest.current) return;
+        if (!isUnauthorizedError(error)) {
+          setAuthState((state) => state === 'AUTH_LOADING' ? 'AUTH_ERROR' : state);
+          return;
+        }
       }
     }
 
     // Admin portal requires authenticated admin session: logout and redirect to login
+    if (request !== profileRequest.current) return;
     localStorage.removeItem('vocabflow_access_token');
     localStorage.removeItem('vocabflow_refresh_token');
     sessionStorage.clear();
     setUser(null);
     setAuthState('UNAUTHENTICATED');
-    broadcastAuthChange({ type: 'LOGOUT' });
 
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
       if (hadTokens) {
         window.dispatchEvent(
           new CustomEvent('VOCABFLOW_TOAST', {
@@ -253,12 +267,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }),
         );
       }
-      const path = window.location.pathname;
-      if (!path.includes('/login')) {
-        setTimeout(() => {
-          window.location.href = hadTokens ? `/login?expired=1` : `/login`;
-        }, 300);
-      }
+      window.location.replace(hadTokens ? '/login?expired=1' : '/login');
     }
   };
 
@@ -278,6 +287,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // 3. Multi-tab synchronization
     const unsubscribe = subscribeAuthChange((payload) => {
       if (payload?.type === 'LOGOUT') {
+        profileRequest.current++;
         setUser(null);
         setAuthState('UNAUTHENTICATED');
         localStorage.removeItem('vocabflow_access_token');
@@ -290,12 +300,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     });
 
-    return () => unsubscribe();
+    return () => {
+      profileRequest.current++;
+      unsubscribe();
+    };
   }, []);
 
   const login = async (credentials: { email: string; password: string }) => {
     const res: any = await api.post('/auth/login', credentials);
     if (res?.success) {
+      profileRequest.current++;
       localStorage.setItem('vocabflow_access_token', res.data.accessToken);
       localStorage.setItem('vocabflow_refresh_token', res.data.refreshToken);
       setUser(normalizeUser({ ...res.data.user, isAnonymous: false }));
@@ -387,12 +401,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const logout = async () => {
+  const logout: AuthContextType['logout'] = async ({ passwordChanged = false } = {}) => {
     try {
-      await api.post('/auth/logout');
+      if (!passwordChanged) {
+        await api.post('/auth/logout');
+      }
     } catch {
       // Ignored
     } finally {
+      profileRequest.current++;
       localStorage.removeItem('vocabflow_access_token');
       localStorage.removeItem('vocabflow_refresh_token');
       sessionStorage.clear();
@@ -405,16 +422,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setAuthState('GUEST');
 
       if (typeof window !== 'undefined') {
-        window.dispatchEvent(
-          new CustomEvent('VOCABFLOW_TOAST', {
-            detail: {
-              type: 'info',
-              title: 'Đã đăng xuất',
-              message: 'Bạn đã đăng xuất an toàn. Toàn bộ phiên và token đã được xóa sạch.',
-            },
-          }),
-        );
-        window.location.href = '/login';
+        if (passwordChanged) {
+          window.location.replace('/login?passwordChanged=1');
+        } else {
+          window.dispatchEvent(
+            new CustomEvent('VOCABFLOW_TOAST', {
+              detail: {
+                type: 'info',
+                title: 'Đã đăng xuất',
+                message: 'Bạn đã đăng xuất an toàn. Toàn bộ phiên và token đã được xóa sạch.',
+              },
+            }),
+          );
+          window.location.href = '/login';
+        }
       }
     }
   };

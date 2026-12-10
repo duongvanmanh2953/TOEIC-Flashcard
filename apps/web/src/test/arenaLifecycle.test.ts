@@ -137,7 +137,7 @@ describe('Arena server scoring and live round analytics', () => {
 
   it('counts a wrong first answer, ignores duplicates, and preserves the fastest correct three', () => {
     const { manager, room, comment } = prepareLive();
-    expect(room.roundDurationSec).toBe(20);
+    expect(room.roundDurationSec).toBe(5);
     expect(comment('spam', 'chọn C')).toBeNull();
     expect(comment('Alice', '2')).toMatchObject({ status: 'accepted', answer: 'B', isCorrect: false, score: 0 });
     expect(comment('alice', 'A')).toEqual({ status: 'duplicate' });
@@ -151,6 +151,20 @@ describe('Arena server scoring and live round analytics', () => {
     expect(manager.getCommenterLeaderboard(room.roomCode).slice(0, 3).map(({ rank, score }) => [rank, score]))
       .toEqual([[1, 30], [2, 20], [3, 15]]);
     expect(manager.getInAppLeaderboard(room.roomCode)).toHaveLength(0);
+  });
+
+  it('applies host time, answer points and speed awards exactly once', () => {
+    const { room, manager, comment } = prepareLive([{ ...question, durationSec: 9, points: 11 }]);
+    room.quizSettings = { speedPoints: [8, 5, 0], liveBasePoints: 40 };
+    expect(room.roundDurationSec).toBe(9);
+    expect(comment('Mai', 'A')?.score).toBe(19);
+    expect(comment('Mai', 'B')?.status).toBe('duplicate');
+    expect(comment('Nam', 'A')?.score).toBe(16);
+    expect(comment('Linh', 'A')?.score).toBe(11);
+    expect(comment('Tú', 'A')?.score).toBe(11);
+    vi.advanceTimersByTime(9000);
+    expect(comment('Lâm', 'A')).toBeNull();
+    expect(manager.getCommenterLeaderboard(room.roomCode).map(player => player.score)).toEqual([19, 16, 11, 11]);
   });
 
   it('keeps unverified answers out of the connected TikTok speed awards', () => {
@@ -169,7 +183,7 @@ describe('Arena server scoring and live round analytics', () => {
   it('freezes counts at the cutoff and rejects a replay from a past round', () => {
     const { manager, room, comment } = prepareLive([question, { ...question, id: 'q2' }]);
     expect(comment('Mai', 'A', 'old')?.status).toBe('accepted');
-    vi.advanceTimersByTime(20000);
+    vi.advanceTimersByTime(5000);
     expect(comment('An', 'B')).toBeNull();
     expect(room.liveOptionVotes).toEqual({ A: 1 });
     room.status = 'ROUND_SUMMARY';

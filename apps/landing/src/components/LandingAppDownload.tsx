@@ -24,7 +24,7 @@ export const LandingAppDownload: React.FC = React.memo(() => {
   const [showIOSModal, setShowIOSModal] = useState(false);
 
   return (
-    <section id="download-app" className="py-14 sm:py-24 px-3 sm:px-6 max-w-7xl mx-auto w-full border-t border-white/[0.08] relative">
+    <section id="download-app" className="py-14 sm:py-24 px-3 sm:px-6 w-full mx-auto w-full border-t border-white/[0.08] relative">
       {/* Background Ambient Lighting */}
       <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-emerald-500/10 rounded-full blur-[120px] pointer-events-none" />
       <div className="absolute top-1/3 right-1/4 w-96 h-96 bg-indigo-500/10 rounded-full blur-[120px] pointer-events-none" />
@@ -92,7 +92,7 @@ export const LandingAppDownload: React.FC = React.memo(() => {
       </div>
 
       {/* Main Dual Cards Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 items-stretch max-w-6xl mx-auto relative z-10">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 items-stretch w-full mx-auto relative z-10">
         {/* =========================================================================
             CARD 1: ANDROID
         ========================================================================= */}

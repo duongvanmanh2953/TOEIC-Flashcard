@@ -580,7 +580,7 @@ export class AuthService {
 
     const isCurrentValid = await bcrypt.compare(dto.currentPassword, user.passwordHash);
     if (!isCurrentValid) {
-      throw new UnauthorizedException('Mật khẩu hiện tại không chính xác.');
+      throw new BadRequestException('Mật khẩu hiện tại không chính xác.');
     }
 
     if (dto.currentPassword === dto.newPassword) {

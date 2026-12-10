@@ -381,7 +381,7 @@ export const KidsLayout: React.FC = () => {
         {/* Top Header HUD (Pixel-perfect matching prototype) */}
         {!isFocusMode && (
           <header className="sticky top-0 z-30 bg-[#F7FBFF]/95 backdrop-blur-xl border-b border-sky-100/70 px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3 shadow-2xs">
-            <div className="w-full max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
+            <div className="w-full w-full mx-auto flex items-center justify-between gap-2 sm:gap-3">
               {/* Left: Child Profile Greeting */}
               <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                 <button

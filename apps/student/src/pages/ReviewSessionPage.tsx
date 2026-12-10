@@ -376,6 +376,10 @@ export const ReviewSessionPage: React.FC = () => {
   const [diagnosticWordId, setDiagnosticWordId] = useState<string | null>(null);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const nextLessonId = searchParams.get('nextLessonId');
+  const returnAfterReview = () => navigate(
+    nextLessonId ? `/journey?nodeId=${encodeURIComponent(nextLessonId)}` : '/word-bank',
+  );
   const { user } = useAuth();
   const { activeLanguage, recordStudyActivity } = useLearningContext();
 
@@ -1210,19 +1214,19 @@ export const ReviewSessionPage: React.FC = () => {
     if (bufferedReviewsRef.current.length > 0 && !isSessionSaved) {
       setShowExitConfirmModal(true);
     } else {
-      navigate('/word-bank');
+      returnAfterReview();
     }
   };
 
   const handleConfirmExitAndSave = async () => {
     await handleCommitSession();
     setShowExitConfirmModal(false);
-    navigate('/word-bank');
+    returnAfterReview();
   };
 
   const handleConfirmExitWithoutSaving = () => {
     setShowExitConfirmModal(false);
-    navigate('/word-bank');
+    returnAfterReview();
   };
 
   const handleRating = (rating: 'again' | 'hard' | 'good' | 'easy') => {
@@ -1467,7 +1471,7 @@ export const ReviewSessionPage: React.FC = () => {
               <span>Ôn tập củng cố lại</span>
             </button>
             <button
-              onClick={() => navigate('/word-bank')}
+              onClick={returnAfterReview}
               className="btn-glass-secondary w-full !py-3 text-xs"
             >
               Xem Kho Từ Vựng
@@ -1511,10 +1515,10 @@ export const ReviewSessionPage: React.FC = () => {
               <span>Nạp Bộ Từ Mẫu Cần Ôn</span>
             </button>
             <button
-              onClick={() => navigate('/word-bank')}
+              onClick={returnAfterReview}
               className="w-full py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-xs transition cursor-pointer"
             >
-              Khám Phá Kho Từ Vựng
+              {nextLessonId ? 'Tiếp tục bài học tiếp theo' : 'Khám Phá Kho Từ Vựng'}
             </button>
           </div>
         </div>
@@ -1538,9 +1542,9 @@ export const ReviewSessionPage: React.FC = () => {
             { label: 'Độ bền SRS', value: '> 85%' },
           ]}
           onPlayAgain={() => setSelectedTopic('ALL')}
-          onContinue={() => navigate('/word-bank')}
+          onContinue={returnAfterReview}
           playAgainText="Ôn Thêm Từ Khác"
-          continueText="Về Kho Từ Vựng"
+          continueText={nextLessonId ? 'Tiếp tục bài học' : 'Về Kho Từ Vựng'}
         />
       </div>
     );

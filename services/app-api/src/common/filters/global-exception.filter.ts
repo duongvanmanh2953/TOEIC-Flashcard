@@ -32,7 +32,9 @@ export class GlobalExceptionFilter implements ExceptionFilter {
           break;
         case 401:
           errorCode = 'UNAUTHORIZED';
-          message = 'Email hoặc mật khẩu không chính xác, hoặc phiên đăng nhập đã hết hạn.';
+          if (message !== 'Invalid email or password') {
+            message = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+          }
           break;
         case 403:
           errorCode = 'FORBIDDEN';

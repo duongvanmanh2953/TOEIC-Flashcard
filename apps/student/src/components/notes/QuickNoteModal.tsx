@@ -168,16 +168,16 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/45 backdrop-blur-md">
-      <div className="w-full max-w-lg bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl rounded-3xl border border-slate-200/90 dark:border-slate-800/90 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/35 backdrop-blur-sm" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="flex h-[min(92vh,56rem)] w-[min(96vw,80rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900 animate-in fade-in zoom-in-95 duration-200" role="dialog" aria-modal="true" aria-labelledby="quick-note-title">
         {/* Header */}
         <div className="px-5 py-3.5 border-b border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-transparent">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-sm shadow-indigo-500/20">
+            <div className="grid size-9 place-items-center rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
               <StickyNote className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-extrabold text-sm text-slate-900 dark:text-white">
+              <h3 id="quick-note-title" className="font-bold text-base text-slate-900 dark:text-white">
                 Thêm vào ghi chú
               </h3>
               <p className="text-[10px] text-slate-500 dark:text-slate-400">
@@ -254,7 +254,7 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({
         )}
 
         {/* Form */}
-        <form onSubmit={handleSave} className="p-5 space-y-4">
+        <form onSubmit={handleSave} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 sm:p-6">
           {/* Title & Pin Toggle */}
           <div className="flex items-center gap-2">
             <input
@@ -299,11 +299,11 @@ export const QuickNoteModal: React.FC<QuickNoteModalProps> = ({
 
           {/* Content Area */}
           <textarea
-            rows={5}
+            rows={12}
             value={content}
             onChange={(e) => setContent(e.target.value)}
             placeholder="Nội dung ghi chú, câu ví dụ hoặc phân tích ngữ pháp..."
-            className="w-full p-4 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-hidden focus:border-indigo-500 transition resize-none leading-relaxed"
+            className="min-h-[35vh] w-full flex-1 resize-y rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-900 focus:outline-hidden focus:border-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
           />
 
           {/* Context Snippet Preview if from Test/Question */}

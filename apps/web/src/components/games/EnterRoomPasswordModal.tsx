@@ -88,7 +88,7 @@ export const EnterRoomPasswordModal: React.FC<EnterRoomPasswordModalProps> = ({
                 placeholder="Mật khẩu bí mật..."
                 autoFocus
                 required
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 transition"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm tabular-nums text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 transition"
               />
             </div>
           </div>

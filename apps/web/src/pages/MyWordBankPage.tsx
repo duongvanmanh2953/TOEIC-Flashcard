@@ -2919,7 +2919,7 @@ export const MyWordBankPage: React.FC = () => {
       {!selectedDeck && activeTab === 'decks' && (
         <div className="space-y-4">
           {/* Deck Search, View Switcher & Bulk Action Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white/70 dark:bg-slate-900/60 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-800/80">
+          <div className="flex flex-col lg:flex-row lg:flex-wrap lg:items-center justify-between gap-3 bg-[var(--learning-panel)] p-3 rounded-2xl border border-[var(--learning-line)]">
             <div className="flex flex-wrap items-center gap-2">
               {/* Select All Checkbox */}
               <button
@@ -2952,7 +2952,7 @@ export const MyWordBankPage: React.FC = () => {
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               {/* View Mode Switcher (Dưới ô vs Danh sách) */}
               <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0">
                 <button
@@ -2999,14 +2999,15 @@ export const MyWordBankPage: React.FC = () => {
               </div>
 
               {/* Deck Search Box */}
-              <div className="relative w-full sm:w-60 h-9">
+              <div className="relative h-11 min-w-28 flex-1 md:w-60 md:flex-initial">
                 <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   value={deckSearch}
                   onChange={(e) => setDeckSearch(e.target.value)}
                   placeholder="Tìm kiếm tên kho từ..."
-                  className="w-full h-full pl-8 pr-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 font-medium"
+                  aria-label="Tìm theo tên kho từ"
+                  className="w-full h-full pl-8 pr-3 rounded-xl learning-field border text-xs text-slate-900 dark:text-white font-medium"
                 />
               </div>
             </div>
@@ -3416,14 +3417,15 @@ export const MyWordBankPage: React.FC = () => {
                 {/* Search, Filter & View Controls */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                   {/* Multi-field Smart Search Input */}
-                  <div className="relative flex-1 min-w-[200px] h-9">
+                  <div className="relative flex-1 min-w-[200px] h-11">
                     <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                     <input
                       type="text"
                       value={deckWordSearch}
                       onChange={(e) => setDeckWordSearch(e.target.value)}
                       placeholder="Tìm từ tiếng Anh, phiên âm, nghĩa tiếng Việt, chủ đề..."
-                      className="w-full h-full pl-8 pr-8 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 font-medium"
+                      aria-label="Tìm từ trong kho"
+                      className="w-full h-full pl-8 pr-8 rounded-xl learning-field border text-xs text-slate-900 dark:text-white placeholder:text-slate-400 font-medium"
                     />
                     {deckWordSearch && (
                       <button
@@ -3785,14 +3787,15 @@ export const MyWordBankPage: React.FC = () => {
               </div>
 
               {/* Search Box (Row 2 Right) */}
-              <div className="relative w-full sm:w-64 h-9">
+              <div className="relative w-full sm:w-64 h-11">
                 <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   value={allWordSearch}
                   onChange={(e) => setAllWordSearch(e.target.value)}
                   placeholder="Tìm từ tiếng Anh, phiên âm, nghĩa..."
-                  className="w-full h-full pl-8 pr-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 font-medium"
+                  aria-label="Tìm trong tất cả từ đã lưu"
+                  className="w-full h-full pl-8 pr-3 rounded-xl learning-field border text-xs text-slate-900 dark:text-white font-medium"
                 />
               </div>
             </div>

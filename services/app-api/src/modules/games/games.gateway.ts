@@ -12,8 +12,8 @@ import { JwtService } from '@nestjs/jwt';
 import { Logger, OnModuleDestroy } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { createHash } from 'node:crypto';
-import { normalizeLiveAnswer, type GameRoom } from './game-room.manager';
-import { CustomRoomsService, getSystemPresetRooms } from './custom-rooms.service';
+import { normalizeLiveAnswer, roundDeadline, type GameRoom, type LiveQuizPhase, type QuizRoomSettings, type RoomPlayer } from './game-room.manager';
+import { CustomRoomsService, getSystemPresetRooms, isStoredLiveRoom } from './custom-rooms.service';
 import { GamesService } from './games.service';
 import { QuestionProviderService } from './question-provider.service';
 import { LiveIntegrationService } from './live-integration/live-integration.service';
@@ -31,9 +31,16 @@ interface JoinRoomRequest {
   guestKey?: string;
 }
 
+function isRoomSessionOrigin(origin?: string): boolean {
+  if (!origin) return true;
+  if ([process.env.CLIENT_URL, process.env.STUDENT_CLIENT_URL, 'https://app.vocalflow.site', 'capacitor://localhost'].includes(origin)) return true;
+  return ['http://localhost:3000', 'http://localhost:4000', 'https://localhost', 'http://localhost'].includes(origin)
+    || (process.env.NODE_ENV !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin));
+}
+
 @WebSocketGateway({
   cors: {
-    origin: '*',
+    origin: (origin, callback) => callback(null, isRoomSessionOrigin(origin)),
     credentials: true,
   },
 })
@@ -60,25 +67,36 @@ export class GamesGateway
 
   afterInit(server: Server) {
     this.scheduleTimer = setInterval(() => {
+      const now = Date.now();
+      for (const room of this.gamesService.roomManager.getActiveRooms()) {
+        if (room.quizSettings?.endsAt && room.quizSettings.endsAt <= now && !room.editingQuiz) {
+          void this.finishGame(room.roomCode);
+        }
+      }
       void this.startScheduledEvent().catch((error) => this.logger.error('Không thể khởi động đấu trường định kỳ', error));
     }, 1000);
     this.scheduleTimer.unref();
     this.logger.log('Games WebSocket Gateway initialized for Realtime Battles & Live Integration');
 
+    this.tiktokAdapter.onStatus((code, result) => {
+      this.server.to(`game_room_${code}`).emit('live_status_changed', result);
+    });
+
     // Subscribe to live comments from TikTok Live & Mock adapters
     this.liveIntegration.onLiveComment(async (event) => {
       const code = event.roomCode.toUpperCase();
       const room = this.gamesService.roomManager.getRoom(code);
-      if (!room) return;
+      if (!room || room.status === 'FINISHED') return;
 
-      if (!room.isLiveMode || (room.liveProvider && room.liveProvider !== event.provider)) return;
+      const provider = room.liveProvider ?? 'TIKTOK_LIVE';
+      if (!room.isLiveMode || provider !== event.provider || (provider === 'TIKTOK_LIVE' && !event.verifiedTikTok)) return;
 
-      const inRound = room.status === 'IN_ROUND' && Date.now() < room.roundStartedAt + room.roundDurationSec * 1000 + 2000;
+      const inRound = room.status === 'IN_ROUND' && Date.now() < roundDeadline(room);
       const result = inRound ? this.gamesService.roomManager.submitLiveComment(code, event) : { status: 'chat_only' as const };
 
       const accepted = (result as any)?.status === 'accepted';
-      const commenterRanking = accepted ? this.gamesService.roomManager.getCommenterLeaderboard(code) : undefined;
-      this.server.to(`game_room_${code}`).emit('live_comment_received', {
+      const commenterRanking = accepted ? this.getLiveRanking(code) : undefined;
+      const comment = {
         eventId: event.eventId,
         username: event.username,
         displayName: event.displayName,
@@ -94,7 +112,10 @@ export class GamesGateway
         commenterRanking,
         roundAnswerCount: room.roundAnswerCount,
         correctCommentersCount: room.correctCommentersCount ?? 0,
-      });
+      };
+      const { commenterRanking: _ranking, liveTop3: _winners, liveOptionVotes: _votes, ...entry } = comment;
+      room.recentComments = [entry, ...(room.recentComments ?? []).slice(0, 49)];
+      this.server.to(`game_room_${code}`).emit('live_comment_received', comment);
 
     });
   }
@@ -127,10 +148,14 @@ export class GamesGateway
   }
 
   private async authenticate(client: Socket): Promise<string | null> {
-    const token = client.handshake.auth?.token;
     const secret = process.env.JWT_ACCESS_SECRET;
-    if (typeof token !== 'string' || !secret) return null;
+    if (!secret) return null;
     try {
+      const cookie = isRoomSessionOrigin(client.handshake.headers.origin)
+        ? client.handshake.headers.cookie?.match(/(?:^|;\s*)token=([^;]+)/)?.[1]
+        : undefined;
+      const token = client.handshake.auth?.token || (cookie && decodeURIComponent(cookie));
+      if (typeof token !== 'string') return null;
       const { sub } = await this.jwt.verifyAsync<{ sub: string }>(token, { secret, algorithms: ['HS256'] });
       if (typeof sub !== 'string' || !sub) return null;
       const user = await this.gamesService.prisma.user.findUnique({
@@ -263,52 +288,44 @@ export class GamesGateway
         this.scheduleGameStart(room.roomCode, 5);
       }
 
+      if (player && !room.isLiveMode) client.emit('room:battle_history', this.getBattleHistory(room, player));
       if (room.status === 'FINISHED') client.emit('game_finished', this.getFinalResult(room));
+      else if (room.exam) this.emitExamSnapshot(client, room);
 
       // If user rejoined an IN_ROUND game, send current question state immediately
       if ((room.status === 'IN_ROUND' || room.status === 'PAUSED') && room.currentQuestion) {
-        const elapsedMs = Date.now() - room.roundStartedAt;
-        const remainingSec = Math.max(0, Math.ceil((room.roundDurationSec * 1000 - elapsedMs) / 1000));
+        const deadlineAt = roundDeadline(room);
+        const remainingSec = Number.isFinite(deadlineAt) ? Math.max(0, Math.ceil((deadlineAt - Date.now()) / 1000)) : null;
         client.emit('round_started', {
           round: room.currentRound,
           isLiveMode: room.isLiveMode,
           liveOptionVotes: room.liveOptionVotes ?? {},
           liveTop3: room.questionCommentAwards?.get(room.currentRound) ?? [],
           totalRounds: room.totalRounds,
-          question: {
-            id: room.currentQuestion.id,
-            prompt: room.currentQuestion.prompt,
-            direction: room.currentQuestion.direction,
-            category: room.currentQuestion.category,
-            difficulty: room.currentQuestion.difficulty,
-            audioUrl: room.currentQuestion.audioUrl,
-            options: room.currentQuestion.options,
-            languageCode: room.currentQuestion.languageCode,
-            questionType: room.currentQuestion.questionType,
-            phonetic: room.currentQuestion.phonetic,
-            targetWord: room.currentQuestion.targetWord,
-            hint: room.currentQuestion.hint,
-          },
+          question: this.publicQuestion(room.currentQuestion),
           durationSec: room.roundDurationSec,
+          recentComments: room.recentComments,
           remainingSec,
           serverTime: Date.now(),
-          deadlineAt: room.roundStartedAt + room.roundDurationSec * 1000,
+          deadlineAt: Number.isFinite(roundDeadline(room)) ? roundDeadline(room) : null,
+          untimed: !room.isLiveMode && room.quizSettings?.roundUntimed,
           alreadyAnswered: player?.lastAnsweredRound === room.currentRound,
           roundAnswerCount: room.roundAnswerCount,
           totalParticipants: room.players.size,
         });
         if (room.status === 'PAUSED') client.emit('room:game_paused', { remainingSec: room.remainingOnPause ?? 0 });
       } else if (room.status === 'ROUND_SUMMARY' && room.currentQuestion) {
-        const inAppRanking = this.gamesService.roomManager.getInAppLeaderboard(room.roomCode);
-        const commenterRanking = this.gamesService.roomManager.getCommenterLeaderboard(room.roomCode);
+        const inAppRanking = this.getVisibleBattleRanking(room.roomCode);
+        const commenterRanking = this.getLiveRanking(room.roomCode);
         client.emit('round_started', {
           round: room.currentRound,
           isLiveMode: room.isLiveMode,
           liveOptionVotes: room.liveOptionVotes ?? {},
           liveTop3: room.questionCommentAwards?.get(room.currentRound) ?? [],
           totalRounds: room.totalRounds,
-          question: room.currentQuestion,
+          question: this.publicQuestion(room.currentQuestion),
           durationSec: room.roundDurationSec,
+          recentComments: room.recentComments,
           remainingSec: 0,
         });
         client.emit('round_ended', {
@@ -340,7 +357,8 @@ export class GamesGateway
   @SubscribeMessage('room:join_custom')
   async handleJoinCustomRoom(@ConnectedSocket() client: Socket, @MessageBody() data: JoinRoomRequest) {
     try {
-      const code = data.roomCode.toUpperCase();
+      const code = typeof data?.roomCode === 'string' ? data.roomCode.trim().toUpperCase() : '';
+      if (!/^[A-Z0-9_-]{1,64}$/.test(code)) return { status: 'error', message: 'Mã phòng không hợp lệ.' };
       let room = this.gamesService.roomManager.getRoom(code);
       const [authenticatedUserId, dbRoom] = await Promise.all([
         this.authenticate(client),
@@ -353,11 +371,8 @@ export class GamesGateway
       const preset = getSystemPresetRooms(presetLanguage).find((candidate) => candidate.roomCode === code);
       const isGuestLiveRoom = !preset && !dbRoom && /^LIVE-[23456789A-HJ-NP-Z]{4,10}$/.test(code);
       const isLiveRoom = room?.isLiveMode ?? preset?.isLiveMode
-        ?? (dbRoom ? dbRoom.maxPlayers > 50 && dbRoom.allowLateJoin : isGuestLiveRoom);
+        ?? (dbRoom ? isStoredLiveRoom(dbRoom) : isGuestLiveRoom);
       const requestedSpectator = data.spectator === true;
-      if (!authenticatedUserId && isLiveRoom) {
-        return { status: 'error', message: 'Vui lòng đăng nhập lại để tham gia.' };
-      }
       if (!authenticatedUserId && !isLiveRoom && !requestedSpectator) {
         return { status: 'error', message: 'Vui lòng đăng nhập lại để tham gia.' };
       }
@@ -368,17 +383,63 @@ export class GamesGateway
       const userId = authenticatedUserId ?? `anon_${guestIdentity}`;
       const knownHostId = room?.hostUserId ?? dbRoom?.hostUserId;
       const isOwner = dbRoom?.hostUserId === userId;
-      // In Live rooms, only the room owner/first authenticated entrant is a player.
-      // Every other authenticated visitor is attached as a read-only spectator.
-      const spectator = requestedSpectator || Boolean(
-        isLiveRoom && knownHostId && knownHostId !== authenticatedUserId,
-      );
-      if (dbRoom && ['COMPLETED', 'EXPIRED', 'CANCELLED'].includes(dbRoom.status) && !room) {
-        return { status: 'error', message: 'Phòng đã đóng.' };
+      // Only the host participates through the app in Live. Viewers answer through TikTok.
+      let spectator = requestedSpectator || (isLiveRoom && (
+        !authenticatedUserId || Boolean(knownHostId && knownHostId !== authenticatedUserId)
+      ));
+      if (spectator && !authenticatedUserId && (isGuestLiveRoom || (dbRoom && dbRoom.visibility !== 'PUBLIC'))) {
+        return { status: 'error', message: 'Phòng này không mở cho khách xem.' };
+      }
+      const storedSettings = dbRoom?.quizSettings as QuizRoomSettings | null;
+      if (spectator && !isOwner && !isLiveRoom && storedSettings?.allowSpectators === false) {
+        return { status: 'error', message: 'Chủ phòng đã tắt chế độ xem.' };
       }
       if (dbRoom?.passwordHash && !isOwner && !room?.players.has(userId) &&
           !(typeof data.password === 'string' && await this.customRooms.verifyPassword(code, data.password))) {
         return { status: 'error', message: 'Cần mật khẩu phòng.' };
+      }
+
+      if (!room && dbRoom?.status === 'COMPLETED' && dbRoom.quizResult) {
+        const storedResult = dbRoom.quizResult as unknown as {
+          final?: ReturnType<GamesGateway['buildFinalResult']>;
+          reviews?: Record<string, ReturnType<GamesGateway['getBattleHistory']>>;
+        };
+        client.emit('room:joined_success', {
+          roomCode: code, title: dbRoom.title, status: 'FINISHED', languageId: dbRoom.languageId,
+          isLiveMode: isLiveRoom, isSpectator: spectator, totalRounds: dbRoom.questionCount, players: [],
+        });
+        if (!spectator && storedResult.reviews?.[userId]) {
+          client.emit('room:battle_history', storedResult.reviews[userId]);
+        }
+        client.emit('game_finished', storedResult.final ?? dbRoom.quizResult);
+        return { status: 'success', roomCode: code };
+      }
+      if (dbRoom && ['COMPLETED', 'EXPIRED', 'CANCELLED'].includes(dbRoom.status) && !room) {
+        return { status: 'error', message: 'Phòng đã đóng.' };
+      }
+
+      if (!room && preset?.isLiveMode && spectator) {
+        const results = this.gamesService.prisma.tikTokMatchResult;
+        const latest = await results.findFirst({ where: { roomCode: code }, orderBy: { finishedAt: 'desc' } });
+        if (latest) {
+          const archived = await results.findMany({
+            where: { roomCode: code, finishedAt: latest.finishedAt },
+            orderBy: [{ score: 'desc' }, { speedPlacements: 'desc' }, { correctCount: 'desc' }, { username: 'asc' }],
+          });
+          if (!this.gamesService.roomManager.getRoom(code)) {
+            client.emit('room:joined_success', {
+              roomCode: code, title: preset.title, status: 'FINISHED', languageId: preset.languageId,
+              isLiveMode: true, isSpectator: true, totalRounds: preset.questionCount, players: [],
+            });
+            client.emit('game_finished', {
+              roomCode: code, ranking: [], totalParticipants: archived.length, finishedAt: latest.finishedAt.getTime(),
+              commenterRanking: archived.map(({ username, displayName, avatar, score, correctCount, speedPlacements }, index) =>
+                ({ userId: `tt_${username}`, username, displayName, avatar, rank: index + 1, score, correctCount, speedPlacements })),
+            });
+            return { status: 'success', roomCode: code };
+          }
+          room = this.gamesService.roomManager.getRoom(code);
+        }
       }
 
       if (!room) {
@@ -391,7 +452,7 @@ export class GamesGateway
             preset.gameMode,
             effectiveLang,
           );
-          const roundDuration = Math.min(15, preset.roundDurationSec || 12);
+          const roundDuration = preset.roundDurationSec || 12;
           room = this.gamesService.roomManager.createRoom(
             preset.roomCode,
             preset.gameMode,
@@ -429,7 +490,8 @@ export class GamesGateway
           }
 
           const effectiveDbLang = dbRoom.languageId || targetLang || 'en';
-          const questions = await this.questionProvider.getQuestionsForRoom(
+          const questions = (dbRoom.quizQuestions as unknown as GameRoom['questions'] | null)
+            ?? await this.questionProvider.getQuestionsForRoom(
             dbRoom.sourceType,
             dbRoom.sourceId,
             dbRoom.questionCount || 10,
@@ -437,7 +499,7 @@ export class GamesGateway
             effectiveDbLang,
             dbRoom.hostUserId,
           );
-          const dbDuration = Math.min(15, dbRoom.roundDurationSec || 12);
+          const dbDuration = dbRoom.roundDurationSec || 12;
           room = this.gamesService.roomManager.createRoom(
             dbRoom.roomCode,
             dbRoom.gameMode,
@@ -451,10 +513,22 @@ export class GamesGateway
         }
       }
 
+      if (dbRoom) {
+        room.quizSettings ??= storedSettings ?? { showAnswerAfterEach: dbRoom.showAnswerAfterEach };
+        room.quizStartsAt ??= dbRoom.quizStartsAt?.getTime();
+      }
+
+      if (client.data.roomCode && client.data.roomCode !== code) {
+        await client.leave(`game_spectators_${client.data.roomCode}`);
+        await client.leave(`game_room_${client.data.roomCode}`);
+        this.handleDisconnect(client);
+      }
+      if (client.disconnected) return { status: 'error', message: 'Phòng đã mất kết nối.' };
+      if (room.isLiveMode && room.hostUserId && room.hostUserId !== userId) spectator = true;
       if (room.status === 'FINISHED' && !room.players.has(userId) && !spectator) {
         return { status: 'error', message: 'Phòng đã đóng.' };
       }
-      if (!spectator && !room.players.has(userId) && room.status !== 'WAITING' && !room.allowLateJoin) {
+      if (!spectator && !room.players.has(userId) && room.status !== 'WAITING' && (!room.allowLateJoin || room.exam)) {
         return { status: 'error', message: 'Trận đã bắt đầu. Bạn có thể vào xem.' };
       }
       if (!spectator && dbRoom && !room.isLiveMode && !isOwner && !room.players.has(userId) &&
@@ -462,11 +536,6 @@ export class GamesGateway
         return { status: 'error', message: 'Phòng đã đầy.' };
       }
       if (!spectator && !room.scheduled && !room.hostUserId) room.hostUserId = dbRoom?.hostUserId ?? userId;
-      if (client.data.roomCode && client.data.roomCode !== code) {
-        await client.leave(`game_spectators_${client.data.roomCode}`);
-        await client.leave(`game_room_${client.data.roomCode}`);
-        this.handleDisconnect(client);
-      }
       const player = spectator ? null : this.gamesService.roomManager.addPlayer(
         code,
         userId,
@@ -496,29 +565,37 @@ export class GamesGateway
         isLiveMode: room.isLiveMode,
         isSpectator: spectator,
         liveStatus,
-        player,
-        players: Array.from(room.players.values()),
+        quizStartsAt: room.quizStartsAt,
+        showLeaderboard: room.quizSettings?.showLeaderboard,
+        recentComments: room.recentComments,
+        canEditQuiz: Boolean(dbRoom && isOwner),
+        hostName: room.hostUserId ? room.players.get(room.hostUserId)?.displayName : undefined,
+        questionParts: room.questions.map(({ part }, index) => ({ round: index + 1, part })),
+        player: player && this.roomRoster(room).find(entry => entry.userId === player.userId),
+        players: this.roomRoster(room),
         roundAnswerCount: room.roundAnswerCount,
         liveOptionVotes: room.liveOptionVotes ?? {},
-        commenterRanking: this.gamesService.roomManager.getCommenterLeaderboard(code),
+        commenterRanking: this.getLiveRanking(code),
       });
 
       this.broadcastViewerCount(code);
 
       // Broadcast to all participants
       if (player) this.server.to(`game_room_${code}`).emit('room:player_joined', {
-        player,
+        player: this.roomRoster(room).find(entry => entry.userId === player.userId),
         totalPlayers: room.players.size,
-        players: Array.from(room.players.values()),
+        players: this.roomRoster(room),
       });
 
 
+      if (player && !room.isLiveMode) client.emit('room:battle_history', this.getBattleHistory(room, player));
       if (room.status === 'FINISHED') client.emit('game_finished', this.getFinalResult(room));
+      else if (room.exam) this.emitExamSnapshot(client, room);
 
       // If user rejoined an IN_ROUND game, send current question state immediately
       if ((room.status === 'IN_ROUND' || room.status === 'PAUSED') && room.currentQuestion) {
-        const elapsedMs = Date.now() - room.roundStartedAt;
-        const remainingSec = Math.max(0, Math.ceil((room.roundDurationSec * 1000 - elapsedMs) / 1000));
+        const deadlineAt = roundDeadline(room);
+        const remainingSec = Number.isFinite(deadlineAt) ? Math.max(0, Math.ceil((deadlineAt - Date.now()) / 1000)) : null;
         client.emit('round_started', {
           round: room.currentRound,
           isLiveMode: room.isLiveMode,
@@ -530,6 +607,7 @@ export class GamesGateway
             prompt: room.currentQuestion.prompt,
             direction: room.currentQuestion.direction,
             category: room.currentQuestion.category,
+            imageUrl: room.currentQuestion.imageUrl,
             difficulty: room.currentQuestion.difficulty,
             audioUrl: room.currentQuestion.audioUrl,
             options: room.currentQuestion.options,
@@ -542,22 +620,23 @@ export class GamesGateway
           durationSec: room.roundDurationSec,
           remainingSec,
           serverTime: Date.now(),
-          deadlineAt: room.roundStartedAt + room.roundDurationSec * 1000,
+          deadlineAt: Number.isFinite(roundDeadline(room)) ? roundDeadline(room) : null,
+          untimed: !room.isLiveMode && room.quizSettings?.roundUntimed,
           alreadyAnswered: player?.lastAnsweredRound === room.currentRound,
           roundAnswerCount: room.roundAnswerCount,
           totalParticipants: room.players.size,
         });
         if (room.status === 'PAUSED') client.emit('room:game_paused', { remainingSec: room.remainingOnPause ?? 0 });
       } else if (room.status === 'ROUND_SUMMARY' && room.currentQuestion) {
-        const inAppRanking = this.gamesService.roomManager.getInAppLeaderboard(room.roomCode);
-        const commenterRanking = this.gamesService.roomManager.getCommenterLeaderboard(room.roomCode);
+        const inAppRanking = this.getVisibleBattleRanking(room.roomCode);
+        const commenterRanking = this.getLiveRanking(room.roomCode);
         client.emit('round_started', {
           round: room.currentRound,
           isLiveMode: room.isLiveMode,
           liveOptionVotes: room.liveOptionVotes ?? {},
           liveTop3: room.questionCommentAwards?.get(room.currentRound) ?? [],
           totalRounds: room.totalRounds,
-          question: room.currentQuestion,
+          question: this.publicQuestion(room.currentQuestion),
           durationSec: room.roundDurationSec,
           remainingSec: 0,
         });
@@ -570,12 +649,13 @@ export class GamesGateway
           roundAnswerCount: room.roundAnswerCount,
           totalParticipants: room.players.size,
         });
+        if (room.livePhase) client.emit('live_quiz_phase', { ...room.livePhase, round: room.currentRound, serverTime: Date.now() });
       }
 
       return { status: 'success', roomCode: code };
     } catch (err: any) {
       this.logger.error(`Error joining custom room: ${err?.message}`);
-      return { status: 'error', message: err?.message };
+      return { status: 'error', message: 'Không thể vào phòng lúc này. Vui lòng thử lại.' };
     }
   }
 
@@ -606,6 +686,13 @@ export class GamesGateway
   ) {
     const code = data.roomCode.toUpperCase();
     if (!this.isHost(client, code)) return this.hostDenied();
+    const room = this.gamesService.roomManager.getRoom(code);
+    if (room?.quizStartsAt && Date.now() < room.quizStartsAt) {
+      return { status: 'error', message: 'Chưa đến giờ bắt đầu theo lịch.' };
+    }
+    if (room?.isLiveMode && !this.tiktokReady(code)) {
+      return { status: 'error', message: 'Kết nối TikTok Live trước khi bắt đầu trận.' };
+    }
     if (!this.scheduleGameStart(code, 5)) return { status: 'error', message: 'Phòng đang chạy hoặc chưa có câu hỏi.' };
     this.server.to(`game_room_${code}`).emit('room:starting_countdown', { countdownSec: 5 });
     return { status: 'starting' };
@@ -618,7 +705,14 @@ export class GamesGateway
   handleHostPauseGame(@ConnectedSocket() client: Socket, @MessageBody() data: { roomCode: string }) {
     const code = data.roomCode.toUpperCase();
     if (!this.isHost(client, code)) return this.hostDenied();
-    if (this.gamesService.roomManager.getRoom(code)?.isLiveMode) return { status: 'ignored' };
+    const room = this.gamesService.roomManager.getRoom(code);
+    if (room?.exam && room.status === 'IN_ROUND') {
+      room.status = 'PAUSED';
+      room.exam.pausedAt = Date.now();
+      this.clearTimer(`round_${code}`);
+      this.broadcastExam(room);
+      return { status: 'paused' };
+    }
     const paused = this.gamesService.roomManager.pauseRound(code);
     if (paused) {
       const roundTimerKey = `round_${code}`;
@@ -640,16 +734,25 @@ export class GamesGateway
   handleHostResumeGame(@ConnectedSocket() client: Socket, @MessageBody() data: { roomCode: string }) {
     const code = data.roomCode.toUpperCase();
     if (!this.isHost(client, code)) return this.hostDenied();
+    const room = this.gamesService.roomManager.getRoom(code);
+    if (room?.exam?.pausedAt && room.status === 'PAUSED') {
+      const pausedMs = Date.now() - room.exam.pausedAt;
+      room.exam.pausedMs += pausedMs;
+      room.exam.deadlineAt = Math.min(room.exam.deadlineAt + pausedMs, room.quizSettings?.endsAt ?? Infinity);
+      room.exam.pausedAt = undefined;
+      room.status = 'IN_ROUND';
+      this.startExamTimer(room);
+      this.broadcastExam(room);
+      return { status: 'resumed' };
+    }
     const resumed = this.gamesService.roomManager.resumeRound(code);
-    if (resumed) {
-      const roundTimerKey = `round_${code}`;
-      const timer = setTimeout(() => {
-        this.endRound(code);
-      }, resumed.remainingSec * 1000);
-      this.roomTimers.set(roundTimerKey, timer);
-
+    if (resumed && room) {
+      this.armRoundTimer(room);
+      const deadlineAt = roundDeadline(room);
       this.server.to(`game_room_${code}`).emit('room:game_resumed', {
-        remainingSec: resumed.remainingSec,
+        remainingSec: Number.isFinite(deadlineAt) ? Math.max(0, Math.ceil((deadlineAt - Date.now()) / 1000)) : null,
+        deadlineAt: Number.isFinite(deadlineAt) ? deadlineAt : null,
+        serverTime: Date.now(),
       });
     }
     return { status: 'resumed' };
@@ -672,8 +775,7 @@ export class GamesGateway
       if (room?.status === 'IN_ROUND') {
         const key = `round_${code}`;
         this.clearTimer(key);
-        const remainingMs = Math.max(0, room.roundStartedAt + room.roundDurationSec * 1000 - Date.now());
-        this.roomTimers.set(key, setTimeout(() => this.endRound(code), remainingMs));
+        this.armRoundTimer(room);
       }
 
       this.server.to(`game_room_${code}`).emit('room:time_extended', {
@@ -734,6 +836,7 @@ export class GamesGateway
   ) {
     const code = data.roomCode.toUpperCase();
     if (!this.isHost(client, code)) return this.hostDenied();
+    if (!this.gamesService.roomManager.getRoom(code)?.isLiveMode) return { status: 'error', message: 'Phòng Battle không có kết nối TikTok.' };
     const res = await this.liveIntegration.connectRoomLive(
       code,
       data.provider || 'MOCK',
@@ -742,12 +845,11 @@ export class GamesGateway
     );
 
     const room = this.gamesService.roomManager.getRoom(code);
-    if (room && res.success) {
-      room.isLiveMode = true;
+    if (room && res.success && this.liveIntegration.getLiveStatus(code).provider === res.provider) {
       room.liveProvider = res.provider;
     }
 
-    this.server.to(`game_room_${code}`).emit('live_status_changed', res);
+    if (res.provider === 'MOCK' || res.status === 'ERROR') this.server.to(`game_room_${code}`).emit('live_status_changed', res);
     return res;
   }
 
@@ -759,6 +861,8 @@ export class GamesGateway
     const code = data.roomCode.toUpperCase();
     if (!this.isHost(client, code)) return this.hostDenied();
     await this.liveIntegration.disconnectRoomLive(code);
+    const latest = this.liveIntegration.getLiveStatus(code);
+    if (latest.status !== 'DISCONNECTED') return latest;
     const room = this.gamesService.roomManager.getRoom(code);
     if (room) {
       room.liveProvider = undefined;
@@ -930,10 +1034,91 @@ export class GamesGateway
   /**
    * Start game countdown immediately
    */
+  private emitExamSnapshot(client: Socket, room: GameRoom) {
+    const exam = room.exam;
+    if (!exam) return;
+    const player = room.players.get(client.data.userId);
+    const attempt = player ? exam.attempts.get(player.userId) : undefined;
+    client.emit('room:exam_snapshot', {
+      deadlineAt: Number.isFinite(exam.deadlineAt) ? exam.deadlineAt : null,
+      serverTime: exam.pausedAt ?? Date.now(),
+      paused: Boolean(exam.pausedAt),
+      questions: player ? room.questions.map(question => this.publicQuestion(question)) : [],
+      answers: attempt?.answers ?? {},
+      submitted: Boolean(attempt?.submittedAt),
+    });
+  }
+
+  private startExamTimer(room: GameRoom) {
+    this.clearTimer(`round_${room.roomCode}`);
+    if (room.exam && Number.isFinite(room.exam.deadlineAt)) {
+      this.roomTimers.set(`round_${room.roomCode}`, setTimeout(
+        () => void this.finishGame(room.roomCode), Math.max(0, room.exam.deadlineAt - Date.now()),
+      ));
+    }
+  }
+
+  private broadcastExam(room: GameRoom) {
+    for (const id of this.server.sockets.adapter.rooms.get(`game_room_${room.roomCode}`) ?? []) {
+      const client = this.server.sockets.sockets.get(id);
+      if (client) this.emitExamSnapshot(client, room);
+    }
+  }
+
+  private examSession(client: Socket) {
+    const room = this.gamesService.roomManager.getRoom(client.data.roomCode ?? '');
+    const exam = room?.exam;
+    const player = room?.players.get(client.data.userId);
+    if (!room || !exam || !player || player.socketId !== client.id || room.status !== 'IN_ROUND'
+      || Date.now() >= exam.deadlineAt) return null;
+    let attempt = exam.attempts.get(player.userId);
+    if (!attempt) {
+      attempt = { answers: {} };
+      exam.attempts.set(player.userId, attempt);
+    }
+    return { room, exam, attempt };
+  }
+
+  @SubscribeMessage('room:exam_answer')
+  handleExamAnswer(@ConnectedSocket() client: Socket, @MessageBody() data: { index?: number; answer?: string }) {
+    const session = this.examSession(client);
+    if (!session || session.attempt.submittedAt || !Number.isInteger(data?.index)
+      || typeof data?.answer !== 'string' || data.answer.length > 256) return { status: 'ignored' };
+    const index = data.index!;
+    const question = session.room.questions[index];
+    const answer = data.answer.trim();
+    if (!question || (question.options?.length && answer && !'ABCD'.slice(0, question.options.length).split('').includes(answer))) {
+      return { status: 'ignored' };
+    }
+    if (answer) session.attempt.answers[index] = answer;
+    else delete session.attempt.answers[index];
+    return { status: 'saved' };
+  }
+
+  @SubscribeMessage('room:exam_submit')
+  handleExamSubmit(@ConnectedSocket() client: Socket) {
+    const session = this.examSession(client);
+    if (!session) return { status: 'ignored' };
+    const { room, exam, attempt } = session;
+    if (!attempt.submittedAt) {
+      attempt.submittedAt = Date.now();
+      attempt.durationMs = attempt.submittedAt - exam.startsAt - exam.pausedMs;
+    }
+    if (Array.from(room.players.keys()).every(id => exam.attempts.get(id)?.submittedAt)) {
+      void this.finishGame(room.roomCode);
+    }
+    return { status: 'submitted' };
+  }
+
+  private tiktokReady(roomCode: string): boolean {
+    const live = this.liveIntegration.getLiveStatus(roomCode);
+    return live.provider === 'TIKTOK_LIVE' && live.status === 'CONNECTED';
+  }
+
   private scheduleGameStart(roomCode: string, countdownSec: number) {
     let remaining = countdownSec;
     const room = this.gamesService.roomManager.getRoom(roomCode);
-    if (!room || room.status !== 'WAITING' || !room.totalRounds) return false;
+    if (!room || room.status !== 'WAITING' || room.editingQuiz || !room.totalRounds || (room.isLiveMode && !this.tiktokReady(roomCode))) return false;
 
     room.status = 'STARTING';
     const timerKey = `start_${roomCode}`;
@@ -952,7 +1137,17 @@ export class GamesGateway
       if (remaining < 0) {
         clearInterval(interval);
         this.roomTimers.delete(timerKey);
-        this.startNextRound(roomCode);
+        if (room.isLiveMode && !this.tiktokReady(roomCode)) {
+          room.status = 'WAITING';
+          this.server.to(`game_room_${roomCode}`).emit('room:starting_cancelled');
+          return;
+        }
+        const format = room.quizSettings?.gameplayFormat;
+        if (format === 'EXAM' || format === 'TIMED_RUN') {
+          this.gamesService.roomManager.startExam(room);
+          this.startExamTimer(room);
+          this.broadcastExam(room);
+        } else this.startNextRound(roomCode);
         return;
       }
 
@@ -981,33 +1176,94 @@ export class GamesGateway
       round: roundData.round,
       isLiveMode: room.isLiveMode,
       totalRounds: room.totalRounds,
-      question: {
-        id: roundData.question.id,
-        prompt: roundData.question.prompt,
-        direction: roundData.question.direction,
-        category: roundData.question.category,
-        difficulty: roundData.question.difficulty,
-        audioUrl: roundData.question.audioUrl,
-        options: roundData.question.options,
-        languageCode: roundData.question.languageCode,
-        questionType: roundData.question.questionType,
-        phonetic: roundData.question.phonetic,
-        targetWord: roundData.question.targetWord,
-        hint: roundData.question.hint,
-      },
+      question: this.publicQuestion(roundData.question),
       durationSec: room.roundDurationSec,
       serverTime: Date.now(),
-      deadlineAt: room.roundStartedAt + room.roundDurationSec * 1000,
+      deadlineAt: Number.isFinite(roundDeadline(room)) ? roundDeadline(room) : null,
+      untimed: !room.isLiveMode && room.quizSettings?.roundUntimed,
       roundAnswerCount: 0,
       totalParticipants: room.players.size,
     });
 
-    const roundTimerKey = `round_${roomCode}`;
-    const roundTimer = setTimeout(() => {
-      this.endRound(roomCode);
-    }, room.roundDurationSec * 1000);
+    this.armRoundTimer(room);
+  }
 
-    this.roomTimers.set(roundTimerKey, roundTimer);
+  private armRoundTimer(room: GameRoom) {
+    const deadlineAt = roundDeadline(room);
+    if (Number.isFinite(deadlineAt)) {
+      this.roomTimers.set(`round_${room.roomCode}`, setTimeout(
+        () => this.endRound(room.roomCode), Math.max(0, deadlineAt - Date.now()),
+      ));
+    }
+  }
+
+  private publicQuestion(question: NonNullable<GameRoom['currentQuestion']>) {
+    const { correctAnswer, correctOptionIndex, acceptedAnswers, explanation, ...visible } = question;
+    return visible;
+  }
+
+  private getBattleHistory(room: GameRoom, player: RoomPlayer) {
+    if (room.isLiveMode || (room.status !== 'FINISHED' && room.quizSettings?.showAnswerAfterEach === false)) return [];
+    const answers = this.gamesService.roomManager.getBattleAnswers(player);
+    const revealed = room.status === 'ROUND_SUMMARY' || room.status === 'FINISHED'
+      ? room.currentRound : Math.max(0, room.currentRound - 1);
+    return room.questions.slice(0, room.status === 'FINISHED' ? room.totalRounds : revealed).map((question, index) => {
+      const round = index + 1;
+      const answer = answers?.get(round);
+      const optionIndex = question.options?.length && answer
+        ? ['A', 'B', 'C', 'D'].indexOf(answer.selectedText.toUpperCase()) : -1;
+      const selectedOptionIndex = optionIndex >= 0 && optionIndex < (question.options?.length ?? 0) ? optionIndex : undefined;
+      return {
+        round,
+        part: question.part,
+        prompt: question.prompt,
+        options: question.options,
+        imageUrl: question.imageUrl,
+        ...(room.exam && index === 0 ? { examDurationMs: player.lastResponseTimeMs } : {}),
+        correctOptionIndex: question.correctOptionIndex,
+        correctAnswer: question.correctAnswer,
+        explanation: question.explanation,
+        selectedOptionIndex,
+        skipped: !answer || answer.skipped,
+        ...answer,
+      };
+    });
+  }
+
+  private broadcastBattleHistory(room: GameRoom) {
+    if (room.isLiveMode) return;
+    for (const player of room.players.values()) {
+      if (player.isConnected && !player.isCommenter) {
+        this.server.to(player.socketId).emit('room:battle_history', this.getBattleHistory(room, player));
+      }
+    }
+  }
+
+  private roomRoster(room: GameRoom) {
+    return Array.from(room.players.values()).filter(player => !player.isCommenter).map(
+      ({ userId, displayName, avatar, isHost, isConnected, score, rank, streak, correctCount }) => ({
+        userId, displayName, avatar, isHost, isConnected,
+        ...(!room.exam && room.quizSettings?.showLeaderboard !== false ? { score, rank, streak, correctCount } : {}),
+      }),
+    );
+  }
+
+  private getVisibleBattleRanking(code: string) {
+    const room = this.gamesService.roomManager.getRoom(code);
+    if (!room || room.isLiveMode) return [];
+    if (room.exam || room.quizSettings?.showLeaderboard === false) return this.roomRoster(room);
+    return this.gamesService.roomManager.getInAppLeaderboard(code).map(player => this.publicStanding(player));
+  }
+
+  private publicStanding(player: RoomPlayer) {
+    const { userId, displayName, avatar, rank, score, correctCount, answeredCount, totalResponseTimeMs,
+      streak, username, speedPlacements, isHost, isConnected, isEliminated, lives, team } = player;
+    return { userId, displayName, avatar, rank, score, correctCount, answeredCount, totalResponseTimeMs,
+      streak, username, speedPlacements, isHost, isConnected, isEliminated, lives, team };
+  }
+
+  private getLiveRanking(code: string) {
+    return this.gamesService.roomManager.getCommenterLeaderboard(code).map(player => this.publicStanding(player));
   }
 
   private getRoundReveal(room: GameRoom) {
@@ -1018,11 +1274,12 @@ export class GamesGateway
     const acceptedAnswers = room.isLiveMode && !question?.options?.length
       ? [correctAnswer, ...(question?.acceptedAnswers ?? [])].filter(Boolean).map(normalizeLiveAnswer)
       : undefined;
+    const showAnswer = room.isLiveMode || room.quizSettings?.showAnswerAfterEach !== false;
     return {
-      correctAnswer,
-      correctOptionIndex,
+      correctAnswer: showAnswer ? correctAnswer : undefined,
+      correctOptionIndex: showAnswer ? correctOptionIndex : undefined,
       acceptedAnswers,
-      explanation: question?.explanation ?? '',
+      explanation: showAnswer && room.quizSettings?.showExplanation !== false ? question?.explanation ?? '' : undefined,
       serverTime: Date.now(),
       summaryEndsAt: room.summaryEndsAt,
       liveOptionVotes: room.liveOptionVotes ?? {},
@@ -1032,16 +1289,22 @@ export class GamesGateway
 
   private endRound(roomCode: string) {
     const room = this.gamesService.roomManager.getRoom(roomCode);
-    if (!room || (room.status !== 'IN_ROUND' && room.status !== 'PAUSED')) return;
+    if (!room || room.exam || (room.status !== 'IN_ROUND' && room.status !== 'PAUSED')) return;
     this.clearTimer(`round_${roomCode}`);
 
     room.status = 'ROUND_SUMMARY';
-    // Live quiz phases: stats 5s + checking 2s + reveal 5s. Arena rounds use
-    // checking 2s + reveal 5s.
-    const summaryDurationMs = room.isLiveMode ? 12000 : 7000;
+    const liveTimings: [LiveQuizPhase, number][] = [
+      ['reveal', room.quizSettings?.revealSec ?? 5],
+      ['chart', room.quizSettings?.chartSec ?? 4],
+      ['ranking', room.quizSettings?.rankingSec ?? 5],
+    ];
+    const summaryDurationMs = room.isLiveMode
+      ? liveTimings.reduce((total, [, seconds]) => total + seconds * 1000, 0)
+      : room.quizSettings?.showAnswerAfterEach === false ? 2000 : 7000;
     room.summaryEndsAt = Date.now() + summaryDurationMs;
-    const inAppRanking = this.gamesService.roomManager.getInAppLeaderboard(roomCode);
-    const commenterRanking = this.gamesService.roomManager.getCommenterLeaderboard(roomCode);
+    this.broadcastBattleHistory(room);
+    const inAppRanking = this.getVisibleBattleRanking(roomCode);
+    const commenterRanking = this.getLiveRanking(roomCode);
 
     const reveal = this.getRoundReveal(room);
     this.server.to(`game_room_${roomCode}`).emit('round_ended', {
@@ -1058,22 +1321,38 @@ export class GamesGateway
       summary: {
         round: room.currentRound,
         correctAnswer: reveal.correctAnswer,
-        correctOptionIndex: room.currentQuestion?.correctOptionIndex,
-        explanation: room.currentQuestion?.explanation || '',
+        correctOptionIndex: reveal.correctOptionIndex,
+        explanation: reveal.explanation,
       },
     });
 
     const summaryKey = `summary_${roomCode}`;
-    const summaryTimer = setTimeout(() => {
+    const next = () => {
       this.roomTimers.delete(summaryKey);
       if (room.status !== 'ROUND_SUMMARY') return;
-      if (room.currentRound >= room.totalRounds) {
-        this.finishGame(roomCode);
-      } else {
-        this.startNextRound(roomCode);
+      if (room.currentRound >= room.totalRounds) void this.finishGame(roomCode);
+      else this.startNextRound(roomCode);
+    };
+    if (!room.isLiveMode) {
+      this.roomTimers.set(summaryKey, setTimeout(next, summaryDurationMs));
+      return;
+    }
+    const advancePhase = (index: number) => {
+      if (room.status !== 'ROUND_SUMMARY') return;
+      const timing = liveTimings[index];
+      if (!timing) {
+        next();
+        return;
       }
-    }, summaryDurationMs);
-    this.roomTimers.set(summaryKey, summaryTimer);
+      const [phase, durationSec] = timing;
+      const serverTime = Date.now();
+      room.livePhase = { phase, endsAt: serverTime + durationSec * 1000, durationSec };
+      this.server.to(`game_room_${roomCode}`).emit('live_quiz_phase', {
+        ...room.livePhase, round: room.currentRound, serverTime,
+      });
+      this.roomTimers.set(summaryKey, setTimeout(() => advancePhase(index + 1), durationSec * 1000));
+    };
+    advancePhase(0);
   }
 
   @SubscribeMessage('submit_answer')
@@ -1106,20 +1385,21 @@ export class GamesGateway
       return { status: 'ignored' };
     }
 
-    const { evaluation, player, ranking } = result;
+    const { evaluation, player } = result;
 
     client.emit('answer_result', {
       round: data.round,
       skipped: data.skip === true,
-      evaluation,
+      evaluation: this.gamesService.roomManager.getRoom(code)?.quizSettings?.showAnswerAfterEach !== false
+        ? { ...evaluation, matchedAnswer: undefined, feedbackText: evaluation.isCorrect ? 'Chính xác' : 'Đã ghi nhận' } : undefined,
       currentScore: player.score,
       currentStreak: player.streak,
       rank: player.rank,
     });
 
     const room = this.gamesService.roomManager.getRoom(code);
-    const inAppRanking = this.gamesService.roomManager.getInAppLeaderboard(code);
-    const commenterRanking = this.gamesService.roomManager.getCommenterLeaderboard(code);
+    const inAppRanking = this.getVisibleBattleRanking(code);
+    const commenterRanking = this.getLiveRanking(code);
 
     this.server.to(`game_room_${code}`).emit('live_ranking_update', {
       ranking: inAppRanking,
@@ -1129,7 +1409,7 @@ export class GamesGateway
       top3Commenters: commenterRanking.slice(0, 3),
       roundAnswerCount: room?.roundAnswerCount || 0,
       totalParticipants: room?.players.size || 0,
-      lastAnsweredBy: {
+      lastAnsweredBy: room?.quizSettings?.showLeaderboard === false ? undefined : {
         displayName: player.displayName,
         scoreAdded: evaluation.score,
         isCorrect: evaluation.isCorrect,
@@ -1159,19 +1439,28 @@ export class GamesGateway
     const room = this.gamesService.roomManager.getRoom(code);
     if (!room || room.status === 'FINISHED') return;
 
+    if (room.exam) this.gamesService.roomManager.gradeExam(room);
     room.status = 'FINISHED';
     room.finishedAt = Date.now();
     this.clearTimer(`start_${code}`);
     this.clearTimer(`round_${code}`);
     this.clearTimer(`summary_${code}`);
-    this.server.to(`game_room_${code}`).emit('game_finished', this.getFinalResult(room));
-
+    this.broadcastBattleHistory(room);
+    const final = this.getFinalResult(room);
+    const reviews = room.isLiveMode ? undefined : Object.fromEntries(
+      Array.from(room.players.values(), player => [player.userId, this.getBattleHistory(room, player)]),
+    );
+    this.server.to(`game_room_${code}`).emit('game_finished', final);
     const writes = await Promise.allSettled([
       this.gamesService.prisma.customGameRoom.updateMany({
         where: { roomCode: code, hostUserId: room.hostUserId ?? '' },
-        data: { status: 'COMPLETED', finishedAt: new Date(room.finishedAt) },
+        data: {
+          status: 'COMPLETED', finishedAt: new Date(room.finishedAt),
+          quizResult: room.hadUnverifiedLiveAnswers ? undefined : JSON.parse(JSON.stringify({ final, reviews })),
+        },
       }),
       this.gamesService.persistGameResults(code),
+      ...(room.isLiveMode ? [this.liveIntegration.disconnectRoomLive(code)] : []),
     ]);
     for (const write of writes) {
       if (write.status === 'rejected') this.logger.error(`Could not persist result for room ${code}`, write.reason);
@@ -1188,8 +1477,9 @@ export class GamesGateway
 
   private buildFinalResult(room: GameRoom) {
     const code = room.roomCode;
-    const inAppRanking = this.gamesService.roomManager.getInAppLeaderboard(code);
-    const commenterRanking = this.gamesService.roomManager.getCommenterLeaderboard(code);
+    const inAppRanking = room.isLiveMode || (room.exam && room.quizSettings?.showFinalLeaderboard === false)
+      ? [] : this.gamesService.roomManager.getInAppLeaderboard(code).map(player => this.publicStanding(player));
+    const commenterRanking = this.getLiveRanking(code);
 
     return {
       roomCode: code,
@@ -1197,9 +1487,23 @@ export class GamesGateway
       languageId: room.languageId,
       totalRounds: room.totalRounds,
       playedRounds: room.currentRound,
+      finishedAt: room.finishedAt,
+      questionReview: room.isLiveMode ? room.questions.slice(0, room.currentRound).map((question, index) => ({
+        round: index + 1,
+        part: question.part,
+        prompt: question.prompt,
+        options: question.options,
+        imageUrl: question.imageUrl,
+        correctOptionIndex: question.correctOptionIndex,
+        correctAnswer: question.correctAnswer,
+        explanation: question.explanation,
+      })) : undefined,
       durationMs: room.matchStartedAt !== undefined && room.finishedAt !== undefined
         ? room.finishedAt - room.matchStartedAt : undefined,
-      totalParticipants: inAppRanking.length + commenterRanking.length,
+      totalParticipants: room.isLiveMode ? commenterRanking.length : room.players.size,
+      totalValidComments: room.isLiveMode
+        ? this.gamesService.roomManager.getCommenterLeaderboard(code).reduce((count, player) => count + (player.answeredCount ?? 0), 0)
+        : undefined,
       ranking: inAppRanking,
       inAppRanking,
       commenterRanking,
@@ -1227,8 +1531,8 @@ export class GamesGateway
   private broadcastRanking(roomCode: string) {
     const code = roomCode.toUpperCase();
     const room = this.gamesService.roomManager.getRoom(code);
-    const inAppRanking = this.gamesService.roomManager.getInAppLeaderboard(code);
-    const commenterRanking = this.gamesService.roomManager.getCommenterLeaderboard(code);
+    const inAppRanking = this.getVisibleBattleRanking(code);
+    const commenterRanking = this.getLiveRanking(code);
 
     this.server.to(`game_room_${code}`).emit('live_ranking_update', {
       ranking: inAppRanking,

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { LogIn, AlertCircle, ShieldCheck, Sparkles, Lightbulb } from 'lucide-react';
 import { ForgotPasswordModal } from '../components/auth/ForgotPasswordModal';
@@ -20,6 +20,7 @@ export const LoginPage: React.FC = () => {
   const [socialLoading, setSocialLoading] = useState<'google' | 'facebook' | null>(null);
   const { user, isGuest, loading: authLoading, login, loginWithGoogle, loginWithFacebook } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   // If already authenticated as Admin, auto-redirect to command center
   React.useEffect(() => {
@@ -39,6 +40,11 @@ export const LoginPage: React.FC = () => {
     e.preventDefault();
     setError('');
     setDeviceLimitError(null);
+    if (searchParams.has('passwordChanged')) {
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete('passwordChanged');
+      setSearchParams(nextParams, { replace: true });
+    }
     setLoading(true);
     try {
       await login({ email, password });
@@ -92,6 +98,12 @@ export const LoginPage: React.FC = () => {
                 <span className="font-semibold underline">Hồ sơ → Bảo mật → Quản lý thiết bị</span> để đăng xuất các thiết bị không còn sử dụng.
               </span>
             </div>
+          </div>
+        )}
+
+        {searchParams.get('passwordChanged') === '1' && (
+          <div role="status" className="mb-6 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-800 dark:text-emerald-200 text-sm">
+            Đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới.
           </div>
         )}
 

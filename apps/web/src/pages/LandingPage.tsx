@@ -49,7 +49,7 @@ export const LandingPage: React.FC = () => {
 
       {/* Header */}
       <header className="sticky top-0 z-50 backdrop-blur-xl bg-white/60 dark:bg-slate-950/60 border-b border-slate-200/50 dark:border-slate-800/60 transition-colors duration-300">
-        <div className="px-4 sm:px-6 py-3.5 sm:py-4 max-w-7xl mx-auto w-full flex items-center justify-between">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 w-full mx-auto w-full flex items-center justify-between">
           <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
             <VocabFlowLogo size="md" className="w-8 h-8 sm:w-9 sm:h-9 shadow-md shadow-indigo-500/20" />
             <div className="flex flex-col">
@@ -96,7 +96,7 @@ export const LandingPage: React.FC = () => {
       </header>
 
       {/* Hero Section */}
-      <main className="flex-1 flex flex-col items-center justify-center text-center px-4 pt-12 pb-20 max-w-6xl mx-auto w-full">
+      <main className="flex-1 flex flex-col items-center justify-center text-center px-4 pt-12 pb-20 w-full mx-auto w-full">
         {/* Luminous Top Pill Badge */}
         <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full card-brand-effect overflow-hidden bg-sky-500/[0.08] dark:bg-sky-500/[0.14] border border-sky-400/35 text-sky-700 dark:text-sky-300 text-xs sm:text-sm font-bold mb-8 backdrop-blur-xl leading-normal shadow-xs">
           <Sparkles className="w-4 h-4 text-cyan-500 flex-shrink-0" />
@@ -261,7 +261,7 @@ export const LandingPage: React.FC = () => {
         </div>
 
         {/* 3 Core Pillars Features Highlights */}
-        <div className="w-full max-w-5xl mb-24">
+        <div className="w-full w-full mb-24">
           <div className="text-center mb-12">
             <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white leading-snug mb-3">
               Khoa học học tập vượt trội
@@ -326,7 +326,7 @@ export const LandingPage: React.FC = () => {
         </div>
 
         {/* How It Works Section */}
-        <div className="w-full max-w-5xl mb-24">
+        <div className="w-full w-full mb-24">
           <div className="text-center mb-12">
             <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white leading-snug mb-3">
               Hành trình 3 bước chinh phục từ vựng

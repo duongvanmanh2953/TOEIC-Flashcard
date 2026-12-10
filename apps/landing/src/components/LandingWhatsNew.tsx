@@ -3,7 +3,7 @@ import { Sparkles, Brain, Award, Users, MousePointerClick, TrendingUp, ShieldChe
 
 export const LandingWhatsNew: React.FC = React.memo(() => {
   return (
-    <section id="whats-new" className="py-14 px-4 sm:px-6 max-w-7xl mx-auto w-full border-t border-white/[0.06]">
+    <section id="whats-new" className="py-14 px-4 sm:px-6 w-full mx-auto w-full border-t border-white/[0.06]">
       <div className="space-y-3 mb-10 text-left" data-aos="fade-up">
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/25 text-cyan-300 text-xs font-bold">
           <Sparkles className="w-3.5 h-3.5" />

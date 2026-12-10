@@ -162,7 +162,7 @@ export const AnimalRescueGame: React.FC<AnimalRescueGameProps> = ({
   const remainingChains = severedChains.filter((c) => !c).length;
 
   return (
-    <div className="w-full max-w-5xl mx-auto space-y-4 select-none">
+    <div className="w-full w-full mx-auto space-y-4 select-none">
       {/* 1. TOP HUD BAR: BACK, TITLE, TARGET VOCAB, REWARD */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4 rounded-2xl bg-white border-2 border-slate-200 shadow-xs">
         {/* Back button & Game Title */}

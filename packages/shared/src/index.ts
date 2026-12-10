@@ -93,7 +93,10 @@ export interface ChampionshipResult {
   inAppRanking?: ChampionshipPlayer[];
   commenterRanking?: ChampionshipPlayer[];
   playedRounds?: number;
+  finishedAt?: number;
+  questionReview?: import('./components/arena/QuestionReviewModal').ReviewQuestionItem[];
   totalParticipants?: number;
+  totalValidComments?: number;
   durationMs?: number;
   celebrationDurationSec?: number;
 }
@@ -145,4 +148,16 @@ export interface GalleryAchievement {
 export interface GalleryAwards {
   rewards: GalleryReward[];
   achievements: GalleryAchievement[];
+}
+
+export interface ActivityDay {
+  date: string;
+  count: number;
+  level: number;
+}
+
+export interface ArenaLobbyHours {
+  isOpen: boolean;
+  nextGameTime: string;
+  testMode: boolean;
 }

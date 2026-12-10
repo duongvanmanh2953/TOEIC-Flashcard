@@ -295,7 +295,7 @@ export const SupportCenterPage: React.FC = () => {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-2.5 animate-fade-in p-1 sm:p-2">
+    <div className="w-full mx-auto space-y-2.5 animate-fade-in p-1 sm:p-2">
       {/* Header — Compact & Laptop Friendly */}
       <div className="flex items-center justify-between gap-3 border-b border-slate-200/80 dark:border-slate-800 pb-2 shrink-0">
         <div className="flex items-center gap-2">

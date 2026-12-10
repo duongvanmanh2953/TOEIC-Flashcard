@@ -1,31 +1,24 @@
+import '@vocabflow/shared/src/components/arena/quiz-workspace.css';
+import '@vocabflow/shared/src/components/arena/arena-identity.css';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLearning } from '../../contexts/LearningContext';
-import api from '../../lib/api';
+import api, { extractApiData } from '../../lib/api';
 import {
-  Gamepad2,
-  Clock,
   Zap,
   Users,
   Trophy,
   ArrowRight,
-  Shield,
-  Activity,
-  Sparkles,
   Play,
   Calendar,
-  CheckCircle,
-  X,
   Heart,
-  History,
   PlusCircle,
   Lock,
   Search,
   Hash,
   KeyRound,
   RotateCw,
-  Video,
   LayoutGrid,
   List,
   Pencil,
@@ -34,7 +27,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { useTranslation } from '../../i18n';
-import { VocabFlowLogo, TikTokLogo, TikTokColorLogo } from '@vocabflow/shared';
+import { TikTokLogo, TikTokColorLogo, type ArenaLobbyHours } from '@vocabflow/shared';
 import { CreateCustomRoomModal } from '../../components/games/CreateCustomRoomModal';
 import { EditCustomRoomModal } from '../../components/games/EditCustomRoomModal';
 import { EnterRoomPasswordModal } from '../../components/games/EnterRoomPasswordModal';
@@ -53,12 +46,9 @@ interface ScheduleItem {
 }
 
 interface LobbyData {
-  hoursStatus: {
-    isOpen: boolean;
+  hoursStatus: ArenaLobbyHours & {
     serverTime: string;
-    nextGameTime: string;
     countdownSeconds: number;
-    testMode: boolean;
     timezone: string;
   };
   schedule: ScheduleItem[];
@@ -70,6 +60,7 @@ interface LobbyData {
     playerCount: number;
     currentRound: number;
     totalRounds: number;
+    players: Array<{ userId: string; displayName: string; avatar?: string; score: number; rank: number }>;
   }>;
 }
 
@@ -78,11 +69,14 @@ export const GameLobbyPage: React.FC = () => {
   const { activeLanguage } = useLearning();
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const pendingAction = searchParams.get('arenaAction');
+  const canPlay = Boolean(user && !isGuest);
 
   const [lobbyData, setLobbyData] = useState<LobbyData | null>(null);
   const [countdown, setCountdown] = useState<number>(0);
   const [loading, setLoading] = useState(true);
-  const [latency, setLatency] = useState<number>(38);
+  const [latency, setLatency] = useState<number | null>(null);
   const [favorites, setFavorites] = useState<string[]>(() => {
     try {
       return JSON.parse(localStorage.getItem('vocabflow_fav_games') || '["FOUR_SKILLS_ARENA"]');
@@ -101,7 +95,8 @@ export const GameLobbyPage: React.FC = () => {
   };
 
   const [customRooms, setCustomRooms] = useState<any[]>([]);
-  const [customRoomsLoading, setCustomRoomsLoading] = useState<boolean>(false);
+  const [roomsError, setRoomsError] = useState(false);
+  const [customRoomsLoading, setCustomRoomsLoading] = useState(true);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState<boolean>(false);
   const [createModalInitialType, setCreateModalInitialType] = useState<'PVP' | 'TIKTOK_LIVE'>('PVP');
   const [passwordModalData, setPasswordModalData] = useState<{
@@ -116,15 +111,40 @@ export const GameLobbyPage: React.FC = () => {
   const [roomCategoryTab, setRoomCategoryTab] = useState<'ALL' | 'BATTLE' | 'LIVE' | 'MY_ROOMS'>('ALL');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => {
     try {
-      return (localStorage.getItem('vocabflow_room_view_mode') as 'grid' | 'list') || 'grid';
+      return localStorage.getItem('vocabflow_room_view_mode') === 'grid' ? 'grid' : 'list';
     } catch {
-      return 'grid';
+      return 'list';
     }
   });
   const [currentPage, setCurrentPage] = useState<number>(1);
   const pageSize = 6;
   const [editingRoom, setEditingRoom] = useState<any | null>(null);
   const [isDeletingRoom, setIsDeletingRoom] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!canPlay || (pendingAction !== 'create' && pendingAction !== 'live' && pendingAction !== 'mine')) return;
+    if (pendingAction === 'mine') {
+      setRoomCategoryTab('MY_ROOMS');
+      setCurrentPage(1);
+    } else {
+      setCreateModalInitialType(pendingAction === 'live' ? 'TIKTOK_LIVE' : 'PVP');
+      setIsCreateModalOpen(true);
+    }
+    setSearchParams(params => {
+      const next = new URLSearchParams(params);
+      next.delete('arenaAction');
+      return next;
+    }, { replace: true });
+  }, [canPlay, pendingAction, setSearchParams]);
+
+  const requestLobbyAction = (action: 'create' | 'live' | 'mine', reason: string) => {
+    setSearchParams(params => {
+      const next = new URLSearchParams(params);
+      next.set('arenaAction', action);
+      return next;
+    }, { replace: true });
+    if (!canPlay) promptLogin(reason);
+  };
 
   const handleToggleViewMode = (mode: 'grid' | 'list') => {
     setViewMode(mode);
@@ -169,9 +189,12 @@ export const GameLobbyPage: React.FC = () => {
         signal: controller.signal,
       });
       const list = res?.data?.data || res?.data || res;
-      if (!controller.signal.aborted && Array.isArray(list)) setCustomRooms(list);
+      if (controller.signal.aborted) return;
+      if (!Array.isArray(list)) throw new Error('Danh sách phòng không hợp lệ.');
+      setCustomRooms(list);
+      setRoomsError(false);
     } catch (err) {
-      if (!controller.signal.aborted) console.error('Failed to fetch custom rooms:', err);
+      if (!controller.signal.aborted) setRoomsError(true);
     } finally {
       if (!controller.signal.aborted) setCustomRoomsLoading(false);
     }
@@ -185,7 +208,7 @@ export const GameLobbyPage: React.FC = () => {
       roomsRequest.current?.abort();
       clearInterval(interval);
     };
-  }, [fetchCustomRooms]);
+  }, [fetchCustomRooms, user?.id]);
 
   useEffect(() => {
     fetchLobby();
@@ -200,7 +223,9 @@ export const GameLobbyPage: React.FC = () => {
   };
 
   const handleJoinCustomRoom = (room: any) => {
-    if (room.hasPassword) {
+    const owner = user?.id && user.id === (room.hostUserId || room.host?.id);
+    const watch = !owner && (room.isLiveMode || isGuest || !user);
+    if (room.hasPassword && !owner && !watch) {
       setPasswordModalData({
         isOpen: true,
         roomCode: room.roomCode,
@@ -209,7 +234,7 @@ export const GameLobbyPage: React.FC = () => {
       });
     } else {
       const liveQuery = room.isLiveMode ? '&type=live' : '';
-      navigate(`/games/room/${room.roomCode}?mode=${room.gameMode}&lang=${room.languageId || activeLanguage.id}${liveQuery}`);
+      navigate(`/games/room/${room.roomCode}?mode=${room.gameMode}&lang=${room.languageId || activeLanguage.id}${liveQuery}${watch ? '&view=spectator' : ''}`);
     }
   };
 
@@ -217,7 +242,7 @@ export const GameLobbyPage: React.FC = () => {
     e.preventDefault();
     if (!quickJoinCode.trim()) return;
     const cleanCode = quickJoinCode.replace(/\s/g, '').toUpperCase();
-    navigate(`/games/room/${encodeURIComponent(cleanCode)}`);
+    navigate(`/games/room/${encodeURIComponent(cleanCode)}${isGuest || !user ? '?view=spectator' : ''}`);
   };
 
   // Countdown timer tick
@@ -237,7 +262,7 @@ export const GameLobbyPage: React.FC = () => {
       const measuredLatency = Date.now() - t0;
       setLatency(measuredLatency);
 
-      const data = res?.data || res;
+      const data = extractApiData<LobbyData | null>(res, null);
       setLobbyData(data);
       setCountdown(data?.hoursStatus?.countdownSeconds ?? 0);
     } catch (err) {
@@ -254,88 +279,68 @@ export const GameLobbyPage: React.FC = () => {
     return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
-  const getLatencyBadge = (ms: number) => {
-    if (ms < 80) {
-      return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          {t('games.latencyExcellent', 'Cực tốt')} ({ms}ms)
-        </span>
-      );
-    }
-    if (ms <= 150) {
-      return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/25">
-          <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
-          {t('games.latencyGood', 'Tốt')} ({ms}ms)
-        </span>
-      );
-    }
-    return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25">
-        <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-        {t('games.latencyFair', 'Bình thường')} ({ms}ms)
-      </span>
-    );
-  };
-
-  const handleJoinGame = (gameMode: string, roomCode?: string) => {
-    if (isGuest || !user) {
-      promptLogin('Đăng nhập để tham gia đấu trường đối kháng và ghi danh trên Bảng Xếp Hạng Fair-Play');
-      return;
-    }
-    const targetRoom = roomCode || `auto_${gameMode}`;
+  const handleJoinGame = (gameMode: string) => {
+    const targetRoom = `auto_${gameMode}`;
     const langParam = activeLanguage.id;
     navigate(`/games/room/${targetRoom}?mode=${gameMode}&lang=${langParam}`);
   };
 
-  const isOpen = lobbyData?.hoursStatus?.isOpen;
+  const isOpen = Boolean(lobbyData?.hoursStatus?.isOpen || lobbyData?.hoursStatus?.testMode);
+  const nextGameTime = lobbyData?.hoursStatus?.nextGameTime;
+
+  const showBattleRooms = () => {
+    setRoomCategoryTab('BATTLE');
+    setCurrentPage(1);
+  };
+
+  const activeCombatants = (lobbyData?.activeRooms ?? []).flatMap((room) =>
+    room.players.map((player) => ({
+      ...player, roomCode: room.roomCode, roomTitle: room.title, gameMode: room.gameMode,
+    })),
+  ).sort((a: any, b: any) => (b.score ?? 0) - (a.score ?? 0)).slice(0, 8);
 
   return (
-    <div className="space-y-8 pb-16 animate-fade-in">
+    <div className="quiz-discovery space-y-8 pb-16">
       {/* Arena title, learning space and operating window */}
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-        <div className="grid gap-5 bg-indigo-950 bg-cover bg-center p-5 text-white sm:p-6 md:grid-cols-[1fr_auto] md:items-center"
-          style={{ backgroundImage: 'linear-gradient(90deg, #171437 0%, #171437e8 40%, #1714378c 100%), url(/game-assets/arena/arena-game-stage-bg.jpg)' }}>
-          <div>
-            <h1 className="flex items-center gap-3 text-2xl font-bold text-white sm:text-3xl">
-              <Gamepad2 aria-hidden="true" className="h-6 w-6 shrink-0 text-indigo-300" />
-              Đấu trường AI
-            </h1>
-            <p className="mt-2 text-sm text-indigo-100">
-              Thi phản xạ từ vựng và so tài cùng bạn bè.
-            </p>
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-indigo-100">
-              <span className="inline-flex items-center gap-2">
-                <CountryFlag languageId={activeLanguage.id} countryCode={activeLanguage.countryCode} size="xs" />
-                {activeLanguage.name}
-              </span>
-              {lobbyData && getLatencyBadge(latency)}
-              {lobbyData?.hoursStatus?.testMode && <span>Chế độ kiểm thử</span>}
-              <Link to="/leaderboard" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 font-semibold text-amber-200 hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-amber-300">
-                <Trophy className="h-4 w-4" aria-hidden="true" /> Bảng xếp hạng
-              </Link>
-            </div>
-          </div>
-          <div className="rounded-xl border border-indigo-400/30 bg-indigo-950 px-4 py-3 text-indigo-100">
-            <p className="flex items-center gap-2 text-sm font-semibold">
-              <Clock aria-hidden="true" className="h-4 w-4" />
-              {loading ? 'Đang tải lịch đấu' : !lobbyData ? 'Chưa tải được lịch đấu' : isOpen ? 'Đang mở trận định kỳ' : 'Trận định kỳ mở sau'}
-            </p>
-            {lobbyData && (
-              <p className="mt-1 text-2xl font-bold tabular-nums text-white">{formatCountdown(countdown)}</p>
-            )}
-            <p className="mt-1 text-xs">19:00–22:00 (GMT+7)</p>
+      <header className="learning-feature arena-feature arena-feature--discovery">
+        <div className="arena-feature-copy">
+          <p className="arena-feature-context">
+            <CountryFlag languageId={activeLanguage.id} countryCode={activeLanguage.countryCode} size="xs" />
+            {activeLanguage.name}
+          </p>
+          <h1>Đấu trường VocabFlow</h1>
+          <p>Thử sức với quiz ngôn ngữ, đấu cùng bạn bè và ghi danh trên Bảng Vàng.</p>
+          <div className="arena-feature-actions">
+            <a href="#quiz-rooms" className="arena-action" onClick={showBattleRooms}>
+              Tìm phòng đấu <ArrowRight size={16} aria-hidden="true" />
+            </a>
+            <Link to="/leaderboard" className="arena-action arena-action--secondary"><Trophy size={16} aria-hidden="true" /> Bảng Vàng</Link>
           </div>
         </div>
+      </header>
 
+      <section className="arena-live-standings" aria-labelledby="arena-live-standings-title">
+        <div className="arena-live-standings-heading">
+          <div><span className="arena-live-dot" /><h2 id="arena-live-standings-title">Đang thi đấu</h2><p>Những đấu sĩ đang tranh hạng trong các phòng trực tiếp.</p></div>
+          <span className="arena-live-count">{activeCombatants.length} người chơi</span>
+        </div>
+        {activeCombatants.length ? <ol>{activeCombatants.map((player: any, index: number) => <li key={`${player.roomCode}-${player.userId}`}>
+          <span className="arena-live-rank">{index + 1}</span>
+          <span className="arena-live-avatar">{player.avatar ? <img src={player.avatar} alt="" /> : player.displayName?.slice(0, 1) || '?'}</span>
+          <span className="arena-live-player"><strong>{player.displayName}</strong><small>{player.roomTitle}</small></span>
+          <span className="arena-live-score">{(player.score ?? 0).toLocaleString()} <small>điểm</small></span>
+          <Link to={`/games/room/${player.roomCode}`} aria-label={`Xem trận ${player.roomTitle}`}><Play size={16} /></Link>
+        </li>)}</ol> : <p className="arena-live-empty">Chưa có bảng điểm trực tiếp. Mở một phòng đấu để tên các đấu sĩ xuất hiện tại đây.</p>}
+      </section>
+
+      <section className="arena-room-entry" aria-labelledby="room-entry-title">
         {/* Create and join rooms */}
-        <div className="flex flex-col gap-3 border-t border-slate-200 p-5 dark:border-slate-800 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+        <div className="arena-room-entry-layout">
           <div>
-            <h2 className="font-semibold text-slate-900 dark:text-white">Đấu cùng bạn bè</h2>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Tạo phòng hoặc tham gia bằng mã mời.</p>
+            <h2 id="room-entry-title" className="font-semibold text-slate-900 dark:text-white">Đấu cùng bạn bè</h2>
+            <p className="arena-room-entry-description mt-1 text-sm text-slate-600 dark:text-slate-300">Tạo phòng hoặc tham gia bằng mã mời.</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="arena-room-entry-actions">
             <form onSubmit={handleQuickJoin} className="flex w-fit max-w-full items-center gap-2">
               <div className="relative w-36 min-w-0">
                 <Hash className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -347,7 +352,7 @@ export const GameLobbyPage: React.FC = () => {
                   maxLength={16}
                   autoCapitalize="characters"
                   aria-label="Mã phòng"
-                  className="w-full min-h-11 rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm font-semibold uppercase text-slate-900 placeholder:normal-case focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  className="w-full min-h-11 rounded-xl learning-field border pl-9 pr-3 text-sm font-semibold uppercase text-slate-900 placeholder:normal-case dark:text-white"
                 />
               </div>
               <button
@@ -355,20 +360,13 @@ export const GameLobbyPage: React.FC = () => {
                 disabled={!quickJoinCode.trim()}
                 className="min-h-11 shrink-0 rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-900 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50 dark:border-slate-700 dark:text-white dark:hover:bg-slate-800"
               >
-                Tham gia
+                {isGuest || !user ? 'Xem màn đấu' : 'Tham gia phòng'}
               </button>
             </form>
 
             <button
-              onClick={() => {
-                if (isGuest || !user) {
-                  promptLogin('Đăng nhập để tạo phòng đấu riêng');
-                  return;
-                }
-                setCreateModalInitialType('PVP');
-                setIsCreateModalOpen(true);
-              }}
-              className="btn-glass-primary flex min-h-11 w-full items-center justify-center gap-2 sm:w-auto"
+              onClick={() => requestLobbyAction('create', 'Đăng nhập để tạo phòng đấu riêng')}
+              className="arena-action arena-control"
             >
               <PlusCircle className="w-4 h-4" />
               <span>Tạo phòng</span>
@@ -377,115 +375,23 @@ export const GameLobbyPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 3. Tonights Games Schedule Matrix */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-            <Calendar className="w-5 h-5 text-indigo-500" />
-            <span>{t('games.tonightsGames', "TONIGHT'S GAMES")}</span>
-          </h2>
-          {user && !isGuest && isOpen && (
-            <button type="button" onClick={() => handleJoinGame(favorites[0] || 'FOUR_SKILLS_ARENA')}
-              className="min-h-11 rounded-lg px-3 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-indigo-300 dark:hover:bg-slate-800">
-              Chơi lại nhanh
-            </button>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {lobbyData?.schedule?.map((item) => (
-            <div
-              key={item.gameMode}
-              className="p-5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:border-indigo-500/50 transition space-y-4 flex flex-col justify-between relative"
-            >
-              {/* Favorite Heart Button */}
-              <button
-                onClick={(e) => toggleFavorite(item.gameMode, e)}
-                className={`absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-lg border transition focus-visible:ring-2 focus-visible:ring-indigo-500 ${favorites.includes(item.gameMode)
-                    ? 'bg-rose-500/15 border-rose-500/40 text-rose-400'
-                    : 'bg-slate-800/40 border-slate-700/60 text-slate-400 hover:text-white'
-                  }`}
-                aria-pressed={favorites.includes(item.gameMode)}
-                title={favorites.includes(item.gameMode) ? 'Bỏ yêu thích' : 'Lưu vào game yêu thích'}
-              >
-                <Heart className={`w-3.5 h-3.5 ${favorites.includes(item.gameMode) ? 'fill-current' : ''}`} />
-              </button>
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-2 pr-11">
-                  <span className="text-xs tabular-nums font-bold px-2.5 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                    {item.scheduleTime} ({item.durationMinutes}m)
-                  </span>
-                  <span className="text-xs font-bold text-amber-700 dark:text-amber-300 flex items-center gap-1">
-                    <Zap className="w-3.5 h-3.5" />
-                    {item.scoreMultiplier}x Multiplier
-                  </span>
-                </div>
-
-                <h3 className="text-base font-black text-slate-900 dark:text-white">
-                  {item.title}
-                </h3>
-
-                <p className="text-xs text-slate-600 dark:text-slate-300 font-medium line-clamp-2">
-                  {item.gameMode === 'TRANSLATION_RUSH'
-                    ? t('games.translationRush.multilingualDesc', 'Dịch nhanh từ vựng theo ngôn ngữ đang học.')
-                    : item.gameMode === 'WORD_BLITZ'
-                      ? t('games.wordBlitz.desc', 'Phản xạ tìm từ đồng nghĩa, trái nghĩa cấp tốc.')
-                      : item.gameMode === 'SENTENCE_SPRINT'
-                        ? t('games.sentenceSprint.desc', 'Sáng tạo câu hoàn chỉnh chuẩn ngữ cảnh.')
-                        : item.gameMode === 'MISSING_WORD'
-                          ? t('games.missingWord.desc', 'Điền từ khuyết chính xác vào câu.')
-                          : item.gameMode === 'LISTENING_RUSH'
-                            ? t('games.listeningRush.desc', 'Nghe audio chuẩn và gõ lại câu chính xác.')
-                            : t('games.synonymBattle.desc', 'Đấu trí tìm từ đồng nghĩa.')}
-                </p>
-
-                <div className="flex items-center gap-3 text-[11px] text-slate-500 font-medium pt-1">
-                  <span>{item.questionCount} câu hỏi/trận</span>
-                  <span>•</span>
-                  <span className="uppercase font-bold">{item.difficulty}</span>
-                </div>
-              </div>
-
-              <button
-                onClick={() => handleJoinGame(item.gameMode)}
-                disabled={!isOpen && !lobbyData?.hoursStatus?.testMode}
-                className={`w-full min-h-11 py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition ${isOpen || lobbyData?.hoursStatus?.testMode
-                    ? 'btn-glass-primary'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
-                  }`}
-              >
-                <Play className="w-3.5 h-3.5 fill-current" />
-                <span>
-                  {isOpen || lobbyData?.hoursStatus?.testMode
-                    ? t('games.joinGame', 'VÀO PHÒNG THI ĐẤU')
-                    : 'Chưa Tới Giờ Đấu'}
-                </span>
-              </button>
-            </div>
-          ))}
-        </div>
-      </div>
-
       {/* 4. Custom & Community Battle Rooms Section (PROMPT 1) */}
-      <div className="space-y-4 pt-2">
+      <section id="quiz-rooms" className="arena-room-directory space-y-4" aria-labelledby="room-directory-title">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
-            <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
+            <h2 id="room-directory-title" className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <Users className="w-5 h-5 text-indigo-500" />
               <span>Phòng đấu cộng đồng</span>
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Tự tạo phòng riêng, mời bạn bè cùng thi đấu hoặc tham gia các phòng đấu tự do 24/7
+            <p className="arena-directory-description">
+              Chọn phòng Battle để thi đấu hoặc phòng Live để theo dõi.
             </p>
           </div>
 
           <div className="flex items-center gap-2">
             <button
-              onClick={() => {
-                setCreateModalInitialType('TIKTOK_LIVE');
-                setIsCreateModalOpen(true);
-              }}
-              className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-900 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:text-white dark:hover:bg-slate-800"
+              onClick={() => requestLobbyAction('live', 'Đăng nhập để tổ chức TikTok Live')}
+              className="arena-control flex min-h-11 items-center gap-2 rounded-xl border px-4 text-sm font-semibold"
             >
               <TikTokColorLogo className="w-4 h-4" />
               <span>Tạo phòng Live</span>
@@ -500,10 +406,11 @@ export const GameLobbyPage: React.FC = () => {
           </div>
         </div>
 
+        {roomsError && <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">Chưa cập nhật được danh sách phòng. <button type="button" className="min-h-11 px-2 font-semibold underline" onClick={fetchCustomRooms}>Thử lại</button></p>}
         {/* Tabs, Search and Filter Controls */}
         <div className="space-y-3">
           {/* 1. Category Tabs & View Switcher */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="arena-room-toolbar">
             {/* Category Tabs: Tất cả, Phòng Đấu, Phòng Live, Phòng của tôi */}
             {(() => {
               const allRooms = customRooms;
@@ -512,18 +419,15 @@ export const GameLobbyPage: React.FC = () => {
               const myCount = user ? allRooms.filter((r) => r.host?.id === user.id || r.hostUserId === user.id).length : 0;
 
               return (
-                <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80">
+                <div className="arena-room-tabs">
                   <button
                     type="button"
                     onClick={() => { setRoomCategoryTab('ALL'); setCurrentPage(1); }}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-                      roomCategoryTab === 'ALL'
-                        ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                    }`}
+                    aria-pressed={roomCategoryTab === 'ALL'}
+                    className="flex items-center gap-1.5 font-semibold"
                   >
                     <span>Tất cả</span>
-                    <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold">
+                    <span className="px-1.5 py-0.2 rounded-full text-[11px] bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold">
                       {allRooms.length}
                     </span>
                   </button>
@@ -531,14 +435,11 @@ export const GameLobbyPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => { setRoomCategoryTab('BATTLE'); setCurrentPage(1); }}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-                      roomCategoryTab === 'BATTLE'
-                        ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                    }`}
+                    aria-pressed={roomCategoryTab === 'BATTLE'}
+                    className="flex items-center gap-1.5 font-semibold"
                   >
                     <span>Phòng Đấu</span>
-                    <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold">
+                    <span className="px-1.5 py-0.2 rounded-full text-[11px] bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold">
                       {battleCount}
                     </span>
                   </button>
@@ -546,37 +447,24 @@ export const GameLobbyPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => { setRoomCategoryTab('LIVE'); setCurrentPage(1); }}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-                      roomCategoryTab === 'LIVE'
-                        ? 'bg-white dark:bg-slate-900 text-rose-500 dark:text-rose-400 shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                    }`}
+                    aria-pressed={roomCategoryTab === 'LIVE'}
+                    className="flex items-center gap-1.5 font-semibold"
                   >
                     <TikTokLogo className="w-3 h-3 text-rose-500" />
                     <span>Phòng Live</span>
-                    <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-500/10 text-rose-500 font-semibold">
+                    <span className="px-1.5 py-0.2 rounded-full text-[11px] bg-rose-500/10 text-rose-500 font-semibold">
                       {liveCount}
                     </span>
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => {
-                      if (!user || isGuest) {
-                        promptLogin('Đăng nhập để xem danh sách phòng của bạn');
-                        return;
-                      }
-                      setRoomCategoryTab('MY_ROOMS');
-                      setCurrentPage(1);
-                    }}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-                      roomCategoryTab === 'MY_ROOMS'
-                        ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                    }`}
+                    onClick={() => requestLobbyAction('mine', 'Đăng nhập để xem danh sách phòng của bạn')}
+                    aria-pressed={roomCategoryTab === 'MY_ROOMS'}
+                    className="flex items-center gap-1.5 font-semibold"
                   >
                     <span>Phòng của tôi</span>
-                    <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold">
+                    <span className="px-1.5 py-0.2 rounded-full text-[11px] bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold">
                       {myCount}
                     </span>
                   </button>
@@ -584,39 +472,11 @@ export const GameLobbyPage: React.FC = () => {
               );
             })()}
 
-            {/* View Mode Toggle: Grid vs List */}
-            <div className="flex items-center gap-1 self-end sm:self-auto p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-              <button
-                type="button"
-                onClick={() => handleToggleViewMode('grid')}
-                className={`p-2 rounded-lg transition cursor-pointer ${
-                  viewMode === 'grid'
-                    ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-white shadow-xs'
-                    : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-                }`}
-                title="Xem theo ô lưới"
-                aria-label="Xem theo ô lưới"
-              >
-                <LayoutGrid className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => handleToggleViewMode('list')}
-                className={`p-2 rounded-lg transition cursor-pointer ${
-                  viewMode === 'list'
-                    ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-white shadow-xs'
-                    : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-                }`}
-                title="Xem theo danh sách"
-                aria-label="Xem theo danh sách"
-              >
-                <List className="w-4 h-4" />
-              </button>
-            </div>
+
           </div>
 
           {/* Search and Mode Filter Bar */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 dark:border-slate-800 dark:bg-slate-900">
+          <div className="arena-room-filters">
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative flex-1 min-w-[160px] sm:min-w-[220px]">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -629,7 +489,7 @@ export const GameLobbyPage: React.FC = () => {
                   }}
                   placeholder="Tìm tên hoặc mã phòng..."
                   aria-label="Tìm tên hoặc mã phòng"
-                  className="w-full min-h-10 pl-9 pr-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+                  className="w-full min-h-10 pl-9 pr-3 rounded-xl learning-field border text-sm text-slate-900 dark:text-white placeholder-slate-500 dark:placeholder-slate-400"
                 />
               </div>
 
@@ -653,6 +513,29 @@ export const GameLobbyPage: React.FC = () => {
                   { value: 'LISTENING_RUSH', label: 'Luyện Nghe Bắt Âm' },
                 ]}
               />
+              {/* View Mode Toggle: Grid vs List */}
+              <div className="arena-room-layout-switch">
+                <button
+                  type="button"
+                  onClick={() => handleToggleViewMode('grid')}
+                  className="grid place-items-center rounded-lg"
+                  aria-pressed={viewMode === 'grid'}
+                  title="Xem theo ô lưới"
+                  aria-label="Xem theo ô lưới"
+                >
+                  <LayoutGrid className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleToggleViewMode('list')}
+                  className="grid place-items-center rounded-lg"
+                  aria-pressed={viewMode === 'list'}
+                  title="Xem theo danh sách"
+                  aria-label="Xem theo danh sách"
+                >
+                  <List className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -681,34 +564,34 @@ export const GameLobbyPage: React.FC = () => {
             return matchesMode && matchesSearch;
           }).sort((a, b) => Number(Boolean(b.isLiveMode)) - Number(Boolean(a.isLiveMode)));
 
+          if (!customRooms.length && customRoomsLoading) {
+            return <p className="arena-directory-description px-3 py-5" role="status">Đang tải danh sách phòng…</p>;
+          }
+          if (!customRooms.length && roomsError) return null;
           if (filtered.length === 0) {
             return (
-              <div className="p-8 rounded-3xl bg-slate-900/60 border border-slate-800 text-center space-y-3">
+              <div className="quiz-room-card arena-room-empty p-8 rounded-xl border text-center space-y-3">
                 <Users className="w-10 h-10 text-slate-600 mx-auto" />
-                <h3 className="text-sm font-black text-white">
+                <h3 className="text-sm font-black text-[var(--quiz-ink)]">
                   {roomCategoryTab === 'MY_ROOMS'
                     ? 'Bạn chưa tạo phòng đấu nào'
                     : 'Chưa có phòng đấu mở nào phù hợp'}
                 </h3>
-                <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                  {roomCategoryTab === 'MY_ROOMS'
-                    ? 'Hãy tạo phòng đấu riêng của bạn ngay bây giờ để mời bạn bè vào so tài!'
-                    : 'Hãy là người đầu tiên tạo phòng đấu riêng và rủ bạn bè vào so tài phản xạ tiếng Anh!'}
+                <p className="text-xs text-[var(--quiz-muted)] max-w-sm mx-auto">
+                  {customRoomFilter !== 'ALL' || customRoomSearch
+                    ? 'Thử từ khóa khác hoặc chọn tất cả chế độ.'
+                    : 'Tạo phòng mới và gửi mã mời cho bạn bè.'}
                 </p>
                 <button
                   type="button"
-                  onClick={() => {
-                    if (roomCategoryTab !== 'LIVE' && (isGuest || !user)) {
-                      promptLogin('Đăng nhập để tạo phòng');
-                      return;
-                    }
-                    setCreateModalInitialType(roomCategoryTab === 'LIVE' ? 'TIKTOK_LIVE' : 'PVP');
-                    setIsCreateModalOpen(true);
-                  }}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer shadow-md shadow-indigo-600/20"
+                  onClick={() => requestLobbyAction(
+                    roomCategoryTab === 'LIVE' ? 'live' : 'create',
+                    'Đăng nhập để tạo phòng',
+                  )}
+                  className="arena-action"
                 >
                   <PlusCircle className="w-4 h-4" />
-                  <span>Tạo Phòng Mới Ngay</span>
+                  <span>Tạo phòng</span>
                 </button>
               </div>
             );
@@ -730,16 +613,13 @@ export const GameLobbyPage: React.FC = () => {
                     return (
                       <div
                         key={room.id || room.roomCode}
-                        className={`p-4 rounded-2xl border hover:border-indigo-500/70 transition-colors space-y-3 flex flex-col justify-between ${
-                          room.isLiveMode
-                            ? 'dark bg-[#151e40] text-white border-indigo-400/40 bg-[url(/game-assets/arena/signal-alloy.webp)] bg-cover bg-blend-soft-light'
-                            : 'bg-white dark:bg-slate-900/90 border-slate-200 dark:border-slate-800'
-                        }`}
+                        data-live={room.isLiveMode}
+                        className="quiz-room-card quiz-room-card-grid p-4 rounded-xl border transition-colors space-y-3 flex flex-col justify-between"
                       >
                         <div className="space-y-2">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                              <span className="font-mono text-xs font-black px-2 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
+                              <span className="arena-room-code text-xs font-bold px-2 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
                                 #{room.roomCode}
                               </span>
                               {room.hasPassword && (
@@ -856,9 +736,9 @@ export const GameLobbyPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleJoinCustomRoom(room)}
-                          className="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md shadow-indigo-600/20 transition flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="arena-room-link w-full justify-center"
                         >
-                          <span>Tham Gia</span>
+                          <span>{isHost ? 'Mở phòng' : room.isLiveMode || isGuest || !user ? 'Xem màn đấu' : 'Tham gia phòng'}</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </button>
                       </div>
@@ -869,23 +749,20 @@ export const GameLobbyPage: React.FC = () => {
 
               {/* VIEW 2: LIST VIEW */}
               {viewMode === 'list' && (
-                <div className="space-y-2">
+                <div className="arena-room-list">
                   {paginatedRooms.map((room) => {
                     const isHost = Boolean(user && (room.host?.id === user.id || room.hostUserId === user.id));
 
                     return (
                       <div
                         key={room.id || room.roomCode}
-                        className={`p-3.5 rounded-2xl border transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                          room.isLiveMode
-                            ? 'dark bg-[#151e40] text-white border-indigo-400/40'
-                            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
-                        }`}
+                        data-live={room.isLiveMode}
+                        className="quiz-room-card arena-room-row p-3.5 rounded-xl border transition flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                       >
                         {/* Left: Code, Info */}
                         <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 shrink-0">
-                            <span className="font-mono text-xs font-black px-2 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
+                            <span className="arena-room-code text-xs font-bold px-2 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
                               #{room.roomCode}
                             </span>
                             {room.languageId && (
@@ -899,12 +776,12 @@ export const GameLobbyPage: React.FC = () => {
                                 {room.title}
                               </h3>
                               {room.hasPassword && (
-                                <span className="p-0.5 rounded bg-amber-500/10 text-amber-500 text-[10px]" title="Có mật khẩu">
+                                <span className="p-0.5 rounded bg-amber-500/10 text-amber-500 text-[11px]" title="Có mật khẩu">
                                   <Lock className="w-3 h-3" />
                                 </span>
                               )}
                               {room.isLiveMode && (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-rose-500/15 text-rose-400 text-[10px] font-black">
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-rose-500/15 text-rose-400 text-[11px] font-black">
                                   <TikTokLogo className="w-2.5 h-2.5" />
                                   <span>LIVE</span>
                                 </span>
@@ -946,7 +823,7 @@ export const GameLobbyPage: React.FC = () => {
                         </div>
 
                         {/* Right: Player count & Actions */}
-                        <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800">
+                        <div className="arena-room-row-actions flex items-center justify-between sm:justify-end gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800">
                           <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
                             {room.playerCount ?? room.participants?.length ?? 0}
                             {!room.isLiveMode && `/${room.maxPlayers || 8}`} người
@@ -980,9 +857,9 @@ export const GameLobbyPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleJoinCustomRoom(room)}
-                              className="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md shadow-indigo-600/20 transition flex items-center gap-1.5 cursor-pointer"
+                              className="arena-room-link"
                             >
-                              <span>Tham Gia</span>
+                              <span>{isHost ? 'Mở phòng' : room.isLiveMode || isGuest || !user ? 'Xem màn đấu' : 'Tham gia phòng'}</span>
                               <ArrowRight className="w-3.5 h-3.5" />
                             </button>
                           </div>
@@ -1041,7 +918,104 @@ export const GameLobbyPage: React.FC = () => {
             </div>
           );
         })()}
-      </div>
+      </section>
+
+      {/* 3. Tonights Games Schedule Matrix */}
+      <section className="arena-schedule space-y-4" aria-labelledby="arena-schedule-title">
+        <div className="arena-schedule-heading">
+          <h2 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+            <Calendar className="w-5 h-5 text-indigo-500" />
+            <span id="arena-schedule-title">Lịch đấu hôm nay</span>
+          </h2>
+          <div className="flex flex-wrap items-center justify-end gap-2 text-sm text-slate-600 dark:text-slate-300">
+            {loading ? <span role="status">Đang tải lịch đấu…</span> : !lobbyData ? <span role="alert">Chưa tải được lịch đấu.</span> : (
+              <>
+                <span className="tabular-nums">{isOpen ? 'Đang mở' : nextGameTime ? `Mở lúc ${nextGameTime} · còn ${formatCountdown(countdown)}` : `Mở sau ${formatCountdown(countdown)}`}</span>
+                {latency != null && <span className="arena-latency">Độ trễ {latency} ms</span>}
+              </>
+            )}
+          </div>
+          {user && !isGuest && isOpen && (
+            <button type="button" onClick={() => handleJoinGame(favorites[0] || 'FOUR_SKILLS_ARENA')}
+              className="min-h-11 rounded-lg px-3 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-indigo-300 dark:hover:bg-slate-800">
+              Chơi lại nhanh
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {lobbyData?.schedule?.map((item) => (
+            <div
+              key={item.gameMode}
+              className="quiz-room-card arena-scheduled-match p-4 rounded-xl border space-y-3 flex flex-col justify-between relative"
+            >
+              {/* Favorite Heart Button */}
+              <button
+                onClick={(e) => toggleFavorite(item.gameMode, e)}
+                className={`absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-lg border transition focus-visible:ring-2 focus-visible:ring-indigo-500 ${favorites.includes(item.gameMode)
+                    ? 'bg-rose-500/15 border-rose-500/40 text-rose-400'
+                    : 'bg-slate-800/40 border-slate-700/60 text-slate-400 hover:text-white'
+                  }`}
+                aria-pressed={favorites.includes(item.gameMode)}
+                title={favorites.includes(item.gameMode) ? 'Bỏ yêu thích' : 'Lưu vào game yêu thích'}
+              >
+                <Heart className={`w-3.5 h-3.5 ${favorites.includes(item.gameMode) ? 'fill-current' : ''}`} />
+              </button>
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2 pr-11">
+                  <span className="text-xs tabular-nums font-bold px-2.5 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                    {item.scheduleTime} ({item.durationMinutes}m)
+                  </span>
+                  <span className="text-xs font-bold text-amber-700 dark:text-amber-300 flex items-center gap-1">
+                    <Zap className="w-3.5 h-3.5" />
+                    ×{item.scoreMultiplier} điểm
+                  </span>
+                </div>
+
+                <h3 className="text-base font-black text-slate-900 dark:text-white">
+                  {item.title}
+                </h3>
+
+                <p className="text-xs text-slate-600 dark:text-slate-300 font-medium line-clamp-2">
+                  {item.gameMode === 'TRANSLATION_RUSH'
+                    ? t('games.translationRush.multilingualDesc', 'Dịch nhanh từ vựng theo ngôn ngữ đang học.')
+                    : item.gameMode === 'WORD_BLITZ'
+                      ? t('games.wordBlitz.desc', 'Phản xạ tìm từ đồng nghĩa, trái nghĩa cấp tốc.')
+                      : item.gameMode === 'SENTENCE_SPRINT'
+                        ? t('games.sentenceSprint.desc', 'Sáng tạo câu hoàn chỉnh chuẩn ngữ cảnh.')
+                        : item.gameMode === 'MISSING_WORD'
+                          ? t('games.missingWord.desc', 'Điền từ khuyết chính xác vào câu.')
+                          : item.gameMode === 'LISTENING_RUSH'
+                            ? t('games.listeningRush.desc', 'Nghe audio chuẩn và gõ lại câu chính xác.')
+                            : t('games.synonymBattle.desc', 'Đấu trí tìm từ đồng nghĩa.')}
+                </p>
+
+                <div className="flex items-center gap-3 text-[11px] text-slate-500 font-medium pt-1">
+                  <span>{item.questionCount} câu hỏi/trận</span>
+                  <span>•</span>
+                  <span className="uppercase font-bold">{item.difficulty}</span>
+                </div>
+              </div>
+
+              <button
+                onClick={() => handleJoinGame(item.gameMode)}
+                disabled={!isOpen}
+                className={`w-full min-h-11 py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition ${isOpen
+                    ? 'arena-room-link'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
+                  }`}
+              >
+                <Play className="w-3.5 h-3.5 fill-current" />
+                <span>
+                  {isOpen
+                    ? 'Vào thi đấu'
+                    : 'Chưa đến giờ đấu'}
+                </span>
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {/* Modals */}
       <CreateCustomRoomModal

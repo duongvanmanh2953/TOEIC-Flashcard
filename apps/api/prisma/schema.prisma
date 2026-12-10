@@ -1895,6 +1895,11 @@ model CustomGameRoom {
   shuffleQuestions    Boolean            @default(true)
   shuffleOptions      Boolean            @default(true)
   showAnswerAfterEach Boolean            @default(true)
+  quizSettings        Json?
+  quizQuestions       Json?
+  quizResult          Json?
+  quizStartsAt        DateTime?
+
 
   currentRound        Int                @default(0)
   startedAt           DateTime?

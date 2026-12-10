@@ -8,7 +8,7 @@ import { CountryFlag } from './CountryFlag';
  */
 export const LandingLanguages: React.FC = React.memo(() => {
   return (
-    <section id="languages" className="py-16 px-4 sm:px-6 max-w-7xl mx-auto w-full border-t border-white/[0.06]">
+    <section id="languages" className="py-16 px-4 sm:px-6 w-full mx-auto w-full border-t border-white/[0.06]">
       <div data-aos="fade-up" className="text-center max-w-3xl mx-auto mb-12">
         <span className="text-xs font-black uppercase tracking-widest text-cyan-400 bg-cyan-500/10 px-3 py-1.5 rounded-full border border-cyan-400/20 inline-block mb-3">
           Không Giới Hạn TOEIC • Hệ Sinh Thái Đa Ngôn Ngữ

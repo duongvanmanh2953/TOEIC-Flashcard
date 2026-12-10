@@ -576,7 +576,7 @@ export const HandwritingStudioPage: React.FC = () => {
   const activeScriptDef = supportedScripts.find((s) => s.scriptCode === selectedScriptCode);
 
   return (
-    <div className="max-w-7xl mx-auto py-6 px-4 space-y-6">
+    <div className="w-full mx-auto py-6 px-4 space-y-6">
       {/* 1. Header Bar & Script Tabs */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
         <div className="space-y-1">

@@ -37,7 +37,7 @@ interface RiskEventItem {
 }
 
 export const AdminSecurityPage: React.FC = () => {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
 
   // Active sub-tab
   const [activeTab, setActiveTab] = useState<'risk' | 'admin_device' | 'credentials' | 'rbac' | 'audit'>('risk');
@@ -61,7 +61,6 @@ export const AdminSecurityPage: React.FC = () => {
   const [adminConfirmPass, setAdminConfirmPass] = useState('');
   const [adminPassLoading, setAdminPassLoading] = useState(false);
   const [adminPassError, setAdminPassError] = useState<string | null>(null);
-  const [adminPassSuccess, setAdminPassSuccess] = useState<string | null>(null);
 
   // Admin Keypass State
   const [currentKeypass, setCurrentKeypass] = useState('');
@@ -74,7 +73,6 @@ export const AdminSecurityPage: React.FC = () => {
   const handleUpdateAdminPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setAdminPassError(null);
-    setAdminPassSuccess(null);
 
     if (!adminCurrentPass) {
       setAdminPassError('Vui lòng nhập mật khẩu Quản trị viên hiện tại.');
@@ -94,33 +92,8 @@ export const AdminSecurityPage: React.FC = () => {
       await api.post('/admin/security/change-password', {
         currentPassword: adminCurrentPass,
         newPassword: adminNewPass,
-      });
-
-      // 1. Immediately wipe all local tokens & sessions
-      localStorage.removeItem('vocabflow_access_token');
-      localStorage.removeItem('vocabflow_refresh_token');
-      sessionStorage.clear();
-
-      setAdminPassSuccess(
-        'Đổi mật khẩu Quản trị viên thành công! Toàn bộ phiên làm việc trên các thiết bị đã bị thu hồi. Đang đăng xuất...',
-      );
-
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(
-          new CustomEvent('VOCABFLOW_TOAST', {
-            detail: {
-              type: 'success',
-              title: 'Đổi mật khẩu Quản trị viên thành công',
-              message:
-                'Mật khẩu Admin đã được cập nhật. Vì lý do an ninh, hệ thống tiến hành đăng xuất toàn bộ thiết bị ngay lập tức.',
-            },
-          }),
-        );
-      }
-
-      setTimeout(() => {
-        window.location.href = '/login';
-      }, 900);
+      }, { skipGlobalToast: true } as any);
+      await logout({ passwordChanged: true });
     } catch (err: any) {
       setAdminPassError(
         err?.response?.data?.message || err?.message || 'Không thể đổi mật khẩu Quản trị viên. Vui lòng kiểm tra lại.',
@@ -578,12 +551,6 @@ export const AdminSecurityPage: React.FC = () => {
               <div className="p-3 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-semibold flex items-center gap-2">
                 <AlertOctagon className="w-4 h-4 shrink-0 text-rose-400" />
                 <span>{adminPassError}</span>
-              </div>
-            )}
-            {adminPassSuccess && (
-              <div className="p-3 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
-                <span>{adminPassSuccess}</span>
               </div>
             )}
 

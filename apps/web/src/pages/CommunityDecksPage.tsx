@@ -938,7 +938,7 @@ export const CommunityDecksPage: React.FC = () => {
   });
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6 animate-fade-in pb-16">
+    <div className="w-full w-full mx-auto space-y-6 animate-fade-in pb-16">
       {/* Header with CTA & Sync */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-slate-200/80 dark:border-slate-800/80 pb-4">
         <div className="min-w-0">

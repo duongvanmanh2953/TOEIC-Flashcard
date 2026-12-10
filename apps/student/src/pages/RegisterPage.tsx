@@ -1,3 +1,4 @@
+import { arenaLoginReturn } from '@vocabflow/shared/src/arena/arenaLoginReturn';
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -13,8 +14,13 @@ export const RegisterPage: React.FC = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [socialLoading, setSocialLoading] = useState<'google' | 'facebook' | null>(null);
-  const { user, register, loginWithGoogle, loginWithFacebook } = useAuth();
+  const { authState, user, register, loginWithGoogle, loginWithFacebook } = useAuth();
   const navigate = useNavigate();
+  const returnTo = arenaLoginReturn(new URLSearchParams(window.location.search).get('redirect'));
+
+  React.useEffect(() => {
+    if (authState === 'AUTHENTICATED' && returnTo) navigate(returnTo, { replace: true });
+  }, [authState, navigate, returnTo]);
 
   const recordConsent = (source: string) => {
     try {
@@ -38,7 +44,7 @@ export const RegisterPage: React.FC = () => {
       const callback = `vn.vocabflow.student://auth-callback?access_token=${encodeURIComponent(token)}&refresh_token=${encodeURIComponent(refreshToken)}`;
       window.location.href = callback;
     } else {
-      navigate('/placement-test');
+      if (!returnTo) navigate('/placement-test');
     }
   };
 
@@ -266,7 +272,7 @@ export const RegisterPage: React.FC = () => {
 
         <div className="mt-6 pt-6 border-t border-slate-100 dark:border-slate-800 text-center text-xs text-slate-500">
           Đã có tài khoản?{' '}
-          <Link to="/login" className="font-bold text-brand-600 dark:text-brand-400 hover:underline">
+          <Link to={returnTo ? '/login?' + new URLSearchParams({ redirect: returnTo }) : '/login'} className="font-bold text-brand-600 dark:text-brand-400 hover:underline">
             Đăng nhập
           </Link>
         </div>

@@ -34,7 +34,7 @@ export default {
         inner: 'inset 0 2px 4px 0 rgba(15, 23, 42, 0.05)',
       },
       fontFamily: {
-        sans: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+        sans: ['var(--learning-font)'],
       },
       zIndex: {
         '60': '60',

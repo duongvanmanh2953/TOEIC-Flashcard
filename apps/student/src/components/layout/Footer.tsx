@@ -43,7 +43,7 @@ export const Footer: React.FC<FooterProps> = ({ className = '', showFullDetails 
       role="contentinfo"
       aria-label="Thông tin chủ sở hữu và chính sách website"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-8">
+      <div className="w-full mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-8">
         {/* Main Grid Content */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 pb-10 border-b border-slate-200 dark:border-slate-800/80">
           {/* Column 1: Brand & Ministry of Industry and Trade Compliance Statement (4 cols) */}

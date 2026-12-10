@@ -9,20 +9,45 @@ import { LandingHeader } from './components/LandingHeader';
 import { LandingHero } from './components/LandingHero';
 import { LandingLanguages } from './components/LandingLanguages';
 import { LandingQuickActions } from './components/LandingQuickActions';
-import { LandingWhatsNew } from './components/LandingWhatsNew';
 import { LandingLearningLoop } from './components/LandingLearningLoop';
 import { LandingQuickNotesDemo } from './components/LandingQuickNotesDemo';
 import { LandingPvPArena } from './components/LandingPvPArena';
+import { LandingLiveDemo } from './components/LandingLiveDemo';
 import { LandingAppDownload } from './components/LandingAppDownload';
 import { LandingFeatures } from './components/LandingFeatures';
 import { LandingReviews } from './components/LandingReviews';
 import { LandingCTA } from './components/LandingCTA';
 import { LandingFooter } from './components/LandingFooter';
-import { MULTI_LANG_SAMPLES } from './data/multiLangSamples';
+import { HallOfFameGallery } from '@vocabflow/shared/src/components/arena/HallOfFameGallery';
+import '@vocabflow/shared/src/components/arena/arena-identity.css';
+import '@vocabflow/shared/src/components/arena/hall-of-fame-gallery.css';
+import './components/LandingHallOfFame.css';
+import './landing-redesign.css';
+import './landing-redesign-v2.css';
+
+const demoNames = ['Minh Anh', 'Gia Huy', 'Bảo Ngọc', 'Tuấn Kiệt', 'Linh Chi', 'Quốc Bảo', 'Khánh Vy', 'Hoàng Nam', 'Thảo My', 'Đức Anh'];
+const demoLive = demoNames.map((displayName, index) => ({
+  rank: index + 1, userId: `learner_${String(index + 1).padStart(2, '0')}`, displayName,
+  avatar: `/assets/avatars/demo-${String((index % 8) + 1).padStart(2, '0')}.svg?v=20261209`,
+  score: 14800 - index * 913, matches: 14 + index * 2, wins: 10 + index,
+  accuracy: 98 - index * 2, correctCount: 286 - index * 17, speedPlacements: 8 - Math.floor(index / 2),
+}));
+const demoBattle = demoNames.map((displayName, index) => ({
+  ...demoLive[(index + 3) % demoLive.length], rank: index + 1,
+  userId: `arena_${String(index + 1).padStart(2, '0')}`, displayName,
+  score: 9650 - index * 641, matches: 36 - index * 2, wins: 31 - index * 2,
+}));
+
+const hallOfFameApi = {
+  get: async <T,>(url: string, signal: AbortSignal): Promise<T> => {
+    if (signal.aborted) throw new DOMException('Request aborted', 'AbortError');
+    const rows = url.includes('/battle') ? demoBattle : demoLive;
+    return { page: 1, pageSize: 10, total: rows.length, podium: rows.slice(0, 3), items: rows } as T;
+  },
+  claim: async () => { throw new Error('Đăng nhập trong ứng dụng để nhận phần thưởng'); },
+};
 
 export const App: React.FC = () => {
-  const [selectedLang, setSelectedLang] = useState<'en' | 'ja' | 'zh' | 'ko' | 'de' | 'fr' | 'es'>('en');
-  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [activeLoopStep, setActiveLoopStep] = useState(3);
   const [demoSelectedText] = useState('take immediate responsibility');
   const [demoSavedToNotes, setDemoSavedToNotes] = useState(false);
@@ -55,27 +80,13 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  const handleSpeak = useCallback((text: string, langCode: string) => {
-    if (!('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = langCode;
-    utterance.rate = 0.9;
-    utterance.onstart = () => setIsPlayingAudio(true);
-    utterance.onend = () => setIsPlayingAudio(false);
-    utterance.onerror = () => setIsPlayingAudio(false);
-    window.speechSynthesis.speak(utterance);
-  }, []);
-
   const handleSaveToNotes = useCallback(() => {
     setDemoSavedToNotes(true);
     setTimeout(() => setDemoSavedToNotes(false), 3000);
   }, []);
 
-  const currentSample = MULTI_LANG_SAMPLES[selectedLang];
-
   return (
-    <div className="relative min-h-screen text-slate-100 flex flex-col overflow-x-hidden selection:bg-indigo-600 selection:text-white bg-[#060813] font-sans">
+    <div className="landing-shell landing-redesign relative min-h-screen text-slate-100 flex flex-col overflow-x-hidden selection:bg-indigo-600 selection:text-white bg-[#060813] font-sans">
       {/* 0. Branded Loading Splash Screen */}
       <LandingLoadingScreen minDuration={700} />
 
@@ -88,44 +99,37 @@ export const App: React.FC = () => {
 
         <main className="flex-1">
           {/* Hero Section */}
-          <LandingHero
-            selectedLang={selectedLang}
-            onSelectLang={setSelectedLang}
-            currentSample={currentSample}
-            isPlayingAudio={isPlayingAudio}
-            onSpeak={handleSpeak}
-          />
+          <LandingHero />
 
-          {/* 7 Languages Ecosystem Showcase */}
-          <LandingLanguages />
+          {/* Real product screens and the full feature catalog */}
+          <LandingFeatures />
 
-          {/* Quick Access to 5 Study Areas */}
-          <LandingQuickActions />
-
-          {/* What's New Section */}
-          <LandingWhatsNew />
-
-          {/* Core Learning Loop */}
           <LandingLearningLoop
             activeLoopStep={activeLoopStep}
             onSelectStep={setActiveLoopStep}
           />
 
-          {/* Text Selection & Quick Notes Simulation */}
           <LandingQuickNotesDemo
             demoSelectedText={demoSelectedText}
             demoSavedToNotes={demoSavedToNotes}
             onSaveToNotes={handleSaveToNotes}
           />
 
-          {/* Realtime 1v1 PvP Arena */}
+          <LandingLiveDemo />
+
+          {/* Language catalog and quick study routes */}
+          <LandingLanguages />
+          <LandingQuickActions />
+
           <LandingPvPArena />
+
+          <section className="landing-hall-of-fame" aria-labelledby="landing-hall-title">
+          <div className="landing-hall-heading"><span>VINH DANH ĐẤU SĨ</span><h2 id="landing-hall-title">Sảnh Vinh Danh</h2><p>Những người học đang dẫn đầu trên Đấu trường VocabFlow.</p><small>Dữ liệu minh họa · thứ hạng và ảnh đại diện đang dùng hồ sơ mẫu</small></div>
+            <HallOfFameGallery api={hallOfFameApi} onSignIn={() => { window.location.href = 'https://app.vocalflow.site/login'; }} />
+          </section>
 
           {/* Android App Direct Download & Mobile Showcase */}
           <LandingAppDownload />
-
-          {/* Smart Features */}
-          <LandingFeatures />
 
           {/* Social Proof & Student Reviews */}
           <LandingReviews />

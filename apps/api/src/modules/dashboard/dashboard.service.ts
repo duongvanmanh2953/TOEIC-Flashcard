@@ -165,28 +165,46 @@ export class DashboardService {
     };
   }
 
-  async getHeatmap(userId: string) {
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+  async getHeatmap(userId: string, requestedYear?: string) {
+    const parsedYear = Number(requestedYear);
+    const year = Number.isInteger(parsedYear) && parsedYear >= 2000 && parsedYear <= new Date().getUTCFullYear()
+      ? parsedYear
+      : undefined;
+    const today = new Date();
+    const todayUtc = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
+    const start = year ? new Date(Date.UTC(year, 0, 1)) : new Date(todayUtc.getTime() - 29 * 86400000);
+    const end = year ? new Date(Date.UTC(year + 1, 0, 1)) : new Date(todayUtc.getTime() + 86400000);
 
-    const events = await this.prisma.reviewEvent.findMany({
-      where: {
-        userId,
-        reviewedAt: { gte: thirtyDaysAgo },
-      },
-      select: { reviewedAt: true },
-    });
+    const [reviewEvents, listeningSessions, focusSessions] = await Promise.all([
+      this.prisma.reviewEvent.findMany({
+        where: { userId, reviewedAt: { gte: start, lt: end } },
+        select: { reviewedAt: true },
+      }),
+      this.prisma.userListeningSession.findMany({
+        where: { userId, createdAt: { gte: start, lt: end }, playedSeconds: { gte: 60 } },
+        select: { createdAt: true },
+      }),
+      this.prisma.userFocusSession.findMany({
+        where: { userId, createdAt: { gte: start, lt: end }, status: 'COMPLETED', actualMinutes: { gte: 1 } },
+        select: { createdAt: true },
+      }),
+    ]);
 
     const dayMap = new Map<string, number>();
-    for (const e of events) {
-      const dateKey = e.reviewedAt.toISOString().slice(0, 10);
+    for (const date of [
+      ...reviewEvents.map((event) => event.reviewedAt),
+      ...listeningSessions.map((session) => session.createdAt),
+      ...focusSessions.map((session) => session.createdAt),
+    ]) {
+      const dateKey = date.toISOString().slice(0, 10);
       dayMap.set(dateKey, (dayMap.get(dateKey) || 0) + 1);
     }
 
     const result: Array<{ date: string; count: number; level: number }> = [];
-    for (let i = 29; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
+    const dayCount = Math.round((end.getTime() - start.getTime()) / 86400000);
+    for (let i = 0; i < dayCount; i++) {
+      const d = new Date(start.getTime() + i * 86400000);
+      if (d > todayUtc) continue;
       const key = d.toISOString().slice(0, 10);
       const count = dayMap.get(key) || 0;
       const level = count === 0 ? 0 : count < 5 ? 1 : count < 15 ? 2 : count < 30 ? 3 : 4;

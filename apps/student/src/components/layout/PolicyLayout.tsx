@@ -80,7 +80,7 @@ export const PolicyLayout: React.FC<PolicyLayoutProps> = ({
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col transition-colors selection:bg-indigo-500/20 selection:text-indigo-600">
       {/* Top Header Navigation */}
       <header className="sticky top-0 z-40 w-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div className="w-full mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-6">
             <Link to={homeTarget} className="flex items-center gap-2.5 group min-w-0" title="VocabFlow Smart Adaptive English">
               <VocabFlowLogo size="sm" showContainer={false} className="group-hover:scale-110 transition-transform duration-200 shrink-0" />
@@ -146,7 +146,7 @@ export const PolicyLayout: React.FC<PolicyLayoutProps> = ({
         <div className="absolute top-0 left-1/4 w-96 h-96 bg-indigo-500/10 dark:bg-indigo-500/5 rounded-full blur-3xl pointer-events-none -translate-y-1/2" />
         <div className="absolute top-0 right-1/4 w-80 h-80 bg-purple-500/10 dark:bg-purple-500/5 rounded-full blur-3xl pointer-events-none -translate-y-1/2" />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div className="w-full mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           {/* Breadcrumb */}
           <nav className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-4" aria-label="Breadcrumb">
             <Link to={homeTarget} className="hover:text-indigo-600 transition-colors">{user ? 'Bảng học tập' : 'Trang chủ'}</Link>
@@ -199,7 +199,7 @@ export const PolicyLayout: React.FC<PolicyLayoutProps> = ({
       </section>
 
       {/* Main Content Layout with Sticky Sidebar */}
-      <div className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full">
+      <div className="flex-1 w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           {/* Left Column: Sticky Sidebar (4 cols) */}
           <aside className="lg:col-span-4 space-y-6 lg:sticky lg:top-24">

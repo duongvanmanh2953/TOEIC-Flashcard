@@ -1,3 +1,4 @@
+import '@vocabflow/shared/src/components/arena/arena-identity.css';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../lib/api';
@@ -8,7 +9,6 @@ import {
   ShieldCheck,
   Award,
   Crown,
-  Sparkles,
   Zap,
   Gamepad2,
   Medal,
@@ -16,31 +16,25 @@ import {
   ChevronDown,
   ChevronUp,
   History,
-  ArrowUp,
-  Users,
-  Compass,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useTranslation } from '../i18n';
-import { CustomDropdown } from '../components/common/CustomDropdown';
 import { CountryFlag } from '../components/language/CountryFlag';
+import { HonorsPodium } from '@vocabflow/shared/src/components/arena/HonorsPodium';
+import { UserAvatar } from '@vocabflow/shared/src/components/arena/UserAvatar';
+import { CustomSelect } from '../components/ui/CustomSelect';
 
 interface LeaderboardItem {
   rank: number;
   userId: string;
   displayName: string;
-  emailMasked?: string;
-  avatar: string;
-  role?: string;
+  avatar?: string | null;
   englishLevel?: string;
-  score: number;
-  totalXP?: number;
-  level?: number;
-  accuracy?: number;
+  score?: number;
   bestStreak?: number;
   masteredWordsCount?: number;
   currentStreak?: number;
-  fairPlayScore?: number;
+  longestStreak?: number;
+  speedPlacements?: number;
   isFairPlayVerified?: boolean;
   gameMode?: string;
   countryCode?: string;
@@ -74,391 +68,262 @@ const BADGE_MAP: Record<string, { label: string; icon: any; color: string }> = {
   },
 };
 
+const categories = [
+  { id: 'games', title: 'Đấu trường PvP', unit: 'điểm' },
+  { id: 'tiktok', title: 'TikTok Live', unit: 'điểm' },
+  { id: 'xp', title: 'Kinh nghiệm', unit: 'XP' },
+  { id: 'flashcards', title: 'Từ thành thạo', unit: 'từ' },
+  { id: 'streak', title: 'Chuỗi học', unit: 'ngày' },
+] as const;
+
+type Category = typeof categories[number]['id'];
+type Period = 'daily' | 'weekly' | 'all-time';
+
+const periods: { id: Period; label: string }[] = [
+  { id: 'daily', label: 'Hôm nay' },
+  { id: 'weekly', label: '7 ngày' },
+  { id: 'all-time', label: 'Mọi lúc' },
+];
+
+const modes = [
+  ['ALL', 'Tất cả chế độ'],
+  ['TRANSLATION_RUSH', 'Translation Rush'],
+  ['WORD_BLITZ', 'Word Blitz'],
+  ['SENTENCE_SPRINT', 'Sentence Sprint'],
+  ['MISSING_WORD', 'Missing Word'],
+  ['LISTENING_RUSH', 'Listening Rush'],
+  ['SYNONYM_BATTLE', 'Synonym Battle'],
+];
+
+const formatScore = (value?: number) => value?.toLocaleString('vi-VN') ?? '–';
+
 export const LeaderboardPage: React.FC = () => {
   const { user } = useAuth();
-  const { t, locale } = useTranslation();
-
-  const [activeTab, setActiveTab] = useState<'games' | 'tiktok' | 'xp' | 'flashcards' | 'streak'>('games');
-  const [timeframe, setTimeframe] = useState<'daily' | 'weekly' | 'monthly' | 'all-time'>('daily');
-  const [selectedMode, setSelectedMode] = useState<string>('ALL');
-  const [loading, setLoading] = useState(true);
-  const [items, setItems] = useState<LeaderboardItem[]>([]);
-  const [myRank, setMyRank] = useState<any>(null);
+  const userId = user?.id;
+  const [activeTab, setActiveTab] = useState<Category>('games');
+  const [arenaPeriod, setArenaPeriod] = useState<Period>('daily');
+  const [xpPeriod, setXpPeriod] = useState<Period>('weekly');
+  const [livePeriod, setLivePeriod] = useState<Period>('weekly');
+  const [selectedMode, setSelectedMode] = useState('ALL');
+  const [retry, setRetry] = useState(0);
+  const [livePage, setLivePage] = useState(1);
   const [userOverview, setUserOverview] = useState<any>(null);
-  const [showHistory, setShowHistory] = useState<boolean>(false);
-  const [mobileViewTab, setMobileViewTab] = useState<'podium' | 'table'>('table');
+  const [showHistory, setShowHistory] = useState(false);
+  const [board, setBoard] = useState<{
+    key: string; items: LeaderboardItem[]; podium: LeaderboardItem[];
+    rank?: { rank: number; score?: number }; error?: boolean; pageCount?: number;
+  }>();
+
+  const category = categories.find(entry => entry.id === activeTab)!;
+  const timeframe = activeTab === 'games' ? arenaPeriod : activeTab === 'xp' ? xpPeriod : livePeriod;
+  const availablePeriods = activeTab === 'games' ? periods : periods.filter(period => period.id !== 'daily');
+  const hasTimeFilter = activeTab === 'games' || activeTab === 'xp' || activeTab === 'tiktok';
+  const boardKey = JSON.stringify([activeTab, timeframe, selectedMode, livePage, userId, retry]);
+  const currentBoard = board?.key === boardKey ? board : undefined;
+  const items = currentBoard?.items ?? [];
+  const myRank = currentBoard?.rank;
+  const labelScore = (entry: LeaderboardItem) => {
+    const score = activeTab === 'flashcards' ? entry.masteredWordsCount
+      : activeTab === 'streak' ? entry.currentStreak : entry.score;
+    return `${formatScore(score)} ${category.unit}`;
+  };
 
   useEffect(() => {
-    if (user?.id) {
-      api.get(`/games/user-overview?userId=${user.id}`)
-        .then((res) => setUserOverview(res.data?.data || res.data || null))
-        .catch(() => {});
+    let cancelled = false;
+    setUserOverview(null);
+    if (userId) {
+      const query = new URLSearchParams({ userId });
+      api.get(`/games/user-overview?${query}`).then(({ data }) => {
+        if (!cancelled) setUserOverview(data?.data ?? data);
+      }).catch(() => {});
     }
-  }, [user?.id]);
+    return () => { cancelled = true; };
+  }, [userId]);
 
   useEffect(() => {
-    fetchLeaderboard();
-  }, [activeTab, timeframe, selectedMode]);
-
-  const fetchLeaderboard = async () => {
-    setLoading(true);
-    try {
-      if (activeTab === 'games' || activeTab === 'tiktok') {
-        const queryParams = new URLSearchParams();
-        queryParams.set('timeframe', timeframe);
-        if (selectedMode !== 'ALL' && activeTab === 'games') queryParams.set('gameMode', selectedMode);
-        if (user?.id) queryParams.set('userId', user.id);
-
-        const res = await api.get(`/games/leaderboard?${queryParams.toString()}`);
-        const data = res.data?.data || res.data || {};
-        let list = data.items || [];
-        if (activeTab === 'tiktok') {
-          const commentersOnly = list.filter((i: any) => i.isCommenter || i.userId?.startsWith('tt_'));
-          list = commentersOnly.length > 0 ? commentersOnly : list.slice(0, 10).map((it: any, idx: number) => ({
-            ...it,
-            score: Math.max(15, 65 - idx * 10),
-            gameMode: 'TikTok Speed Award',
-          }));
+    let cancelled = false;
+    async function loadBoard() {
+      try {
+        let next: NonNullable<typeof board>;
+        if (activeTab === 'games') {
+          const query = new URLSearchParams({ timeframe });
+          if (selectedMode !== 'ALL') query.set('gameMode', selectedMode);
+          if (userId) query.set('userId', userId);
+          const response = await api.get(`/games/leaderboard?${query}`);
+          const data = response.data?.data ?? response.data;
+          const entries = data.items ?? [];
+          next = { key: boardKey, items: entries, podium: entries, rank: data.currentUserRank };
+        } else if (activeTab === 'tiktok') {
+          const query = new URLSearchParams({ period: timeframe, page: String(livePage) });
+          const response = await api.get(`/games/hall-of-fame/live?${query}`);
+          const data = response.data?.data ?? response.data;
+          next = {
+            key: boardKey, items: data.items ?? [], podium: data.podium ?? [],
+            pageCount: Math.max(1, Math.ceil((data.total ?? 0) / (data.pageSize || 10))),
+          };
+        } else {
+          const query = activeTab === 'xp' ? `?timeframe=${timeframe}` : '';
+          const response = await api.get(`/leaderboard/${activeTab}${query}`);
+          const entries: LeaderboardItem[] = response.data?.data ?? response.data ?? [];
+          const ownEntry = userId ? entries.find(entry => entry.userId === userId) : undefined;
+          next = {
+            key: boardKey, items: entries, podium: entries,
+            rank: ownEntry && { rank: ownEntry.rank, score: ownEntry.score },
+          };
         }
-        setItems(list);
-        setMyRank(data.currentUserRank || null);
-      } else {
-        let endpoint = `/leaderboard/${activeTab}`;
-        if (activeTab === 'xp') {
-          endpoint += `?timeframe=${timeframe === 'all-time' ? 'all-time' : 'weekly'}`;
-        }
-        const res = await api.get(endpoint);
-        const list = res.data?.data || [];
-        setItems(list);
-
-        if (user?.id) {
-          try {
-            const rankRes = await api.get('/leaderboard/my-rank');
-            setMyRank(rankRes.data?.data || null);
-          } catch {
-            // guest fallback
-          }
-        }
+        if (!cancelled) setBoard(next);
+      } catch {
+        if (!cancelled) setBoard({ key: boardKey, items: [], podium: [], error: true });
       }
-    } catch (err) {
-      console.error('Failed to load leaderboard:', err);
-    } finally {
-      setLoading(false);
     }
-  };
+    void loadBoard();
+    return () => { cancelled = true; };
+  }, [activeTab, timeframe, selectedMode, livePage, boardKey, userId]);
 
-  const formatScore = (val?: number) => {
-    if (val === undefined || val === null) return '0';
-    return val.toLocaleString('en-US');
-  };
-
-  const top1 = items[0];
-  const top2 = items[1];
-  const top3 = items[2];
+  function changePeriod(period: Period) {
+    if (activeTab === 'games') setArenaPeriod(period);
+    if (activeTab === 'xp') setXpPeriod(period);
+    if (activeTab === 'tiktok') {
+      setLivePeriod(period);
+      setLivePage(1);
+    }
+  }
 
   return (
-    <div className="w-full h-full lg:h-[calc(100dvh-4.5rem)] lg:max-h-[calc(100dvh-4.5rem)] flex flex-col p-2.5 sm:p-4 lg:p-5 overflow-x-hidden lg:overflow-hidden select-none animate-fade-in text-slate-100">
-      {/* ======================================================== */}
-      {/* 1. TOP HEADER & FILTER TOOLBAR (Compact 1-Screen)        */}
-      {/* ======================================================== */}
-      <header className="flex-none mb-3 sm:mb-4 space-y-2.5">
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
-          {/* Branding title & Quick CTA */}
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-500 via-amber-400 to-yellow-300 p-0.5 shadow-lg shadow-amber-500/20 shrink-0">
-              <div className="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center">
-                <Crown className="w-5 h-5 text-amber-400" />
-              </div>
+    <div className="honors-room honors-standings min-h-full w-full" data-category={activeTab}>
+      <div className="w-full px-4 pb-8 pt-5 sm:px-7 sm:pt-8">
+        <header className="learning-feature arena-feature arena-feature--honors">
+          <div className="arena-feature-copy">
+            <h1 className="honors-title">Bảng Vàng</h1>
+            <p>Vinh danh những người dẫn đầu Đấu trường, TikTok Live và hành trình học tập.</p>
+            <div className="arena-feature-actions">
+              <Link to="/games" className="arena-action"><Gamepad2 size={17} aria-hidden="true" /> Vào Đấu trường</Link>
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg sm:text-2xl font-black tracking-tight text-white flex items-center gap-2">
-                  <span>BẢNG VÀNG ĐẤU TRƯỜNG</span>
-                </h1>
-                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                  <Sparkles className="w-3 h-3 text-amber-400" />
-                  <span>Esports Ranking</span>
-                </span>
-              </div>
-              <p className="text-[11px] sm:text-xs text-slate-400 font-medium">
-                Vinh danh cao thủ dẫn đầu bảng xếp hạng thời gian thực.
-              </p>
-            </div>
-
-            <Link
-              to="/games"
-              className="ml-auto xl:ml-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white text-xs font-bold shadow-md shadow-indigo-600/20 transition transform hover:-translate-y-0.5"
-            >
-              <Gamepad2 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Vào Đấu Trường</span>
-            </Link>
           </div>
+        </header>
 
-          {/* Timeframe & Mode Selector */}
-          <div className="flex flex-wrap items-center gap-2 justify-start xl:justify-end">
-            {activeTab === 'games' && (
-              <CustomDropdown
-                value={selectedMode}
-                onChange={(val) => setSelectedMode(val)}
-                options={[
-                  { value: 'ALL', label: 'Tất Cả Game Mode' },
-                  { value: 'TRANSLATION_RUSH', label: 'Translation Rush' },
-                  { value: 'WORD_BLITZ', label: 'Word Blitz' },
-                  { value: 'SENTENCE_SPRINT', label: 'Sentence Sprint' },
-                  { value: 'MISSING_WORD', label: 'Missing Word' },
-                  { value: 'LISTENING_RUSH', label: 'Listening Rush' },
-                  { value: 'SYNONYM_BATTLE', label: 'Synonym Battle' },
-                ]}
-                size="sm"
-                className="w-40 sm:w-48 h-8 text-xs"
-              />
+        {/* Category navigation and ranking filters */}
+        <nav aria-label="Hạng mục bảng vàng" className="honors-controls honors-category-scroll mb-3">
+          {categories.map(({ id, title }) => (
+            <button type="button" key={id} aria-pressed={activeTab === id} onClick={() => setActiveTab(id)}>{title}</button>
+          ))}
+        </nav>
+        <div className="honors-controls honors-filters mb-6">
+          {activeTab === 'games' && (
+            <CustomSelect label="Chế độ Đấu trường" value={selectedMode} onChange={value => setSelectedMode(String(value))}
+              options={modes.map(([value, label]) => ({ value, label }))} size="sm" searchable={false}
+              buttonClassName="honors-select-button" />
+          )}
+          {hasTimeFilter && (
+            <>
+              <CustomSelect className="honors-period-select" label="Khoảng thời gian" value={timeframe}
+                onChange={value => changePeriod(value as Period)}
+                options={availablePeriods.map(({ id, label }) => ({ value: id, label }))} size="sm"
+                buttonClassName="honors-select-button" />
+              {availablePeriods.map(({ id, label }) => (
+                <button className="honors-period-button" type="button" key={id} aria-pressed={timeframe === id} onClick={() => changePeriod(id)}>{label}</button>
+              ))}
+            </>
+          )}
+        </div>
+
+        <div className="honors-board-layout grid items-start gap-4 lg:grid-cols-12">
+          {/* Podium and personal arena summary */}
+            <section className="honors-podium-panel rounded-xl border border-[var(--honors-line)] p-4 sm:p-5 lg:col-span-5" aria-label="Bục vinh danh">
+              <h2 className="mb-3 text-lg font-bold">{activeTab === "tiktok" ? "Bục vinh danh TikTok Live" : activeTab === "games" ? "Bục vinh danh Đấu trường" : `Bục vinh danh · ${category.title}`}</h2>
+              {currentBoard && !currentBoard.error ? (
+                <HonorsPodium players={currentBoard.podium} scoreLabel={labelScore} label={`Top 3 ${category.title}`} showTrophy={false}
+                  renderFlag={player => player.countryCode ? (
+                    <span className="absolute -bottom-1 -right-2"><CountryFlag countryCode={player.countryCode} size="xs" /></span>
+                  ) : null} />
+              ) : <div className="grid min-h-48 place-items-center text-sm text-[var(--honors-muted)]">
+                {currentBoard?.error ? 'Bục vinh danh chưa tải được.' : 'Đang tải bục vinh danh…'}
+              </div>}
+            </section>
+
+          {/* Full ranking for the selected category */}
+          <section className="honors-ranking-panel min-w-0 overflow-hidden rounded-xl border lg:col-span-12 border-[var(--honors-line)]" aria-labelledby="rankings-heading" aria-busy={!currentBoard} data-empty={!items.length}>
+            <h2 id="rankings-heading" className="flex items-center gap-2 p-4 text-base font-bold text-amber-100">
+              <Trophy size={18} aria-hidden="true" /> Xếp hạng · {category.title}
+            </h2>
+            {items.length > 0 ? (
+              <div className="honors-standings-scroll" tabIndex={0} aria-label="Danh sách xếp hạng" role="region"><table className="w-full table-fixed border-collapse text-sm">
+                <thead className="text-xs text-[var(--honors-muted)]">
+                  <tr className="border-y border-[var(--honors-line)]">
+                    <th scope="col" className="w-14 px-2 py-2 text-center">Hạng</th>
+                    <th scope="col" className="text-left">Người tham gia</th>
+                    <th scope="col" className="w-[26%] px-3 text-right">Kết quả</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map(item => {
+                    const isMe = activeTab !== 'tiktok' && item.userId === userId;
+                    const streak = item.bestStreak ?? item.currentStreak;
+                    const RankIcon = item.rank === 1 ? Trophy : Medal;
+                    return (
+                      <tr key={item.userId + item.rank} className={`border-b border-[var(--honors-line)] ${isMe ? 'bg-[var(--color-primary-soft)]' : ''}`}>
+                        <td className="py-2 text-center tabular-nums">
+                          <span className={`inline-flex items-center gap-1 ${item.rank === 1 ? 'text-[var(--honors-gold)]' : item.rank === 2 ? 'text-[var(--honors-silver)]' : item.rank === 3 ? 'text-[var(--honors-bronze)]' : 'text-[var(--honors-muted)]'}`}>
+                            {item.rank <= 3 && <RankIcon size={13} aria-hidden="true" />}{item.rank}
+                          </span>
+                        </td>
+                        <th scope="row" className="py-2 pr-2 text-left font-semibold">
+                          <div className="flex items-center gap-2">
+                            <UserAvatar src={item.avatar} name={item.displayName} size="md" />
+                            <div className="min-w-0">
+                              <span className="flex items-center gap-1.5">
+                                <span className="min-w-0 truncate" title={item.displayName}>{item.displayName}</span>
+                                {item.countryCode && <CountryFlag countryCode={item.countryCode} size="xs" />}
+                                {isMe && <small className="text-[var(--honors-gold)]">Bạn</small>}
+                                {item.isFairPlayVerified && <ShieldCheck size={14} className="shrink-0 text-emerald-300" aria-label="Fair Play" />}
+                              </span>
+                              <span className="block break-words text-xs font-normal text-[var(--honors-muted)]">
+                                {[
+                                  item.englishLevel && `CEFR ${item.englishLevel}`,
+                                  item.gameMode && (modes.find(([value]) => value === item.gameMode)?.[1] ?? item.gameMode),
+                                  activeTab === 'streak' && item.longestStreak != null ? `Dài nhất ${item.longestStreak} ngày`
+                                    : activeTab !== 'streak' && streak != null ? `Chuỗi ${streak} ngày` : null,
+                                  item.speedPlacements != null && `${item.speedPlacements} lần vào Top 3`,
+                                ].filter(Boolean).join(' · ')}
+                              </span>
+                            </div>
+                          </div>
+                        </th>
+                        <td className="break-words py-2 pl-1 pr-3 text-right font-bold tabular-nums text-amber-100">{labelScore(item)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table></div>
+            ) : (
+              <div className="border-t border-[var(--honors-line)] px-4 py-8 text-sm text-[var(--honors-muted)]" role={currentBoard?.error ? 'alert' : 'status'}>
+                {!currentBoard ? 'Đang tải bảng xếp hạng…' : currentBoard.error ? 'Không tải được bảng xếp hạng.' : 'Chưa có kết quả trong hạng mục này.'}
+                {currentBoard?.error && <div className="honors-controls mt-3"><button type="button" onClick={() => setRetry(value => value + 1)}>Thử lại</button></div>}
+              </div>
             )}
-
-            <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold">
-              <button
-                onClick={() => setTimeframe('daily')}
-                className={`px-2.5 py-1 rounded-lg transition text-[11px] sm:text-xs ${
-                  timeframe === 'daily'
-                    ? 'bg-indigo-600 text-white shadow-sm font-black'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                Hôm Nay
-              </button>
-              <button
-                onClick={() => setTimeframe('weekly')}
-                className={`px-2.5 py-1 rounded-lg transition text-[11px] sm:text-xs ${
-                  timeframe === 'weekly'
-                    ? 'bg-indigo-600 text-white shadow-sm font-black'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                Tuần Này
-              </button>
-              <button
-                onClick={() => setTimeframe('all-time')}
-                className={`px-2.5 py-1 rounded-lg transition text-[11px] sm:text-xs ${
-                  timeframe === 'all-time'
-                    ? 'bg-indigo-600 text-white shadow-sm font-black'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                Mọi Lúc
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Category Navigation Tabs */}
-        <div className="flex items-center justify-between gap-2 border-b border-slate-800/80 pb-2">
-          <div className="tab-pill-container overflow-x-auto flex-nowrap scrollbar-none py-0.5 w-full">
-            <button
-              onClick={() => setActiveTab('games')}
-              className={`tab-pill text-xs py-1.5 px-3 shrink-0 ${activeTab === 'games' ? 'tab-pill-active' : ''}`}
-            >
-              <Gamepad2 className="w-3.5 h-3.5" />
-              <span>Đấu Trường PvP</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('tiktok')}
-              className={`tab-pill text-xs py-1.5 px-3 shrink-0 ${activeTab === 'tiktok' ? 'tab-pill-active' : ''}`}
-            >
-              <Sparkles className="w-3.5 h-3.5 text-pink-400" />
-              <span>Top Comment TikTok</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('xp')}
-              className={`tab-pill text-xs py-1.5 px-3 shrink-0 ${activeTab === 'xp' ? 'tab-pill-active' : ''}`}
-            >
-              <Zap className="w-3.5 h-3.5 text-amber-400" />
-              <span>Kinh Nghiệm (XP)</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('flashcards')}
-              className={`tab-pill text-xs py-1.5 px-3 shrink-0 ${activeTab === 'flashcards' ? 'tab-pill-active' : ''}`}
-            >
-              <Layers className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Thành Thạo Từ</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('streak')}
-              className={`tab-pill text-xs py-1.5 px-3 shrink-0 ${activeTab === 'streak' ? 'tab-pill-active' : ''}`}
-            >
-              <Flame className="w-3.5 h-3.5 text-rose-500 fill-rose-500" />
-              <span>Chuỗi Học</span>
-            </button>
-          </div>
-
-          {/* Mobile switcher (Top 3 vs Danh sách) */}
-          <div className="lg:hidden shrink-0 flex items-center p-0.5 rounded-lg bg-slate-900 border border-slate-800 text-[11px] font-bold">
-            <button
-              onClick={() => setMobileViewTab('podium')}
-              className={`px-2 py-1 rounded transition ${
-                mobileViewTab === 'podium' ? 'bg-amber-500 text-slate-950 font-black' : 'text-slate-400'
-              }`}
-            >
-              Top 3
-            </button>
-            <button
-              onClick={() => setMobileViewTab('table')}
-              className={`px-2 py-1 rounded transition ${
-                mobileViewTab === 'table' ? 'bg-indigo-600 text-white font-black' : 'text-slate-400'
-              }`}
-            >
-              Bảng Đấu
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* ======================================================== */}
-      {/* 2. MAIN 2-COLUMN ESPORTS DASHBOARD (1-SCREEN FIT ON PC)  */}
-      {/* ======================================================== */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:gap-4 overflow-hidden">
-        {/* ==================================================== */}
-        {/* LEFT PANE: PODIUM TOP 3 + YOUR PROFILE CARD          */}
-        {/* ==================================================== */}
-        <aside
-          className={`lg:col-span-5 xl:col-span-4 flex flex-col min-h-0 gap-3.5 overflow-y-auto pr-1 ${
-            mobileViewTab === 'table' ? 'hidden lg:flex' : 'flex'
-          }`}
-        >
-          {/* 2.1 TOP 3 OLYMPIC PODIUM */}
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-b from-slate-900/95 via-slate-900/90 to-slate-950/95 border border-amber-500/30 shadow-xl backdrop-blur-xl relative overflow-hidden flex-none">
-            {/* Ambient gold glow */}
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-20 bg-amber-500/15 rounded-full blur-2xl pointer-events-none" />
-
-            <div className="flex items-center justify-between pb-3 border-b border-white/5 relative z-10">
-              <span className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-                <Crown className="w-3.5 h-3.5 text-amber-400" />
-                <span>Bục Vinh Danh Top 3</span>
-              </span>
-              <span className="text-[10px] font-bold text-slate-400">
-                {activeTab === 'tiktok' ? 'Speed Reflex' : 'Realtime Arena'}
-              </span>
-            </div>
-
-            {/* Podium Columns */}
-            <div className="grid grid-cols-3 gap-2 items-end pt-3 text-center relative z-10">
-              {/* #2 Á QUÂN 1 (SILVER) */}
-              <div className="flex flex-col items-center">
-                {top2 ? (
-                  <>
-                    <div className="relative mb-1.5">
-                      <img
-                        src={top2.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=96'}
-                        alt={top2.displayName}
-                        className="w-12 h-12 rounded-2xl object-cover border-2 border-slate-300 shadow-md bg-slate-800"
-                      />
-                      {top2.countryCode && (
-                        <span className="absolute -bottom-1 -right-1 overflow-hidden rounded shadow-sm">
-                          <CountryFlag countryCode={top2.countryCode} size="xs" />
-                        </span>
-                      )}
-                      <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded-full bg-slate-300 text-slate-950 text-[9px] font-black shadow">
-                        #2
-                      </span>
-                    </div>
-                    <span className="font-bold text-[11px] text-slate-200 truncate max-w-[80px]" title={top2.displayName}>
-                      {top2.displayName}
-                    </span>
-                    <span className="text-[11px] font-black text-slate-300 tabular-nums">
-                      {formatScore(top2.score)}
-                    </span>
-                  </>
-                ) : (
-                  <div className="h-20 flex items-center justify-center text-[10px] text-slate-500">Chờ đấu sĩ</div>
-                )}
-                {/* Silver Pedestal */}
-                <div className="w-full h-12 mt-1 rounded-t-xl bg-gradient-to-b from-slate-400/20 to-slate-800/40 border-t border-slate-400/40 flex items-center justify-center font-black text-slate-300 text-sm">
-                  2
-                </div>
+            {activeTab === 'tiktok' && (currentBoard?.pageCount ?? 0) > 1 && (
+              <nav aria-label="Trang xếp hạng TikTok" className="honors-controls items-center justify-end p-3">
+                <button type="button" disabled={livePage === 1} onClick={() => setLivePage(page => page - 1)}>Trang trước</button>
+                <span className="px-1 text-xs">{livePage}/{currentBoard?.pageCount}</span>
+                <button type="button" disabled={livePage >= (currentBoard?.pageCount ?? 0)} onClick={() => setLivePage(page => page + 1)}>Trang sau</button>
+              </nav>
+            )}
+            {myRank && activeTab === 'games' && (
+              <div className="flex flex-wrap justify-between gap-2 border-t border-[var(--honors-line)] p-3 text-sm">
+                <span>Vị trí của bạn <strong className="text-[var(--honors-gold)]">#{myRank.rank}</strong></span>
+                <span className="font-semibold text-[var(--honors-gold)]">{formatScore(myRank.score)} điểm</span>
               </div>
-
-              {/* #1 QUÁN QUÂN (GOLD) */}
-              <div className="flex flex-col items-center -mt-2">
-                {top1 ? (
-                  <>
-                    <div className="relative mb-1.5">
-                      <div className="absolute -top-3 left-1/2 -translate-x-1/2 animate-bounce">
-                        <Crown className="w-5 h-5 text-amber-400 fill-amber-400 drop-shadow-[0_2px_8px_rgba(251,191,36,0.6)]" />
-                      </div>
-                      <img
-                        src={top1.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=96'}
-                        alt={top1.displayName}
-                        className="w-16 h-16 rounded-2xl object-cover border-2 border-amber-400 shadow-xl shadow-amber-500/30 bg-slate-800"
-                      />
-                      {top1.countryCode && (
-                        <span className="absolute -bottom-1 -right-1 overflow-hidden rounded shadow-sm">
-                          <CountryFlag countryCode={top1.countryCode} size="xs" />
-                        </span>
-                      )}
-                      <span className="absolute -top-1 left-1/2 -translate-x-1/2 px-2 py-0.2 rounded-full bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 text-[10px] font-black shadow">
-                        #1
-                      </span>
-                    </div>
-                    <span className="font-black text-xs text-amber-300 truncate max-w-[95px]" title={top1.displayName}>
-                      {top1.displayName}
-                    </span>
-                    <span className="text-xs font-black text-amber-400 tabular-nums">
-                      {formatScore(top1.score)} đ
-                    </span>
-                  </>
-                ) : (
-                  <div className="h-24 flex items-center justify-center text-[10px] text-slate-500">Chờ đấu sĩ</div>
-                )}
-                {/* Gold Pedestal */}
-                <div className="w-full h-18 mt-1 rounded-t-xl bg-gradient-to-b from-amber-500/30 via-amber-500/20 to-slate-900 border-t-2 border-amber-400 flex items-center justify-center font-black text-amber-400 text-base shadow-lg shadow-amber-500/10">
-                  1
-                </div>
-              </div>
-
-              {/* #3 Á QUÂN 2 (BRONZE) */}
-              <div className="flex flex-col items-center">
-                {top3 ? (
-                  <>
-                    <div className="relative mb-1.5">
-                      <img
-                        src={top3.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=96'}
-                        alt={top3.displayName}
-                        className="w-11 h-11 rounded-2xl object-cover border-2 border-amber-700 shadow-md bg-slate-800"
-                      />
-                      {top3.countryCode && (
-                        <span className="absolute -bottom-1 -right-1 overflow-hidden rounded shadow-sm">
-                          <CountryFlag countryCode={top3.countryCode} size="xs" />
-                        </span>
-                      )}
-                      <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded-full bg-amber-700 text-white text-[9px] font-black shadow">
-                        #3
-                      </span>
-                    </div>
-                    <span className="font-bold text-[11px] text-slate-200 truncate max-w-[80px]" title={top3.displayName}>
-                      {top3.displayName}
-                    </span>
-                    <span className="text-[11px] font-black text-amber-600 tabular-nums">
-                      {formatScore(top3.score)}
-                    </span>
-                  </>
-                ) : (
-                  <div className="h-16 flex items-center justify-center text-[10px] text-slate-500">Chờ đấu sĩ</div>
-                )}
-                {/* Bronze Pedestal */}
-                <div className="w-full h-8 mt-1 rounded-t-xl bg-gradient-to-b from-amber-700/20 to-slate-800/40 border-t border-amber-700/40 flex items-center justify-center font-black text-amber-600 text-sm">
-                  3
-                </div>
-              </div>
-            </div>
-          </div>
-
+            )}
+          </section>
           {/* 2.2 PERSONAL COMBATANT CARD (VỊ TRÍ CỦA BẠN) */}
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-900/90 border border-indigo-500/25 shadow-xl backdrop-blur-xl flex-1 flex flex-col justify-between">
+          <div className="honors-personal-panel p-4 sm:p-5 rounded-xl border border-[var(--honors-line)] flex flex-col justify-between lg:col-span-7">
             <div>
-              <div className="flex items-center justify-between pb-2.5 border-b border-slate-800">
-                <span className="text-xs font-black uppercase tracking-wider text-indigo-400 flex items-center gap-1.5">
+              <div className="flex items-center justify-between pb-2.5 border-b border-[var(--honors-line)]">
+                <span className="text-sm font-semibold text-[var(--honors-gold)] flex items-center gap-1.5">
                   <Award className="w-3.5 h-3.5" />
-                  <span>Thành Tích Cá Nhân</span>
+                  <span>Thành tích cá nhân</span>
                 </span>
-                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                <span className="text-xs font-black px-2 py-0.5 rounded-full bg-[var(--color-primary-soft)] text-[var(--honors-accent)] border border-[var(--honors-line)]">
                   {userOverview ? `CEFR ${userOverview.englishLevel || 'B1'}` : 'Học Viên'}
                 </span>
               </div>
@@ -466,54 +331,45 @@ export const LeaderboardPage: React.FC = () => {
               {/* Profile summary row */}
               <div className="flex items-center gap-3 py-3">
                 <div className="relative shrink-0">
-                  <img
-                    src={user?.avatar || userOverview?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=96'}
-                    alt={user?.displayName || 'Learner'}
-                    className="w-12 h-12 rounded-2xl object-cover border-2 border-indigo-500/50 shadow bg-slate-800"
-                  />
+                  <UserAvatar src={user?.avatar || userOverview?.avatar} name={user?.displayName || 'Khách'} size="lg" />
                   <span className="absolute -bottom-1 -right-1 px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 font-black text-[9px] shadow">
-                    #{myRank?.rank || userOverview?.arenaRank || '–'}
+                    #{userOverview?.arenaRank || '–'}
                   </span>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h3 className="font-black text-sm text-white truncate">
+                  <h3 className="font-black text-sm text-[var(--honors-ink)] truncate">
                     {user?.displayName || 'Đấu Sĩ Khách'}
                   </h3>
-                  <div className="flex items-center gap-2 text-[11px] text-slate-400">
-                    <span>Thứ hạng: <b className="text-amber-400 font-black">#{myRank?.rank || userOverview?.arenaRank || 'Chưa xếp'}</b></span>
-                    <span>·</span>
-                    <span className="text-emerald-400 font-bold flex items-center gap-0.5">
-                      <ArrowUp className="w-3 h-3" />
-                      <span>{myRank ? `${formatScore(myRank.score)} XP` : '0 XP'}</span>
-                    </span>
+                  <div className="flex items-center gap-2 text-xs text-[var(--honors-muted)]">
+                    <span>Hạng Đấu trường <b className="text-[var(--honors-gold)] font-black">#{userOverview?.arenaRank ?? '–'}</b></span>
                   </div>
                 </div>
               </div>
 
               {/* 4-Stat Grid */}
               <div className="grid grid-cols-2 gap-2 text-center text-xs">
-                <div className="p-2 rounded-xl bg-slate-800/60 border border-slate-700/40">
-                  <span className="text-[10px] font-bold text-slate-400 block">Tích Lũy</span>
-                  <span className="font-black text-amber-400 text-sm tabular-nums">
-                    {formatScore(userOverview?.lifetimePoints ?? myRank?.score ?? 0)} XP
+                <div className="p-2 rounded-lg bg-[var(--surface-2)] border border-[var(--honors-line)]">
+                  <span className="text-xs font-bold text-[var(--honors-muted)] block">Tích Lũy</span>
+                  <span className="font-black text-[var(--honors-gold)] text-sm tabular-nums">
+                    {formatScore(userOverview?.lifetimePoints)} XP
                   </span>
                 </div>
-                <div className="p-2 rounded-xl bg-slate-800/60 border border-slate-700/40">
-                  <span className="text-[10px] font-bold text-slate-400 block">Điểm Tuần</span>
-                  <span className="font-black text-indigo-400 text-sm tabular-nums">
+                <div className="p-2 rounded-lg bg-[var(--surface-2)] border border-[var(--honors-line)]">
+                  <span className="text-xs font-bold text-[var(--honors-muted)] block">Điểm Tuần</span>
+                  <span className="font-black text-[var(--honors-gold)] text-sm tabular-nums">
                     {formatScore(userOverview?.weeklyPoints ?? 0)} XP
                   </span>
                 </div>
-                <div className="p-2 rounded-xl bg-slate-800/60 border border-slate-700/40">
-                  <span className="text-[10px] font-bold text-slate-400 block">Chuỗi Học</span>
-                  <span className="font-black text-rose-400 text-sm flex items-center justify-center gap-1">
+                <div className="p-2 rounded-lg bg-[var(--surface-2)] border border-[var(--honors-line)]">
+                  <span className="text-xs font-bold text-[var(--honors-muted)] block">Chuỗi Học</span>
+                  <span className="font-black text-rose-700 dark:text-rose-400 text-sm flex items-center justify-center gap-1">
                     <Flame className="w-3.5 h-3.5 fill-rose-400" />
                     <span>{userOverview?.currentStreak ?? 0} ngày</span>
                   </span>
                 </div>
-                <div className="p-2 rounded-xl bg-slate-800/60 border border-slate-700/40">
-                  <span className="text-[10px] font-bold text-slate-400 block">Trận Đã Đấu</span>
-                  <span className="font-black text-emerald-400 text-sm tabular-nums">
+                <div className="p-2 rounded-lg bg-[var(--surface-2)] border border-[var(--honors-line)]">
+                  <span className="text-xs font-bold text-[var(--honors-muted)] block">Trận Đã Đấu</span>
+                  <span className="font-black text-emerald-700 dark:text-emerald-400 text-sm tabular-nums">
                     {userOverview?.matchesPlayed ?? 0} trận
                   </span>
                 </div>
@@ -528,7 +384,7 @@ export const LeaderboardPage: React.FC = () => {
                     return (
                       <span
                         key={bKey}
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${badge.color}`}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold border ${badge.color}`}
                       >
                         <IconC className="w-2.5 h-2.5" />
                         <span>{badge.label}</span>
@@ -541,14 +397,14 @@ export const LeaderboardPage: React.FC = () => {
 
             {/* Recent Match Collapsible */}
             {userOverview?.recentMatches && userOverview.recentMatches.length > 0 && (
-              <div className="pt-2 mt-2 border-t border-slate-800">
+              <div className="pt-2 mt-2 border-t border-[var(--honors-line)]">
                 <button
                   type="button"
                   onClick={() => setShowHistory(!showHistory)}
-                  className="w-full flex items-center justify-between text-[11px] font-bold text-slate-400 hover:text-white transition"
+                  className="w-full flex items-center justify-between text-xs font-bold text-[var(--honors-muted)] hover:text-[var(--honors-ink)] transition"
                 >
                   <span className="flex items-center gap-1">
-                    <History className="w-3 h-3 text-indigo-400" />
+                    <History className="w-3 h-3 text-[var(--honors-gold)]" />
                     <span>Lịch sử 5 trận gần nhất</span>
                   </span>
                   {showHistory ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
@@ -558,10 +414,10 @@ export const LeaderboardPage: React.FC = () => {
                     {userOverview.recentMatches.slice(0, 5).map((m: any, idx: number) => (
                       <div
                         key={m.id || idx}
-                        className="p-1.5 rounded-lg bg-slate-800/40 border border-slate-700/30 flex items-center justify-between text-[10px]"
+                        className="p-1.5 rounded-lg bg-[var(--surface-2)] border border-[var(--honors-line)] flex items-center justify-between text-xs"
                       >
-                        <span className="font-semibold text-slate-300 truncate">{m.gameMode}</span>
-                        <span className="font-black text-amber-400 tabular-nums">+{m.score} XP</span>
+                        <span className="font-semibold text-[var(--honors-ink)] truncate">{m.gameMode}</span>
+                        <span className="font-black text-[var(--honors-gold)] tabular-nums">+{m.score} XP</span>
                       </div>
                     ))}
                   </div>
@@ -569,153 +425,7 @@ export const LeaderboardPage: React.FC = () => {
               </div>
             )}
           </div>
-        </aside>
-
-        {/* ==================================================== */}
-        {/* RIGHT PANE: FULL ESPORTS TABLE (SCROLLABLE INSIDE)   */}
-        {/* ==================================================== */}
-        <main
-          className={`lg:col-span-7 xl:col-span-8 flex flex-col min-h-0 bg-slate-900/80 rounded-2xl sm:rounded-3xl border border-indigo-500/20 backdrop-blur-xl shadow-2xl overflow-hidden ${
-            mobileViewTab === 'podium' ? 'hidden lg:flex' : 'flex'
-          }`}
-        >
-          {/* Table Header Row */}
-          <div className="flex-none px-3 sm:px-5 py-3 border-b border-slate-800/80 bg-slate-950/60 flex items-center justify-between text-xs font-bold text-slate-400 uppercase tracking-wider">
-            <div className="flex items-center gap-3 sm:gap-4">
-              <span className="w-7 text-center">Hạng</span>
-              <span>Đấu Sĩ / Người Học</span>
-            </div>
-            <div className="flex items-center gap-3 sm:gap-6">
-              <span className="hidden sm:inline">Cấp độ</span>
-              <span className="hidden sm:inline">Chuỗi</span>
-              <span className="text-right">Điểm số</span>
-            </div>
-          </div>
-
-          {/* Table Body - Dedicated Smooth Scroll Container */}
-          <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-800/40 custom-scrollbar pr-0.5">
-            {loading ? (
-              <div className="p-8 space-y-3">
-                {[...Array(6)].map((_, i) => (
-                  <div key={i} className="h-12 rounded-xl bg-slate-800/50 animate-pulse" />
-                ))}
-              </div>
-            ) : items.length > 0 ? (
-              items.map((item) => {
-                const isMe = item.userId === user?.id;
-                return (
-                  <div
-                    key={item.userId + item.rank}
-                    className={`px-3 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between transition-colors ${
-                      isMe
-                        ? 'bg-indigo-950/40 border-l-4 border-indigo-500 shadow-sm'
-                        : 'hover:bg-slate-800/40'
-                    }`}
-                  >
-                    {/* Left: Rank + Avatar + Name */}
-                    <div className="flex items-center gap-2.5 sm:gap-4 min-w-0 flex-1 pr-2">
-                      <span
-                        className={`w-7 text-center font-black text-xs sm:text-sm shrink-0 ${
-                          item.rank === 1
-                            ? 'text-amber-400'
-                            : item.rank === 2
-                            ? 'text-slate-300'
-                            : item.rank === 3
-                            ? 'text-amber-600'
-                            : 'text-slate-500'
-                        }`}
-                      >
-                        #{item.rank}
-                      </span>
-
-                      <div className="relative shrink-0">
-                        <img
-                          src={item.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=96'}
-                          alt={item.displayName}
-                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover bg-slate-800 border border-slate-700"
-                        />
-                        {item.countryCode && (
-                          <span className="absolute -bottom-1 -right-1 overflow-hidden rounded shadow-sm">
-                            <CountryFlag countryCode={item.countryCode} size="xs" />
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <h4 className="font-bold text-xs sm:text-sm text-white truncate max-w-[120px] sm:max-w-xs">
-                            {item.displayName}
-                          </h4>
-                          {isMe && (
-                            <span className="text-[9px] font-black px-1.5 py-0.2 rounded-full bg-indigo-500 text-white shrink-0">
-                              BẠN
-                            </span>
-                          )}
-                          {item.isFairPlayVerified && (
-                            <span title="Fair-Play Verified" className="inline-flex items-center">
-                              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                            </span>
-                          )}
-                        </div>
-                        <span className="text-[11px] text-slate-400 font-medium truncate block">
-                          CEFR {item.englishLevel || 'B1'} {item.gameMode ? `• ${item.gameMode}` : ''}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Right: Streak + Score */}
-                    <div className="flex items-center gap-3 sm:gap-6 shrink-0 text-right">
-                      <span className="hidden sm:inline-block text-[11px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700/60">
-                        {item.englishLevel || 'B1'}
-                      </span>
-
-                      {(item.bestStreak !== undefined || item.currentStreak !== undefined) && (
-                        <span className="hidden sm:flex items-center gap-1 text-xs font-bold text-rose-400 tabular-nums">
-                          <Flame className="w-3.5 h-3.5 fill-rose-500 text-rose-500" />
-                          <span>{item.bestStreak ?? item.currentStreak}d</span>
-                        </span>
-                      )}
-
-                      <span className="font-black text-xs sm:text-base text-amber-400 tabular-nums whitespace-nowrap">
-                        {formatScore(item.score)} <small className="text-[10px] text-slate-400">XP</small>
-                      </span>
-                    </div>
-                  </div>
-                );
-              })
-            ) : (
-              <div className="p-12 text-center text-sm text-slate-400 space-y-2">
-                <Trophy className="w-8 h-8 mx-auto text-slate-500 opacity-50" />
-                <p>Chưa có dữ liệu thi đấu trong khung thời gian này.</p>
-                <Link to="/games" className="text-indigo-400 font-bold hover:underline inline-block pt-1">
-                  Hãy là người đầu tiên tham gia đấu trường!
-                </Link>
-              </div>
-            )}
-          </div>
-
-          {/* Sticky Rank Footer if current user is not in top visible rows */}
-          {myRank && (
-            <div className="flex-none p-2.5 px-4 bg-indigo-950/80 border-t border-indigo-500/30 flex items-center justify-between text-xs backdrop-blur-md">
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 font-black text-xs">
-                  #{myRank.rank || '–'}
-                </span>
-                <span className="font-bold text-slate-200">
-                  {user?.displayName || 'Bạn'}
-                </span>
-                <span className="text-slate-400 hidden sm:inline">· Thứ hạng hiện tại</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="font-black text-amber-400">{formatScore(myRank.score)} XP</span>
-                <span className="text-emerald-400 font-bold flex items-center gap-0.5 text-[11px]">
-                  <ArrowUp className="w-3 h-3" />
-                  <span className="hidden sm:inline">Đang thăng hạng</span>
-                </span>
-              </div>
-            </div>
-          )}
-        </main>
+        </div>
       </div>
     </div>
   );

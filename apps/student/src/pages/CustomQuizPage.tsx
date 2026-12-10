@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import api from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
 import { GlassCard } from '../components/common/GlassCard';
@@ -8,6 +8,7 @@ import { CustomDropdown } from '../components/common/CustomDropdown';
 import { idbGetDecks } from '../lib/idb';
 import { playCorrectSound, playWrongSound } from '@vocabflow/shared';
 import { useLearning } from '../contexts/LearningContext';
+import '@vocabflow/shared/src/components/arena/custom-quiz-layout.css';
 import { CountryFlag } from '../components/language/CountryFlag';
 import {
   FileCheck2,
@@ -228,15 +229,15 @@ export const CustomQuizPage: React.FC = () => {
                   </div>
 
                   {/* Deep Navy High-Contrast Explanation Box */}
-                  <div className="p-4 rounded-xl bg-blue-950 border-2 border-blue-500/60 text-white shadow-lg space-y-1.5">
-                    <div className="flex items-center gap-1.5 text-blue-200 font-bold text-xs">
+                  <div className="p-4 rounded-xl bg-[var(--color-primary-soft)] border border-[var(--color-border)] text-[var(--color-text)] space-y-1.5">
+                    <div className="flex items-center gap-1.5 text-[var(--primary-hover)] font-bold text-xs">
                       <span>💡 Đáp án chính xác & Giải thích:</span>
                     </div>
-                    <div className="text-sm font-black text-emerald-300">
+                    <div className="text-sm font-black text-emerald-700 dark:text-emerald-300">
                       {q.correctAnswer}
                     </div>
                     {q.explanation && (
-                      <p className="text-xs text-slate-100 font-medium leading-relaxed pt-1">
+                      <p className="text-xs text-[var(--color-text-secondary)] font-medium leading-relaxed pt-1">
                         {q.explanation}
                       </p>
                     )}
@@ -280,64 +281,69 @@ export const CustomQuizPage: React.FC = () => {
     const progress = Math.round(((currentIndex + 1) / totalQ) * 100);
 
     return (
-      <div className="max-w-2xl mx-auto py-6 px-4 space-y-6">
-        <div className="flex items-center justify-between text-xs font-bold text-slate-400">
-          <button onClick={() => setActiveQuiz(null)} className="hover:text-slate-600">
-            ✕ Hủy bài thi
-          </button>
-          <span>
-            Câu {currentIndex + 1} / {totalQ}
-          </span>
-        </div>
-
-        <div className="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
-          <div
-            className="h-full bg-brand-500 transition-all duration-300 rounded-full"
-            style={{ width: `${progress}%` }}
-          ></div>
-        </div>
-
-        <GlassCard className="p-6 md:p-8 space-y-6">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-md bg-brand-500/[0.08] dark:bg-brand-500/[0.14] text-brand-600 dark:text-brand-300 border border-brand-400/30">
-              {activeQuiz.title}
+      <div className="max-w-2xl mx-auto py-5 px-4 space-y-4">
+        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--surface-1)] p-3">
+          <div className="mb-2 flex items-center justify-between gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
+            <button onClick={() => setActiveQuiz(null)} className="min-h-11 rounded-sm hover:underline focus-visible:outline focus-visible:outline-2">
+              ✕ Hủy bài thi
+            </button>
+            <span>
+              Câu {currentIndex + 1} / {totalQ}
             </span>
-            {currentQ.word && <SpeechButton text={currentQ.word} />}
           </div>
 
-          <div className="text-center py-2 space-y-1">
-            <h3 className="text-2xl sm:text-3xl font-black">{currentQ.word || 'Từ vựng'}</h3>
-            {currentQ.phonetic && <p className="text-xs tabular-nums text-slate-400">{currentQ.phonetic}</p>}
-            <p className="text-sm font-medium text-slate-600 dark:text-slate-300 pt-2">{currentQ.prompt}</p>
+          <div role="progressbar" aria-label="Tiến độ câu hỏi" aria-valuemin={0} aria-valuemax={totalQ} aria-valuenow={currentIndex + 1} className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+            <div className="h-full rounded-full bg-brand-500" style={{ width: `${progress}%` }} />
+          </div>
+        </div>
+
+        <section aria-labelledby="quiz-prompt" className="space-y-4">
+          <div className="rounded-xl border border-[var(--color-border)] bg-[var(--surface-1)] p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-3">
+              <span className="min-w-0 break-words text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-md bg-brand-500/[0.08] dark:bg-brand-500/[0.14] text-brand-600 dark:text-brand-300 border border-brand-400/30">
+                {activeQuiz.title}
+              </span>
+              {currentQ.word && (
+                <div className="shrink-0 [&_button]:min-h-11 [&_button]:min-w-11">
+                  <SpeechButton text={currentQ.word} />
+                </div>
+              )}
+            </div>
+
+            <div className="text-center py-2 space-y-1">
+              <h2 id="quiz-prompt" className="break-words text-2xl font-bold sm:text-3xl">{currentQ.word || 'Từ vựng'}</h2>
+              {currentQ.phonetic && <p className="text-xs tabular-nums text-slate-400">{currentQ.phonetic}</p>}
+              <p className="text-sm font-medium text-slate-600 dark:text-slate-300 pt-2">{currentQ.prompt}</p>
+            </div>
           </div>
 
-          <div className="space-y-3">
+          <div role="group" aria-label="Chọn đáp án" className="space-y-2 rounded-xl border border-[var(--color-border)] bg-[var(--surface-1)] p-3 sm:p-4">
             {currentQ.options?.map((opt: string, idx: number) => {
               const selected = answers[currentQ.id] === opt;
               return (
                 <button
                   key={idx}
+                  type="button"
+                  aria-pressed={selected}
                   onClick={() => handleSelectOption(currentQ.id, opt)}
-                  className={`w-full p-4 rounded-2xl border text-left font-semibold text-sm transition flex items-center justify-between ${
+                  className={`flex min-h-12 w-full items-center gap-3 rounded-lg border p-3 text-left text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
                     selected
                       ? 'border-2 border-brand-500 bg-brand-500/[0.08] dark:bg-brand-500/[0.16] text-brand-700 dark:text-brand-200'
                       : 'border-slate-200/60 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700 bg-transparent'
                   }`}
                 >
-                  <span>{opt}</span>
-                  <span className="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xs tabular-nums font-bold text-slate-400">
-                    {idx + 1}
-                  </span>
+                  <span className="grid size-7 shrink-0 place-items-center rounded border border-slate-300 dark:border-slate-600" aria-hidden="true">{String.fromCharCode(65 + idx)}</span>
+                  <span className="min-w-0 break-words">{opt}</span>
                 </button>
               );
             })}
           </div>
 
-          <div className="flex items-center justify-between pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--surface-1)] p-3">
             <button
               onClick={() => setCurrentIndex((prev) => Math.max(0, prev - 1))}
               disabled={currentIndex === 0}
-              className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 disabled:opacity-30 text-xs font-bold"
+              className="min-h-11 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 disabled:opacity-30 text-xs font-bold"
             >
               Câu trước
             </button>
@@ -345,7 +351,7 @@ export const CustomQuizPage: React.FC = () => {
             {currentIndex < totalQ - 1 ? (
               <button
                 onClick={() => setCurrentIndex((prev) => Math.min(totalQ - 1, prev + 1))}
-                className="btn-glass-primary px-6 py-2.5 rounded-xl text-white font-bold text-xs"
+                className="btn-glass-primary min-h-11 px-6 py-2.5 rounded-xl text-white font-bold text-xs"
               >
                 Câu tiếp theo
               </button>
@@ -353,67 +359,54 @@ export const CustomQuizPage: React.FC = () => {
               <button
                 onClick={handleSubmitQuiz}
                 disabled={submitting}
-                className="btn-glass-primary px-6 py-2.5 rounded-xl text-white font-bold text-xs shadow-md"
+                className="btn-glass-primary min-h-11 px-6 py-2.5 rounded-xl text-white font-bold text-xs shadow-md"
               >
                 {submitting ? 'Đang chấm điểm...' : 'Nộp bài thi'}
               </button>
             )}
           </div>
-        </GlassCard>
+        </section>
       </div>
     );
   }
 
   // Generator Setup View
   return (
-    <div className="w-full space-y-8 animate-fade-in">
-      <div>
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full card-brand-effect overflow-hidden bg-brand-500/[0.08] dark:bg-brand-500/[0.14] border border-brand-400/40 text-brand-600 dark:text-brand-300 text-xs font-bold mb-2">
-          <FileCheck2 className="w-3.5 h-3.5" />
-          <span>Auto Quiz Generator</span>
+    <div className="custom-quiz-generator animate-fade-in">
+      <header className="learning-feature learning-feature--study custom-quiz-heading">
+        <div>
+          <h1>Trắc nghiệm từ vựng</h1>
+          <p>Chọn nguồn từ vựng để tạo bài kiểm tra.</p>
+          <span><CountryFlag languageId={activeLanguage?.id || 'en'} size="xs" /> {activeLanguage?.name || 'Tiếng Anh'}</span>
+          <Link to="/games" className="inline-flex min-h-11 w-fit items-center gap-2 text-sm font-semibold text-brand-700 hover:underline focus-visible:ring-2 dark:text-brand-300">
+            Quiz trực tuyến <ArrowRight size={16} aria-hidden="true" />
+          </Link>
         </div>
-        <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight">
-          Tạo Đề Kiểm Tra & Thi Thử Tự Động
-        </h2>
-        <p className="text-sm text-slate-500 mt-1">
-          Hệ thống tự động biên soạn đề thi trắc nghiệm & điền từ tùy biến từ kho từ yếu, từ yêu thích, bộ thẻ cá nhân hoặc theo cấp độ CEFR.
-        </p>
-      </div>
+      </header>
 
-      <GlassCard className="p-6 md:p-8 space-y-6">
-        <div className="space-y-6">
-          <div className="flex items-center gap-2 p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-700 dark:text-indigo-300 text-xs font-bold">
-            <CountryFlag languageId={activeLanguage?.id || 'en'} size="xs" />
-            <span>Không gian ngôn ngữ bài thi: {activeLanguage?.name || 'Tiếng Anh'}</span>
-            <span className="text-[11px] opacity-75 font-normal ml-auto">Đề thi biên soạn theo đúng ngôn ngữ đang học</span>
-          </div>
-
+      <div className="custom-quiz-setup">
+        <section className="custom-quiz-sources" aria-labelledby="quiz-sources">
           <div>
-            <label className="block text-xs font-bold uppercase text-slate-400 mb-2">
-              1. Chọn nguồn tạo đề thi
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <h2 id="quiz-sources">Nguồn câu hỏi</h2>
+            <div className="custom-quiz-source-grid">
               {[
-                { key: 'WEAK_WORDS', label: 'Từ hay quên (Weak Words)', desc: 'Củng cố các từ < 50% mastery' },
-                { key: 'FAVORITES', label: 'Từ yêu thích (Favorites)', desc: 'Kiểm tra các từ bạn đã lưu' },
-                { key: 'DECK', label: 'Kho từ của tôi (Decks)', desc: 'Luyện tập theo bộ thẻ cá nhân' },
+                { key: 'WEAK_WORDS', label: 'Từ hay quên', desc: 'Ôn các từ có độ thành thạo dưới 50%' },
+                { key: 'FAVORITES', label: 'Từ yêu thích', desc: 'Kiểm tra các từ bạn đã lưu' },
+                { key: 'DECK', label: 'Kho từ của tôi', desc: 'Luyện tập theo bộ thẻ cá nhân' },
                 { key: 'CEFR', label: 'Theo chuẩn CEFR', desc: 'Đánh giá vốn từ phân tầng A2–C1' },
               ].map((src) => (
                 <button
                   key={src.key}
                   type="button"
                   onClick={() => setSourceFilter(src.key as any)}
-                  className={`p-4 rounded-2xl border text-left transition flex flex-col justify-between ${
-                    sourceFilter === src.key
-                      ? 'card-brand-effect border-2 border-brand-500 bg-brand-500/[0.06] dark:bg-brand-500/[0.12]'
-                      : 'border-slate-200/60 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-transparent'
-                  }`}
+                  aria-pressed={sourceFilter === src.key}
+                  className="custom-quiz-source"
                 >
                   <div>
-                    <p className="font-bold text-sm leading-tight text-slate-900 dark:text-slate-100">
+                    <strong>
                       {src.label}
-                    </p>
-                    <p className="text-xs text-slate-500 mt-1">{src.desc}</p>
+                    </strong>
+                    <p>{src.desc}</p>
                   </div>
                 </button>
               ))}
@@ -423,7 +416,7 @@ export const CustomQuizPage: React.FC = () => {
           {sourceFilter === 'DECK' && (
             <div>
               <label className="block text-xs font-bold uppercase text-slate-400 mb-2">
-                2. Chọn bộ thẻ từ vựng
+                Chọn bộ thẻ từ vựng
               </label>
               {userDecks.length === 0 ? (
                 <div className="p-4 rounded-2xl bg-slate-100 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-xs text-slate-500">
@@ -447,7 +440,7 @@ export const CustomQuizPage: React.FC = () => {
           {sourceFilter === 'CEFR' && (
             <div>
               <label className="block text-xs font-bold uppercase text-slate-400 mb-2">
-                2. Chọn cấp độ CEFR
+                Chọn cấp độ CEFR
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {[
@@ -479,9 +472,12 @@ export const CustomQuizPage: React.FC = () => {
             </div>
           )}
 
+        </section>
+        <section className="custom-quiz-settings" aria-labelledby="quiz-settings">
+          <h2 id="quiz-settings">Thiết lập bài kiểm tra</h2>
           <div>
             <label className="block text-xs font-bold uppercase text-slate-400 mb-2">
-              3. Số lượng câu hỏi
+              Số lượng câu hỏi
             </label>
             <div className="grid grid-cols-3 gap-3">
               {[5, 10, 20].map((num) => (
@@ -500,24 +496,22 @@ export const CustomQuizPage: React.FC = () => {
               ))}
             </div>
           </div>
-        </div>
-
         <button
           onClick={handleStartQuiz}
           disabled={generating}
-          className="w-full py-4 rounded-2xl btn-glass-primary !shadow-none disabled:opacity-50 text-white font-extrabold text-base flex items-center justify-center gap-2 transition hover:border-cyan-300"
+          className="custom-quiz-start"
         >
           {generating ? (
             <span>Đang tổng hợp đề thi thích ứng...</span>
           ) : (
             <>
-              <Sparkles className="w-5 h-5" />
-              <span>Bắt Đầu Làm Bài Thi Ngay</span>
+              <span>Bắt đầu làm bài</span>
               <ArrowRight className="w-5 h-5" />
             </>
           )}
         </button>
-      </GlassCard>
+        </section>
+      </div>
     </div>
   );
 };

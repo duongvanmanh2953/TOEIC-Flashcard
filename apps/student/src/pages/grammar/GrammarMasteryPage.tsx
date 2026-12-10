@@ -250,7 +250,7 @@ export const GrammarMasteryPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8 pb-16 animate-fade-in">
+    <div className="w-full mx-auto space-y-8 pb-16 animate-fade-in">
       {/* 1. Header Banner */}
       <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-emerald-950/80 via-slate-900 to-teal-950/80 border border-emerald-500/30 text-white shadow-xl relative overflow-hidden backdrop-blur-xl">
         <div className="relative z-10 space-y-3 max-w-3xl">
