@@ -68,7 +68,13 @@ interface Announcement {
   targetCount: number;
   createdAt: string;
   sentAt?: string;
+  kind?: string;
+  placement?: string;
+  actionUrl?: string | null;
+  metrics?: { recipients: number; impressions: number; clicks: number };
 }
+
+interface CampaignUser { id: string; displayName: string; email: string; profile?: { englishLevel: string } }
 
 export const AdminNotificationsPage: React.FC = () => {
   const { t, locale } = useTranslation();
@@ -87,9 +93,23 @@ export const AdminNotificationsPage: React.FC = () => {
   const [broadcasting, setBroadcasting] = useState(false);
   const [broadcastTitle, setBroadcastTitle] = useState('');
   const [broadcastContent, setBroadcastContent] = useState('');
-  const [targetAudience, setTargetAudience] = useState<'ALL' | 'FREE' | 'PREMIUM' | 'INACTIVE_7D'>('ALL');
+  const [targetAudience, setTargetAudience] = useState<'ALL' | 'FREE' | 'PREMIUM' | 'INACTIVE_7D' | 'CUSTOM'>('ALL');
   const [broadcastType, setBroadcastType] = useState('INFO');
   const [actionUrl, setActionUrl] = useState('');
+  const [actionLabel, setActionLabel] = useState('Xem chi tiết');
+  const [placement, setPlacement] = useState('BOTH');
+  const [imageUrl, setImageUrl] = useState('');
+  const [startsAt, setStartsAt] = useState('');
+  const [endsAt, setEndsAt] = useState('');
+  const [joinedFrom, setJoinedFrom] = useState('');
+  const [joinedTo, setJoinedTo] = useState('');
+  const [studyMinutes30d, setStudyMinutes30d] = useState('');
+  const [selectedLevels, setSelectedLevels] = useState<string[]>([]);
+  const [userSearch, setUserSearch] = useState('');
+  const [userResults, setUserResults] = useState<CampaignUser[]>([]);
+  const [selectedUsers, setSelectedUsers] = useState<CampaignUser[]>([]);
+  const [audiencePreview, setAudiencePreview] = useState<{ targetCount: number; sample: CampaignUser[] } | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
 
   // Fetch alerts from backend
@@ -138,7 +158,7 @@ export const AdminNotificationsPage: React.FC = () => {
   const fetchAnnouncements = async () => {
     setLoadingAnnouncements(true);
     try {
-      const res: any = await api.get('/notifications/announcements');
+      const res: any = await api.get('/notifications/admin/campaigns');
       const extracted = extractApiList(res);
       setAnnouncements(extracted.items || []);
     } catch (err) {
@@ -177,6 +197,22 @@ export const AdminNotificationsPage: React.FC = () => {
       socket.off('admin_event:new', onNewAdminEvent);
     };
   }, []);
+
+  useEffect(() => {
+    if (userSearch.trim().length < 2) { setUserResults([]); return; }
+    let active = true;
+    const timer = window.setTimeout(() => {
+      api.get('/notifications/admin/campaigns/users', { params: { q: userSearch.trim() } })
+        .then((res: any) => { if (active) setUserResults(extractApiList(res).items || []); })
+        .catch(() => { if (active) setUserResults([]); });
+    }, 250);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [userSearch]);
+
+  useEffect(() => { setAudiencePreview(null); }, [
+    targetAudience, selectedLevels.join(','), selectedUsers.map((user) => user.id).join(','),
+    joinedFrom, joinedTo, studyMinutes30d,
+  ]);
 
   // Action handlers
   const handleMarkRead = async (id: string) => {
@@ -237,40 +273,93 @@ export const AdminNotificationsPage: React.FC = () => {
 
   const handleBroadcast = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!broadcastTitle.trim() || !broadcastContent.trim()) return;
+    if (!broadcastTitle.trim() || !broadcastContent.trim() || !audiencePreview) return;
 
     setBroadcasting(true);
     setSuccessMsg('');
 
+    const filters = {
+      userIds: selectedUsers.map((item) => item.id),
+      levels: selectedLevels,
+      joinedFrom: joinedFrom || undefined,
+      joinedTo: joinedTo || undefined,
+      studyMinutes30d: studyMinutes30d ? Number(studyMinutes30d) : undefined,
+    };
     try {
-      await api.post('/notifications/broadcast', {
+      const createdResponse: any = await api.post('/notifications/admin/campaigns', {
         title: broadcastTitle,
-        message: broadcastContent,
-        type: broadcastType,
-        targetAudience,
-        data: actionUrl ? { link: actionUrl, route: actionUrl } : undefined,
+        content: broadcastContent,
+        kind: broadcastType,
+        placement,
+        audience: targetAudience,
+        filters,
+        imageUrl: imageUrl || undefined,
+        actionUrl: actionUrl || undefined,
+        actionLabel: actionLabel || undefined,
+        startsAt: startsAt ? new Date(startsAt).toISOString() : undefined,
+        endsAt: endsAt ? new Date(endsAt).toISOString() : undefined,
       });
+      const created = createdResponse?.data?.data ?? createdResponse?.data ?? createdResponse;
+      if (!created?.id) throw new Error('Campaign draft was not returned by the API');
+      const publishedResponse: any = await api.post(`/notifications/admin/campaigns/${created.id}/publish`, {
+        scheduledAt: startsAt ? new Date(startsAt).toISOString() : undefined,
+      });
+      const published = publishedResponse?.data?.data ?? publishedResponse?.data ?? publishedResponse;
+      const targetCount = Number(published?.targetCount ?? audiencePreview.targetCount);
 
-      setSuccessMsg('Đã phát sóng thông báo thành công tới các học viên mục tiêu!');
+      setSuccessMsg(`Đã phát hành chiến dịch tới ${targetCount.toLocaleString('vi-VN')} học viên.`);
       const newAnnouncement: Announcement = {
         id: `bc_${Date.now()}`,
         title: broadcastTitle,
         content: broadcastContent,
         createdAt: new Date().toISOString(),
         audience: targetAudience,
-        status: 'SENT',
-        targetCount: 0,
+        status: published?.campaign?.status || 'SENT',
+        targetCount,
+        kind: broadcastType,
+        placement,
+        metrics: { recipients: targetCount, impressions: 0, clicks: 0 },
       };
       setAnnouncements((prev) => [newAnnouncement, ...prev]);
       setBroadcastTitle('');
       setBroadcastContent('');
       setActionUrl('');
+      setActionLabel('Xem chi tiết');
+      setImageUrl('');
+      setSelectedUsers([]);
+      setAudiencePreview(null);
       setShowBroadcastModal(false);
     } catch (err) {
       console.error('Failed to send broadcast:', err);
     } finally {
       setBroadcasting(false);
     }
+  };
+
+  const previewAudience = async () => {
+    setPreviewLoading(true);
+    try {
+      const filters = {
+        userIds: selectedUsers.map((item) => item.id),
+        levels: selectedLevels,
+        joinedFrom: joinedFrom || undefined,
+        joinedTo: joinedTo || undefined,
+        studyMinutes30d: studyMinutes30d ? Number(studyMinutes30d) : undefined,
+      };
+      const response: any = await api.post('/notifications/admin/campaigns/preview', { audience: targetAudience, filters });
+      setAudiencePreview(response?.data?.data ?? response?.data ?? response);
+    } catch (error) {
+      console.error('Could not preview campaign audience', error);
+      setAudiencePreview(null);
+    } finally { setPreviewLoading(false); }
+  };
+
+  const stopCampaign = async (campaign: Announcement) => {
+    if (!window.confirm(`Dừng chiến dịch “${campaign.title}”? Chiến dịch sẽ ngừng xuất hiện ngay.`)) return;
+    try {
+      await api.patch(`/notifications/admin/campaigns/${campaign.id}/cancel`);
+      await fetchAnnouncements();
+    } catch (err) { console.error('Could not stop campaign', err); }
   };
 
   // Filter alerts by active category
@@ -421,6 +510,36 @@ export const AdminNotificationsPage: React.FC = () => {
         </div>
       )}
 
+      <section className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70">
+        <div className="flex flex-col gap-2 border-b border-slate-800 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h3 className="text-sm font-bold text-white">Chiến dịch hiển thị cho học viên</h3>
+            <p className="text-xs text-slate-400">Theo dõi người nhận, lượt hiển thị và lượt nhấp vào liên kết.</p>
+          </div>
+          <button type="button" onClick={fetchAnnouncements} className="min-h-10 rounded-lg border border-slate-700 px-3 text-xs font-semibold text-slate-200 hover:bg-slate-800">Tải lại chiến dịch</button>
+        </div>
+        {loadingAnnouncements ? <p className="p-5 text-sm text-slate-400" role="status">Đang tải chiến dịch…</p> : announcements.length ? (
+          <div className="divide-y divide-slate-800">
+            {announcements.map((item) => <article key={item.id} className="grid gap-3 px-4 py-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h4 className="truncate text-sm font-semibold text-white">{item.title}</h4>
+                  <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-300">{item.status}</span>
+                  <span className="text-[10px] text-slate-400">{item.placement || 'POPUP'}</span>
+                </div>
+                <p className="mt-1 line-clamp-2 text-xs text-slate-400">{item.content}</p>
+              </div>
+              <dl className="grid grid-cols-3 gap-3 text-xs">
+                <div><dt className="text-slate-500">Người nhận</dt><dd className="font-semibold text-slate-200">{item.metrics?.recipients ?? item.targetCount}</dd></div>
+                <div><dt className="text-slate-500">Hiển thị</dt><dd className="font-semibold text-slate-200">{item.metrics?.impressions ?? 0}</dd></div>
+                <div><dt className="text-slate-500">Quan tâm · CTR</dt><dd className="font-semibold text-emerald-300">{item.metrics?.clicks ?? 0} · {item.metrics?.impressions ? Math.round((item.metrics.clicks / item.metrics.impressions) * 100) : 0}%</dd></div>
+              </dl>
+              {['SENT', 'SCHEDULED'].includes(item.status) && <button type="button" onClick={() => stopCampaign(item)} className="min-h-9 rounded-lg border border-rose-900 px-3 text-xs font-semibold text-rose-300 hover:bg-rose-950/50">Dừng chiến dịch</button>}
+            </article>)}
+          </div>
+        ) : <div className="px-4 py-6 text-sm text-slate-400">Chưa có chiến dịch. Tạo chiến dịch để đăng tin, giới thiệu tính năng hoặc khuyến mãi.</div>}
+      </section>
+
       {/* Tabs Filter Bar (9 Categories) */}
       <div className="flex items-center gap-1 p-1 bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto chat-scrollbar">
         {[
@@ -542,11 +661,11 @@ export const AdminNotificationsPage: React.FC = () => {
       {/* Broadcast Announcement Modal */}
       {showBroadcastModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/45 backdrop-blur-md animate-fade-in">
-          <div className="w-full max-w-xl bg-slate-900 rounded-3xl border border-slate-800 shadow-2xl p-6 space-y-4">
+          <div className="w-full max-w-2xl max-h-[92dvh] overflow-y-auto bg-slate-900 rounded-3xl border border-slate-800 shadow-2xl p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
                 <Send className="w-5 h-5 text-indigo-400" />
-                <h3 className="text-base font-bold text-white">Soạn Phát Sóng Cho Học Viên</h3>
+                <h3 className="text-base font-bold text-white">Tạo chiến dịch cho học viên</h3>
               </div>
               <button
                 onClick={() => setShowBroadcastModal(false)}
@@ -568,6 +687,7 @@ export const AdminNotificationsPage: React.FC = () => {
                       { value: 'FREE', label: 'Học viên gói Free (Cần khuyến mãi)' },
                       { value: 'PREMIUM', label: 'Học viên VIP Pro (Đặc quyền VIP)' },
                       { value: 'INACTIVE_7D', label: 'Học viên chưa học > 7 ngày' },
+                      { value: 'CUSTOM', label: 'Chọn học viên cụ thể' },
                     ]}
                     size="sm"
                   />
@@ -583,11 +703,56 @@ export const AdminNotificationsPage: React.FC = () => {
                       { value: 'PROMOTION', label: 'Khuyến mãi & Nâng cấp (PROMOTION)' },
                       { value: 'SYSTEM', label: 'Cảnh báo hệ thống (SYSTEM)' },
                       { value: 'FEATURE', label: 'Tính năng học tập mới (FEATURE)' },
+                      { value: 'NEWS', label: 'Tin tức (NEWS)' },
                     ]}
                     size="sm"
                   />
                 </div>
               </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block font-bold text-slate-300">Vị trí hiển thị</label>
+                  <CustomSelect value={placement} onChange={setPlacement} options={[
+                    { value: 'BOTH', label: 'Popup và slider' }, { value: 'POPUP', label: 'Popup' },
+                    { value: 'SLIDER', label: 'Slider trang chính' }, { value: 'NONE', label: 'Chỉ đăng trang tin' },
+                  ]} size="sm" />
+                </div>
+                <div>
+                  <label className="mb-1 block font-bold text-slate-300">Ảnh minh hoạ (tuỳ chọn)</label>
+                  <input type="url" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} aria-label="URL ảnh minh hoạ" className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-white" />
+                </div>
+              </div>
+
+              <fieldset className="space-y-2 rounded-xl border border-slate-800 p-3">
+                <legend className="px-1 font-bold text-slate-300">Lọc nhóm học viên</legend>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map((level) => <label key={level} className="flex min-h-9 items-center gap-2 text-slate-300">
+                    <input type="checkbox" checked={selectedLevels.includes(level)} onChange={(event) => setSelectedLevels((current) => event.target.checked ? [...current, level] : current.filter((item) => item !== level))} />
+                    CEFR {level}
+                  </label>)}
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <label className="space-y-1 text-slate-400">Tham gia từ<input type="date" value={joinedFrom} onChange={(e) => setJoinedFrom(e.target.value)} className="block min-h-10 w-full rounded-lg border border-slate-800 bg-slate-950 px-2 text-white" /></label>
+                  <label className="space-y-1 text-slate-400">Đến ngày<input type="date" value={joinedTo} onChange={(e) => setJoinedTo(e.target.value)} className="block min-h-10 w-full rounded-lg border border-slate-800 bg-slate-950 px-2 text-white" /></label>
+                  <label className="space-y-1 text-slate-400">Tối thiểu phút học 30 ngày<input type="number" min="0" value={studyMinutes30d} onChange={(e) => setStudyMinutes30d(e.target.value)} className="block min-h-10 w-full rounded-lg border border-slate-800 bg-slate-950 px-2 text-white" /></label>
+                </div>
+              </fieldset>
+
+              <div className="space-y-2">
+                <label htmlFor="campaign-user-search" className="block font-bold text-slate-300">Thêm người nhận cụ thể (tuỳ chọn)</label>
+                <input id="campaign-user-search" value={userSearch} onChange={(e) => setUserSearch(e.target.value)} placeholder="Tìm theo tên hoặc email" className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-white placeholder:text-slate-500" />
+                {userResults.length > 0 && <div className="max-h-32 overflow-y-auto rounded-lg border border-slate-800">
+                  {userResults.map((person) => <button type="button" key={person.id} onClick={() => { setSelectedUsers((current) => current.some((item) => item.id === person.id) ? current : [...current, person]); setUserSearch(''); }} className="flex min-h-10 w-full items-center justify-between px-3 text-left text-slate-300 hover:bg-slate-800"><span>{person.displayName} <span className="text-slate-500">{person.email}</span></span><span>{person.profile?.englishLevel || ''}</span></button>)}
+                </div>}
+                {selectedUsers.length > 0 && <div className="flex flex-wrap gap-2">{selectedUsers.map((person) => <button key={person.id} type="button" onClick={() => setSelectedUsers((current) => current.filter((item) => item.id !== person.id))} className="rounded-full bg-indigo-500/15 px-2.5 py-1 text-indigo-200">{person.displayName} ×</button>)}</div>}
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="space-y-1 text-slate-400">Bắt đầu hiển thị<input type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} className="block min-h-10 w-full rounded-lg border border-slate-800 bg-slate-950 px-2 text-white" /></label>
+                <label className="space-y-1 text-slate-400">Kết thúc hiển thị<input type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} className="block min-h-10 w-full rounded-lg border border-slate-800 bg-slate-950 px-2 text-white" /></label>
+              </div>
+              <p className="-mt-2 text-[11px] text-slate-500">Nếu để trống ngày kết thúc, chiến dịch tự ẩn sau 30 ngày. Bạn cũng có thể dừng chiến dịch bất kỳ lúc nào.</p>
 
               <div>
                 <label className="block font-bold text-slate-300 mb-1">Tiêu đề phát sóng</label>
@@ -624,6 +789,14 @@ export const AdminNotificationsPage: React.FC = () => {
                 />
               </div>
 
+              <label className="block font-bold text-slate-300">Nhãn nút hành động<input value={actionLabel} onChange={(e) => setActionLabel(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 font-normal text-white" /></label>
+
+              <div className="flex flex-wrap items-center gap-2 border-t border-slate-800 pt-3">
+                <button type="button" onClick={previewAudience} disabled={previewLoading} className="min-h-10 rounded-xl border border-slate-700 px-3 font-semibold text-slate-200 hover:bg-slate-800 disabled:opacity-60">{previewLoading ? 'Đang tính…' : 'Xem trước người nhận'}</button>
+                {audiencePreview && <span role="status" className="text-emerald-300">{audiencePreview.targetCount.toLocaleString('vi-VN')} người nhận dự kiến</span>}
+              </div>
+              {audiencePreview?.sample?.length ? <p className="text-slate-400">Mẫu: {audiencePreview.sample.map((person) => person.displayName).join(', ')}</p> : null}
+
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
                 <button
                   type="button"
@@ -634,11 +807,11 @@ export const AdminNotificationsPage: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  disabled={broadcasting}
+                  disabled={broadcasting || !audiencePreview}
                   className="btn-glass-primary !shadow-none px-5 py-2 rounded-xl font-bold transition flex items-center gap-2"
                 >
                   {broadcasting && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
-                  <span>Phát Sóng Ngay</span>
+                  <span>{audiencePreview ? `Phát hành tới ${audiencePreview.targetCount.toLocaleString('vi-VN')} người` : 'Xem trước người nhận trước'}</span>
                 </button>
               </div>
             </form>

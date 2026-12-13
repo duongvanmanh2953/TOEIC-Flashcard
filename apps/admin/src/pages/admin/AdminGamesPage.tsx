@@ -123,9 +123,14 @@ export interface QuestionItem {
   status: string;
 }
 
+interface ArenaBotProfile {
+  id: string; displayName: string; avatarUrl: string; description: string; cefrLevel: string;
+  accuracy: number; responseTimeMs: number; isActive: boolean; sortOrder: number;
+}
+
 export const AdminGamesPage: React.FC = () => {
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState<'games' | 'rooms' | 'questions' | 'exams'>('games');
+  const [activeTab, setActiveTab] = useState<'games' | 'rooms' | 'questions' | 'exams' | 'ai'>('games');
 
   // Search & Filter state
   const [search, setSearch] = useState('');
@@ -201,6 +206,8 @@ export const AdminGamesPage: React.FC = () => {
 
   // Questions State
   const [questions, setQuestions] = useState<QuestionItem[]>([]);
+  const [aiBots, setAiBots] = useState<ArenaBotProfile[]>([]);
+  const [savingBotId, setSavingBotId] = useState<string | null>(null);
 
   // Drawer Edit/Create State
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -353,6 +360,26 @@ export const AdminGamesPage: React.FC = () => {
       console.error(err);
     }
   };
+
+  const fetchAiBots = async () => {
+    try {
+      const response: any = await api.get('/games/admin/ai-opponents');
+      const data = response?.data?.data ?? response?.data ?? response;
+      if (Array.isArray(data)) setAiBots(data);
+    } catch (err) { console.error('Could not load AI opponent profiles', err); }
+  };
+
+  const saveAiBot = async (bot: ArenaBotProfile) => {
+    setSavingBotId(bot.id);
+    try {
+      await api.put(`/games/admin/ai-opponents/${bot.id}`, bot);
+    } catch (err: any) {
+      alert(err?.response?.data?.message || 'Không lưu được hồ sơ đối thủ AI.');
+      fetchAiBots();
+    } finally { setSavingBotId(null); }
+  };
+
+  useEffect(() => { if (activeTab === 'ai') fetchAiBots(); }, [activeTab]);
 
   // Toggle Game Active
   const handleToggleGame = async (gameId: string, current: boolean) => {
@@ -532,6 +559,12 @@ export const AdminGamesPage: React.FC = () => {
     const matchSearch = r.title.toLowerCase().includes(search.toLowerCase()) || r.roomCode.toLowerCase().includes(search.toLowerCase());
     const matchStatus = statusFilter === 'ALL' || r.status === statusFilter;
     return matchSearch && matchStatus;
+  });
+
+  const filteredAiBots = aiBots.filter((bot) => {
+    const matchesSearch = `${bot.displayName} ${bot.description}`.toLowerCase().includes(search.toLowerCase());
+    const matchesStatus = statusFilter === 'ALL' || (statusFilter === 'ACTIVE' ? bot.isActive : !bot.isActive);
+    return matchesSearch && matchesStatus;
   });
 
   // Table Columns for Games
@@ -989,6 +1022,14 @@ export const AdminGamesPage: React.FC = () => {
           <FileText className="w-3.5 h-3.5" />
           <span>Quản Trị Bộ Đề Thi ({exams.length})</span>
         </button>
+
+        <button
+          onClick={() => setActiveTab('ai')}
+          className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-2 ${activeTab === 'ai' ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'text-slate-400 hover:text-slate-200'}`}
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>Đối thủ AI ({aiBots.length})</span>
+        </button>
       </div>
 
       {/* Universal Filter Bar */}
@@ -1002,6 +1043,8 @@ export const AdminGamesPage: React.FC = () => {
             ? 'Tìm mã phòng, tên phòng...'
             : activeTab === 'exams'
             ? 'Tìm bộ đề thi, loại đề (TOEIC, IELTS...)...'
+            : activeTab === 'ai'
+            ? 'Tìm hồ sơ đối thủ AI...'
             : 'Tìm câu hỏi...'
         }
         filters={[
@@ -1187,6 +1230,27 @@ export const AdminGamesPage: React.FC = () => {
           />
         </div>
       )}
+
+      {activeTab === 'ai' && <section className="space-y-4">
+        <div className="rounded-xl border border-emerald-900/60 bg-emerald-950/20 p-4 text-sm text-emerald-100">
+          Hồ sơ dưới đây là đối thủ AI cho chế độ luyện tập. Người học sẽ luôn thấy nhãn AI; kết quả không được đưa vào bảng xếp hạng người thật.
+        </div>
+        {filteredAiBots.length ? <div className="space-y-3">
+          {filteredAiBots.map((bot) => <form key={bot.id} onSubmit={(event) => { event.preventDefault(); saveAiBot(bot); }} className="grid gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 lg:grid-cols-[3rem_minmax(9rem,1fr)_minmax(10rem,1.2fr)_minmax(12rem,1.2fr)_6rem_7rem_8rem_auto] lg:items-end">
+            <div className="relative">
+              <img src={bot.avatarUrl} alt="" className="h-11 w-11 rounded-xl border border-slate-700 object-cover" />
+              <span className="absolute -bottom-1 -right-2 rounded bg-emerald-700 px-1 text-[8px] font-bold text-white">AI</span>
+            </div>
+            <label className="space-y-1 text-xs text-slate-400">Tên hiển thị<input value={bot.displayName} maxLength={40} onChange={(e) => setAiBots((list) => list.map((item) => item.id === bot.id ? { ...item, displayName: e.target.value } : item))} className="block min-h-10 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 text-sm text-white" /></label>
+            <label className="space-y-1 text-xs text-slate-400">Ảnh đại diện (HTTPS)<input type="url" value={bot.avatarUrl} onChange={(e) => setAiBots((list) => list.map((item) => item.id === bot.id ? { ...item, avatarUrl: e.target.value } : item))} className="block min-h-10 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 text-sm text-white" /></label>
+            <label className="space-y-1 text-xs text-slate-400">Mô tả luyện tập<input value={bot.description} maxLength={120} onChange={(e) => setAiBots((list) => list.map((item) => item.id === bot.id ? { ...item, description: e.target.value } : item))} className="block min-h-10 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 text-sm text-white" /></label>
+            <label className="space-y-1 text-xs text-slate-400">CEFR<select value={bot.cefrLevel} onChange={(e) => setAiBots((list) => list.map((item) => item.id === bot.id ? { ...item, cefrLevel: e.target.value } : item))} className="block min-h-10 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 text-sm text-white">{['A1','A2','B1','B2','C1','C2'].map((level) => <option key={level}>{level}</option>)}</select></label>
+            <label className="space-y-1 text-xs text-slate-400">Tỉ lệ đúng<input type="number" min={45} max={95} value={bot.accuracy} onChange={(e) => setAiBots((list) => list.map((item) => item.id === bot.id ? { ...item, accuracy: Number(e.target.value) } : item))} className="block min-h-10 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 text-sm text-white" /></label>
+            <label className="space-y-1 text-xs text-slate-400">Thời gian (ms)<input type="number" min={1200} max={10000} step={100} value={bot.responseTimeMs} onChange={(e) => setAiBots((list) => list.map((item) => item.id === bot.id ? { ...item, responseTimeMs: Number(e.target.value) } : item))} className="block min-h-10 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 text-sm text-white" /></label>
+            <div className="flex min-h-10 items-center gap-3"><label className="flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={bot.isActive} onChange={(e) => setAiBots((list) => list.map((item) => item.id === bot.id ? { ...item, isActive: e.target.checked } : item))} />Bật</label><button type="submit" disabled={savingBotId === bot.id} className="min-h-10 rounded-lg bg-emerald-700 px-3 font-semibold text-white hover:bg-emerald-600 disabled:opacity-60">{savingBotId === bot.id ? 'Đang lưu…' : 'Lưu'}</button></div>
+          </form>)}
+        </div> : <div className="rounded-xl border border-slate-800 p-8 text-center text-sm text-slate-400">Chưa có hồ sơ AI phù hợp với bộ lọc.</div>}
+      </section>}
 
       {/* =====================================================================
           DRAWER: CREATE / EDIT GAME

@@ -129,6 +129,9 @@ model User {
   streak           UserStreak?
   xp               UserXP?
   notifications    Notification[]
+  focusSessions              UserFocusSession[]
+  listeningSessions          UserListeningSession[]
+  announcementDeliveries AnnouncementDelivery[]
   aiInteractions   AIInteraction[]
   communityDecks   CommunityDeck[]
   clonedDecks      DeckClone[]
@@ -1124,10 +1127,24 @@ model AdminAnnouncement {
   content     String
   audience    String    @default("ALL") // ALL, FREE, PREMIUM, INACTIVE_7D
   status      String    @default("SENT") // DRAFT, SCHEDULED, SENT
+  kind        String    @default("INFO") // INFO, PROMOTION, FEATURE, NEWS
+  placement   String    @default("POPUP") // POPUP, SLIDER, BOTH, NONE
+  imageUrl    String?
+  actionLabel String?
+  actionUrl   String?
+  filters     Json?
   targetCount Int       @default(0)
   scheduledAt DateTime?
   sentAt      DateTime? @default(now())
+  startsAt    DateTime?
+  endsAt      DateTime?
+  creatorId   String?
   createdAt   DateTime  @default(now())
+
+  deliveries AnnouncementDelivery[]
+
+  @@index([status, startsAt, endsAt])
+  @@index([createdAt])
 }
 
 model LearningResource {
@@ -1767,3 +1784,77 @@ model CommunityCommentReaction {
   @@unique([userId, commentId])
 }
 
+model ArenaBotProfile {
+  id              String    @id @default(uuid())
+  displayName     String
+  avatarUrl       String
+  description     String    @default("")
+  cefrLevel       CefrLevel @default(B1)
+  accuracy        Int       @default(72)
+  responseTimeMs  Int       @default(3200)
+  isActive        Boolean   @default(true)
+  sortOrder       Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+model AnnouncementDelivery {
+  id              String   @id @default(uuid())
+  announcementId  String
+  userId          String
+  impressionCount Int      @default(0)
+  clickCount      Int      @default(0)
+  lastShownAt     DateTime?
+  dismissedAt     DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  announcement AdminAnnouncement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, userId])
+  @@index([userId, dismissedAt])
+}
+
+model UserListeningSession {
+  id                 String   @id @default(uuid())
+  userId             String
+  languageId         String   @default("en")
+  mode               String   // ACTIVE or PASSIVE
+  audioId            String?
+  audioTitle         String
+  audioCategory      String   @default("CONVERSATION") // CONVERSATION, MINI_STORY, VOCABULARY, PODCAST, SLEEP, TRAVEL, IMMERSION
+  audioUrl           String?
+  durationSeconds    Int      @default(0)
+  playedSeconds      Int      @default(0)
+  comprehensionScore Float?
+  dictationAccuracy  Float?
+  shadowingScore     Float?
+  isCompleted        Boolean  @default(false)
+  exposureOnly       Boolean  @default(false)
+  transcriptRevealed Boolean  @default(false)
+  capturedWords      Json?    // Array of words saved to notebook during session
+  weakPoints         Json?    // Missed phrases / error diffs
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt          DateTime @default(now())
+
+  @@index([userId, languageId, mode])
+  @@index([userId, createdAt])
+}
+
+model UserFocusSession {
+  id             String   @id @default(uuid())
+  userId         String
+  targetMinutes  Int      @default(25)
+  actualMinutes  Float    @default(0.0)
+  selectedTasks  Json?    // ["10_VOCAB", "ACTIVE_LISTENING", "GRAMMAR"]
+  completedTasks Json?
+  status         String   @default("COMPLETED") // COMPLETED, EARLY_EXIT, PAUSED
+  notes          String?
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+
+  @@index([userId, createdAt])
+}

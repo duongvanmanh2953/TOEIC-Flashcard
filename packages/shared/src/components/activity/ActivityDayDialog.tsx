@@ -7,7 +7,7 @@ const number = new Intl.NumberFormat('vi-VN');
 const dateLabel = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'full', timeZone: 'UTC' });
 const parseDay = (date: string) => new Date(`${date}T00:00:00Z`);
 
-export function ActivityDayDialog({ day, onClose }: { day: ActivityDay | null; onClose: () => void }) {
+export function ActivityDayDialog({ day, onClose, showStudyTime = false }: { day: ActivityDay | null; onClose: () => void; showStudyTime?: boolean }) {
   useEffect(() => {
     if (!day) return;
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -28,12 +28,17 @@ export function ActivityDayDialog({ day, onClose }: { day: ActivityDay | null; o
           </div>
           <button type="button" autoFocus aria-label="Đóng chi tiết" onClick={onClose}>×</button>
         </header>
-        <div className="study-heatmap-dialog-stat">
+        {showStudyTime ? <div className="study-heatmap-dialog-stat">
+          <strong>{number.format(day.minutes ?? 0)}</strong>
+          <span>phút học</span>
+        </div> : <div className="study-heatmap-dialog-stat">
           <strong>{number.format(day.count)}</strong>
           <span>lượt ôn tập</span>
-        </div>
+        </div>}
         <p className="study-heatmap-dialog-note">
-          {day.count > 0 ? `Bạn đã có ${number.format(day.count)} lượt ôn tập trong ngày này.` : 'Chưa ghi nhận lượt ôn tập trong ngày này.'}
+          {showStudyTime
+            ? (day.minutes ? `Bạn đã học ${number.format(day.minutes)} phút trong ngày này.` : 'Chưa ghi nhận thời gian học trong ngày này.')
+            : (day.count > 0 ? `Bạn đã có ${number.format(day.count)} lượt ôn tập trong ngày này.` : 'Chưa ghi nhận lượt ôn tập trong ngày này.')}
         </p>
       </section>
     </div>,

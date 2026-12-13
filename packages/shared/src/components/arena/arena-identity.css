@@ -259,6 +259,7 @@
 .honors-room.honors-standings > div { padding: 0; }
 .honors-room.honors-standings > div > .arena-feature--honors {
   --feature-height: clamp(196px, 19vw, 248px);
+  --feature-copy-width: 100%;
   position: relative;
   isolation: isolate;
   margin-bottom: 16px;
@@ -438,9 +439,76 @@
   border:1px solid rgb(218 176 101 / 45%);border-radius:16px;padding:clamp(12px,3vw,30px);box-shadow:inset 0 -80px 100px rgb(10 7 20 / 76%),0 18px 45px rgb(0 0 0 / 24%);
 }
 .dark .honors-standings .honors-podium-panel {
-  background:linear-gradient(180deg,rgb(16 12 28 / 30%),rgb(16 12 28 / 76%)),url('/assets/games/honors-room.webp') center 58% / cover no-repeat,var(--arena-panel);
+  background:linear-gradient(180deg,rgb(16 12 28 / 14%),rgb(16 12 28 / 38%)),url('/assets/games/honors-room.webp') center 58% / cover no-repeat,var(--arena-panel);
 }
 .dark .honors-podium .honors-trophy img { filter:drop-shadow(0 9px 12px rgb(0 0 0 / 65%)); }
+.honors-standings .arena-feature--honors {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: clamp(142px, 19vw, 220px);
+  border: 0;
+  background: transparent;
+}
+.honors-standings .arena-feature--honors::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: url(/assets/games/awards/honors-plaque.webp) center / contain no-repeat;
+  filter: drop-shadow(0 14px 18px rgb(15 8 3 / 34%));
+}
+.honors-standings .arena-feature--honors::after { content:none; }
+.honors-standings .arena-feature-copy {
+  position:relative;
+  z-index:1;
+  width:100%;
+  padding:clamp(28px,4vw,52px) clamp(24px,5vw,64px);
+  text-align:left;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  align-self:stretch;
+}
+.honors-standings .honors-title {
+  color: #ffe6a1;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(24px, 2.6vw, 32px);
+  font-weight: 800;
+  letter-spacing: .02em;
+  line-height: 1.1;
+  text-shadow: 0 2px 1px #4d270a, 0 4px 12px rgb(0 0 0 / 78%), 0 0 18px rgb(246 195 83 / 38%);
+}
+.honors-standings .arena-feature-copy p { max-width:52ch;color: #f0dfc3; text-shadow: 0 2px 4px #1d0d05; }
+.honors-standings .arena-feature-actions { justify-content: flex-start; }
+.honors-standings .honors-medal { display:block; width:clamp(48px, 7vw, 78px); height:auto; object-fit:contain; filter:drop-shadow(0 8px 10px rgb(0 0 0 / 45%)); }
+.honors-rank-cup { display:grid;place-items:center;min-height:58px; }
+.honors-standings .honors-trophy { width:clamp(82px, 11vw, 136px); }
+.ceremony-honor-plaque {
+  border: 1px solid rgb(255 222 155 / 72%);
+  border-radius: 0;
+  background: url('/assets/games/awards/honors-plaque.webp') center / 100% 100% no-repeat;
+  filter: drop-shadow(0 0 1px #fff0c2) drop-shadow(0 8px 12px rgb(0 0 0 / 48%));
+}
+.ceremony-honor-plaque h2 { color:#ffe6a1; font-family:Georgia,'Times New Roman',serif; letter-spacing:.1em; text-shadow:0 2px 2px #351807,0 0 12px rgb(245 190 80 / 55%); }
+.ceremony-honor-plaque { min-height:clamp(56px,7vw,82px);padding-inline:clamp(28px,6vw,82px); }
+.ceremony-honor-plaque h2 { font-size:clamp(18px,2.5vw,34px);letter-spacing:.02em; }
+.ceremony-golden-trophy { display:block; width:clamp(76px, 12vw, 132px); height:clamp(76px, 12vw, 132px); object-fit:contain; filter:drop-shadow(0 10px 12px rgb(0 0 0 / 48%)); }
+.ceremony-winner-art { display:block;width:min(100%,540px);height:clamp(160px,25vw,290px);object-fit:contain;object-position:center bottom;filter:drop-shadow(0 12px 18px rgb(0 0 0 / 50%)); }
+.ceremony-rank-medal { display:block; width:clamp(32px, 5vw, 52px); height:clamp(38px, 6vw, 58px); object-fit:contain; filter:drop-shadow(0 5px 7px rgb(0 0 0 / 42%)); }
+.ceremony-podium-place[data-rank="1"] > div:last-child { background:linear-gradient(180deg,#68470e,#24190d)!important;border-color:#f4cf75!important;box-shadow:inset 0 3px #ffe6a1,0 12px 22px rgb(0 0 0 / 30%)!important; }
+.ceremony-podium-place[data-rank="2"] > div:last-child { background:linear-gradient(180deg,#536174,#202938)!important;border-color:#dce5f1!important;box-shadow:inset 0 3px #f8fafc,0 10px 18px rgb(0 0 0 / 27%)!important; }
+.ceremony-podium-place[data-rank="3"] > div:last-child { background:linear-gradient(180deg,#704329,#2a1a14)!important;border-color:#d99a68!important;box-shadow:inset 0 3px #f2c49a,0 10px 18px rgb(0 0 0 / 27%)!important; }
+@media (max-width:639px) {
+  .honors-room.honors-standings > div > .arena-feature--honors { min-height:190px; }
+  .honors-standings .arena-feature-copy { width:100%;padding:24px 18px; }
+  .honors-standings .honors-title { font-size:clamp(24px, 6vw, 30px); letter-spacing:0; }
+  .honors-standings .arena-feature-copy p { max-width:27ch;margin:8px 0 0;font-size:13px; }
+  .honors-standings .arena-feature-actions { display:none; }
+}
 .tournament-room .hof .hof-title {
   border: 1px solid var(--arena-stroke);
   border-radius: 12px;
@@ -477,7 +545,29 @@
 .arena-room-notice > a { justify-self: start; }
 .arena-room-notice .arena-feature-actions { margin-top: 0; }
 
+.tournament-countdown-card { position:relative; overflow:hidden; width:min(100%, 580px); }
+.tournament-countdown-card::before {
+  content:"";
+  position:absolute;
+  inset:0 0 auto;
+  height:3px;
+  background:linear-gradient(90deg,transparent,#ffe39a,#fff4cf,#d49b37,transparent);
+}
+.tournament-countdown-cup { width:104px; height:104px; border-color:rgb(255 219 139 / 48%); box-shadow:0 0 32px rgb(245 190 80 / 18%), inset 0 0 24px rgb(245 190 80 / 14%); }
+.tournament-countdown-cup img { width:74px; height:74px; object-fit:contain; filter:drop-shadow(0 8px 10px rgb(0 0 0 / 42%)); }
+.tournament-countdown-card > :is(.tournament-countdown-kicker, h1, .tournament-countdown-ready) { text-align:center; }
+.tournament-countdown-ready { color:#e1d8c5; }
+.tournament-countdown-number { margin-top:14px; }
+.honors-standings .honors-plinth {
+  background:linear-gradient(180deg,color-mix(in srgb,var(--placement) 72%,white 18%),color-mix(in srgb,var(--placement) 58%,#302014) 48%,#17151c 100%);
+  border-color:color-mix(in srgb,var(--placement) 78%,#fff 12%);
+  box-shadow:inset 0 2px rgb(255 255 255 / 48%), inset 0 -8px 12px rgb(0 0 0 / 28%),0 9px 15px rgb(0 0 0 / 28%);
+  transform:perspective(420px) rotateX(3deg);
+}
 @media (max-width: 639px) {
+  .tournament-countdown-card { padding:22px 18px 18px; border-radius:22px; }
+  .tournament-countdown-cup { width:86px; height:86px; }
+  .tournament-countdown-cup img { width:62px; height:62px; }
   .arena-live-standings ol { grid-template-columns:1fr; }
   .arena-live-standings-heading { align-items:flex-start; }
   .dashboard-study-plan .dashboard-quick-win { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -488,15 +578,15 @@
   .arena-feature-actions { margin-top: 12px; }
   .honors-room.honors-standings > div > .arena-feature--honors {
     align-items: center;
-    min-height: 0;
+    min-height: 190px;
   }
   .learning-feature.arena-feature--honors > :first-child {
-    width: 65%;
-    padding: 18px 0 18px 16px;
+    width: 100%;
+    padding: 24px 18px;
   }
   .arena-feature--honors::after {
-    inset-inline-end: 3%;
-    width: 29%;
+    inset-inline-end: 0;
+    width: 34%;
   }
   .honors-standings .honors-category-scroll { margin-inline: 0; }
   .tournament-room .qa-lobby .qa-lobby-metrics-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }

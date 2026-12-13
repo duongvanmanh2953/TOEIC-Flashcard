@@ -50,7 +50,7 @@ function ChartValues({
     <>
       <div className="arena-panel-heading">
         <h2><BarChart3 size={16} aria-hidden="true" /> Tỷ lệ đáp án</h2>
-        <span className="astral-valid-badge">{total} đáp án hợp lệ</span>
+        <span className="astral-valid-badge">{total ? `${total} đáp án hợp lệ` : 'Chưa có bình chọn'}</span>
       </div>
       <ol className="tournament-audience-chart" aria-label="Tỷ lệ đáp án">
         {labels.map((label, index) => {
@@ -58,13 +58,13 @@ function ChartValues({
           const fraction = total ? count / total : 0;
           const percent = Math.round(100 * fraction);
           return (
-            <li key={label} data-correct={revealed && index === correctOptionIndex} title={options?.[index]}>
+            <li key={label} data-correct={revealed && index === correctOptionIndex} data-empty={total === 0} title={options?.[index]}>
               <div className="tournament-chart-track">
                 <div className="tournament-chart-fill" style={{ height: `${animated ? 100 * fraction : 0}%` }}>
-                  <strong>{percent}%</strong>
+                  {total > 0 && <strong>{percent}%</strong>}
                 </div>
               </div>
-              <b>{label}</b><small>{count} lượt</small>
+              <b>{label}</b><small>{total > 0 ? `${count} lượt` : 'Chờ bình chọn'}</small>
             </li>
           );
         })}

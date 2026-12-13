@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import '@vocabflow/shared/src/components/arena/arena-identity.css';
 import { Crown, Trophy, Star, Users, CheckCircle2, MessageSquare, Award, Sparkles, Flame, Radio, RotateCcw, Home, ArrowRight, Medal } from 'lucide-react';
 import { CountryFlag } from '../../../components/language/CountryFlag';
 import { playVictoryFanfare } from '@vocabflow/shared';
@@ -440,7 +441,7 @@ export const ArenaBangVangCeremony: React.FC<ArenaBangVangCeremonyProps> = ({
 
   return (
     <div
-      className={`relative w-full rounded-3xl flex flex-col items-center justify-start text-white select-none bg-[#0b1029] border-2 border-amber-500/40 shadow-[0_0_60px_rgba(245,158,11,0.28)] p-2.5 sm:p-5 overflow-hidden ${className}`}
+      className={`relative w-full rounded-3xl flex flex-col items-center justify-start text-white select-none bg-[#0b1029] border-2 border-amber-500/40 shadow-[0_0_60px_rgba(245,158,11,0.28)] p-2.5 pb-8 sm:p-5 sm:pb-10 overflow-hidden ${className}`}
     >
       {/* ======================================================== */}
       {/* 0. FIREWORKS CANVAS OVERLAY & DYNAMIC SPOTLIGHTS         */}
@@ -465,7 +466,7 @@ export const ArenaBangVangCeremony: React.FC<ArenaBangVangCeremonyProps> = ({
           <Sparkles className="w-3 h-3 text-amber-400" />
         </div>
 
-        <div className="relative inline-flex items-center justify-center max-w-full px-4 sm:px-10 py-1.5 sm:py-2.5 bg-indigo-950 border-2 border-amber-400 rounded-2xl shadow-[0_0_30px_rgba(245,158,11,0.5)]">
+        <div className="ceremony-honor-plaque relative inline-flex items-center justify-center max-w-full px-4 sm:px-10 py-1.5 sm:py-2.5">
           <Star className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400 fill-amber-400 mr-1.5 sm:mr-2 drop-shadow-[0_0_8px_rgba(255,215,0,0.8)] shrink-0" />
 
           {/* Guaranteed high-contrast metallic gold text */}
@@ -485,17 +486,17 @@ export const ArenaBangVangCeremony: React.FC<ArenaBangVangCeremonyProps> = ({
       {/* 2. GRAND GOLDEN TROPHY CUP CENTERPIECE                    */}
       {/* ======================================================== */}
       <div className="relative z-10 -mt-1 flex flex-col items-center">
-        <GoldenTrophyArtwork className="w-14 h-14 sm:w-20 sm:h-20" />
+        <img className="ceremony-winner-art" src="/assets/games/awards/women-winners-podium.png" alt="Ba nữ người chơi đứng trên bục nhận cúp vàng, bạc và đồng" />
       </div>
 
       {/* ======================================================== */}
       {/* 3. PODIUM TOP 3 PLAYERS (RANK 2 - RANK 1 - RANK 3)       */}
       {/* ======================================================== */}
-      <div className="relative z-10 w-full max-w-lg mx-auto px-1 sm:px-2 pt-2 sm:pt-4 grid grid-cols-3 gap-1.5 sm:gap-3 items-end">
+      <div className="ceremony-podium relative z-10 w-full max-w-lg mx-auto px-1 sm:px-2 pt-2 sm:pt-4 grid grid-cols-3 gap-1.5 sm:gap-3 items-end">
         {/* ------------------------------------------------------ */}
         {/* RANK 2: SILVER PODIUM (LEFT - 2ND HIGHEST)             */}
         {/* ------------------------------------------------------ */}
-        <div className="flex flex-col items-center text-center">
+        <div className="ceremony-podium-place flex flex-col items-center text-center" data-rank="2">
           {p2 ? (
             <>
               <div className="relative mb-1 overflow-visible flex flex-col items-center">
@@ -514,7 +515,7 @@ export const ArenaBangVangCeremony: React.FC<ArenaBangVangCeremonyProps> = ({
 
                 {/* Silver Cup Badge Right on Avatar Header */}
                 <span className="absolute -top-1.5 -right-2 z-20">
-                  <PodiumTrophyCup tier="silver" size={20} className="sm:w-6 sm:h-6" />
+                  <img className="ceremony-rank-medal" src="/assets/games/awards/medal-silver.webp" alt="Huy chương bạc hạng nhì" />
                 </span>
 
                 {/* Rank Badge */}
@@ -544,7 +545,7 @@ export const ArenaBangVangCeremony: React.FC<ArenaBangVangCeremonyProps> = ({
           )}
 
           {/* Silver Pedestal - Taller than Bronze */}
-          <div className="w-full h-20 sm:h-28 mt-1 rounded-t-2xl bg-slate-800 border-t-3 sm:border-t-4 border-x border-slate-300/80 shadow-[0_0_20px_rgba(226,232,240,0.35)] flex flex-col items-center justify-center relative overflow-hidden py-1.5 sm:py-2">
+          <div className="w-full h-[80px] sm:h-[112px] mt-1 rounded-t-2xl bg-slate-800 border-t-4 border-x border-slate-300/80 shadow-[0_0_20px_rgba(226,232,240,0.35)] flex flex-col items-center justify-center relative overflow-hidden py-1.5 sm:py-2">
             <span className="font-black font-mono text-lg sm:text-2xl text-slate-200 drop-shadow-[0_2px_8px_rgba(255,255,255,0.5)]">
               2ND
             </span>
@@ -557,7 +558,7 @@ export const ArenaBangVangCeremony: React.FC<ArenaBangVangCeremonyProps> = ({
         {/* ------------------------------------------------------ */}
         {/* RANK 1: LUXURIOUS GOLD PODIUM (CENTER - TALLEST DAIS)  */}
         {/* ------------------------------------------------------ */}
-        <div className="flex flex-col items-center text-center -mt-6 sm:-mt-8 z-10">
+        <div className="ceremony-podium-place flex flex-col items-center text-center -mt-6 sm:-mt-8 z-10" data-rank="1">
           {p1 ? (
             <>
               <div className="relative mb-1 overflow-visible flex flex-col items-center">
@@ -576,7 +577,7 @@ export const ArenaBangVangCeremony: React.FC<ArenaBangVangCeremonyProps> = ({
 
                 {/* Gold Cup Badge Right on Avatar Header */}
                 <span className="absolute -top-2 -right-2.5 z-20">
-                  <PodiumTrophyCup tier="gold" size={26} className="sm:w-8 sm:h-8" />
+                  <img className="ceremony-rank-medal" src="/assets/games/awards/medal-gold.png" alt="Huy chương vàng hạng nhất" />
                 </span>
 
                 {/* Rank #1 Badge */}
@@ -607,7 +608,7 @@ export const ArenaBangVangCeremony: React.FC<ArenaBangVangCeremonyProps> = ({
           )}
 
           {/* Luxurious Gold Pedestal - Tallest Dais */}
-          <div className="w-full h-30 sm:h-42 mt-1 rounded-t-2xl bg-amber-950 border-t-4 border-x border-amber-400 shadow-[0_0_35px_rgba(245,158,11,0.65)] flex flex-col items-center justify-center relative overflow-hidden py-1.5 sm:py-2">
+          <div className="w-full h-[108px] sm:h-[152px] mt-1 rounded-t-2xl bg-amber-950 border-t-4 border-x border-amber-400 shadow-[0_0_35px_rgba(245,158,11,0.65)] flex flex-col items-center justify-center relative overflow-hidden py-1.5 sm:py-2">
             <span className="font-black font-mono text-2xl sm:text-4xl text-amber-300 drop-shadow-[0_2px_14px_rgba(245,158,11,0.9)]">
               1ST
             </span>
@@ -620,7 +621,7 @@ export const ArenaBangVangCeremony: React.FC<ArenaBangVangCeremonyProps> = ({
         {/* ------------------------------------------------------ */}
         {/* RANK 3: BRONZE PODIUM (RIGHT)                          */}
         {/* ------------------------------------------------------ */}
-        <div className="flex flex-col items-center text-center">
+        <div className="ceremony-podium-place flex flex-col items-center text-center" data-rank="3">
           {p3 ? (
             <>
               <div className="relative mb-1 overflow-visible flex flex-col items-center">
@@ -639,7 +640,7 @@ export const ArenaBangVangCeremony: React.FC<ArenaBangVangCeremonyProps> = ({
 
                 {/* Bronze Cup Badge Right on Avatar Header */}
                 <span className="absolute -top-1.5 -right-2 z-20">
-                  <PodiumTrophyCup tier="bronze" size={20} className="sm:w-6 sm:h-6" />
+                  <img className="ceremony-rank-medal" src="/assets/games/awards/medal-bronze.webp" alt="Huy chương đồng hạng ba" />
                 </span>
 
                 {/* Rank Badge */}
@@ -669,7 +670,7 @@ export const ArenaBangVangCeremony: React.FC<ArenaBangVangCeremonyProps> = ({
           )}
 
           {/* Bronze Pedestal - Shortest Dais */}
-          <div className="w-full h-14 sm:h-20 mt-1 rounded-t-2xl bg-[#271207] border-t-3 sm:border-t-4 border-x border-amber-600/80 shadow-[0_0_20px_rgba(217,119,6,0.4)] flex flex-col items-center justify-center relative overflow-hidden py-1.5 sm:py-2">
+          <div className="w-full h-[56px] sm:h-[80px] mt-1 rounded-t-2xl bg-[#271207] border-t-4 border-x border-amber-600/80 shadow-[0_0_20px_rgba(217,119,6,0.4)] flex flex-col items-center justify-center relative overflow-hidden py-1.5 sm:py-2">
             <span className="font-black font-mono text-lg sm:text-2xl text-amber-400 drop-shadow-[0_2px_8px_rgba(217,119,6,0.7)]">
               3RD
             </span>
@@ -745,7 +746,7 @@ export const ArenaBangVangCeremony: React.FC<ArenaBangVangCeremonyProps> = ({
       {/* 5. BẢNG XẾP HẠNG TOP 4 - 10+ ĐẤU THỦ TRONG PHÒNG         */}
       {/* ======================================================== */}
       {showTable4To10 && (
-        <div className="relative z-10 w-full max-w-lg mx-auto px-1 sm:px-2 mt-2.5 flex-1 min-h-[140px] flex flex-col">
+        <div className="relative z-10 w-full max-w-lg mx-auto px-1 sm:px-2 mt-2.5 flex-1 min-h-[160px] flex flex-col">
           <div className="p-2.5 sm:p-3 rounded-2xl bg-slate-900/95 border border-amber-500/30 shadow-xl backdrop-blur-md flex-1 flex flex-col">
             <div className="flex items-center justify-between pb-2 border-b border-white/10 text-[11px] font-black">
               <div className="flex items-center gap-1.5 text-amber-300">
@@ -757,7 +758,7 @@ export const ArenaBangVangCeremony: React.FC<ArenaBangVangCeremonyProps> = ({
               </span>
             </div>
 
-            <div className="mt-2 space-y-1.5 overflow-y-auto max-h-[260px] sm:max-h-[340px] pr-1 scrollbar-thin scrollbar-thumb-white/10 flex-1">
+            <div className="mt-2 space-y-1.5 overflow-y-auto max-h-[38dvh] sm:max-h-[44dvh] pr-1 scrollbar-thin scrollbar-thumb-white/10 flex-1">
               {ranks4to10.length > 0 ? (
                 ranks4to10.map((player) => (
                   <div

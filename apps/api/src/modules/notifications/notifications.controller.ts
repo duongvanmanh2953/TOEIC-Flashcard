@@ -83,6 +83,75 @@ export class NotificationsController {
     return this.notificationsService.clearAll(userId);
   }
 
+  @Get('campaigns/active')
+  @ApiOperation({ summary: 'Get current learner promotion campaigns' })
+  getActiveCampaigns(@CurrentUser('id') userId: string) {
+    return this.notificationsService.getActiveCampaigns(userId);
+  }
+
+  @Get('campaigns/news')
+  @ApiOperation({ summary: 'Get news items assigned to the current learner' })
+  getCampaignNews(@CurrentUser('id') userId: string) {
+    return this.notificationsService.getActiveCampaigns(userId, true);
+  }
+
+  @Post('campaigns/:id/event')
+  @ApiOperation({ summary: 'Track a learner campaign impression, click, or dismissal' })
+  trackCampaignEvent(
+    @CurrentUser('id') userId: string,
+    @Param('id') campaignId: string,
+    @Body('event') event: string,
+  ) {
+    return this.notificationsService.trackCampaignEvent(userId, campaignId, event);
+  }
+
+  @Post('admin/campaigns/preview')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN, Role.SUPER_ADMIN)
+  previewCampaign(@Body() body: any) {
+    return this.notificationsService.previewCampaignAudience(body.audience || 'ALL', body.filters || {});
+  }
+
+  @Get('admin/campaigns/users')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN, Role.SUPER_ADMIN)
+  searchCampaignUsers(@Query('q') query = '') {
+    return this.notificationsService.searchCampaignUsers(query);
+  }
+
+  @Post('admin/campaigns')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN, Role.SUPER_ADMIN)
+  createCampaign(@CurrentUser('id') adminId: string, @Body() body: any) {
+    return this.notificationsService.createCampaign(body, adminId);
+  }
+
+  @Get('admin/campaigns')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN, Role.SUPER_ADMIN)
+  getCampaignsForAdmin() {
+    return this.notificationsService.getCampaignsForAdmin();
+  }
+
+  @Post('admin/campaigns/:id/publish')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN, Role.SUPER_ADMIN)
+  publishCampaign(
+    @Param('id') campaignId: string,
+    @CurrentUser('id') adminId: string,
+    @Body('scheduledAt') scheduledAt?: string,
+  ) {
+    return this.notificationsService.publishCampaign(campaignId, adminId, scheduledAt);
+  }
+
+  @Patch('admin/campaigns/:id/cancel')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN, Role.SUPER_ADMIN)
+  @ApiOperation({ summary: 'Admin: stop a campaign and remove it from learner placements' })
+  cancelCampaign(@Param('id') campaignId: string, @CurrentUser('id') adminId: string) {
+    return this.notificationsService.cancelCampaign(campaignId, adminId);
+  }
+
   @Post('admin/broadcast')
   @UseGuards(RolesGuard)
   @Roles(Role.ADMIN, Role.SUPER_ADMIN)

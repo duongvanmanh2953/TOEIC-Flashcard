@@ -24,6 +24,13 @@ export class GamesController {
   constructor(private readonly gamesService: GamesService) {}
 
   @Public()
+  @Get('ai-opponents')
+  @ApiOperation({ summary: 'List disclosed AI opponents for solo practice' })
+  getAiOpponents() {
+    return this.gamesService.getAiOpponents();
+  }
+
+  @Public()
   @Get('lobby')
   @ApiOperation({ summary: 'Get realtime game lobby status, daily operating hours, and schedule' })
   async getLobby() {

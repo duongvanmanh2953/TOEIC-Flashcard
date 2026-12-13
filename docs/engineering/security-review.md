@@ -1,80 +1,61 @@
 # VocabFlow AI Application Security Review
 
-> **Phương pháp tiếp cận**: Threat-Modeling Mindset (STRIDE / OWASP Top 10)  
-> **Nguyên tắc**: Mọi lỗ hổng đều có file/path chính xác, bằng chứng từ code, phân tích tác động và phương án khắc phục chi tiết. Không suy diễn.
+> **Cập nhật:** 2026-12-11
+> **Phạm vi:** rà soát tĩnh source và các file đang được Git theo dõi trong monorepo. Không kết nối production, không kiểm tra Git remote/history, không chạy kiểm thử khai thác hoặc pentest.
+> **Đánh giá hiện tại:** HIGH cho đến khi hoàn tất các việc cần truy cập Cloudflare và database production.
 
----
+## Tóm tắt
 
-## 1. Bảng Tổng hợp Lỗ hổng Bảo mật (Vulnerability Summary Table)
+| Mã | Mức | Phát hiện | Trạng thái |
+|---|---|---|---|
+| SEC-001 | Critical trước sửa | OAuth cấp token dựa trên email do client gửi ở Admin API và Kid API | Đã sửa source: tất cả API xác minh Firebase ID token, email đã xác minh, provider và thiết bị |
+| SEC-002 | High trước sửa | Hai Cloudflare tunnel credential JSON được Git theo dõi | Đã bỏ credential JSON khỏi Git index; cần thu hồi/đổi credential và xử lý Git history bên ngoài repo |
+| SEC-003 | High trước sửa | CORS chấp nhận origin bằng kiểm tra hậu tố domain khi bật credentials | Đã chuyển sang allowlist origin chính xác trong bốn API |
+| SEC-004 | High trước sửa | SQL/scripts hướng dẫn tài khoản demo với mật khẩu cố định và quyền admin/Pro | Đã vô hiệu SQL fixture cũ; scripts cần biến môi trường và chặn production; tài liệu không còn công bố mật khẩu |
+| SEC-005 | Medium trước sửa | Access token dài hạn; auth endpoints thiếu rate limiting | Đã giới hạn access token tối đa 60 phút (mặc định 15 phút), thêm fixed-window rate limit bằng Redis cho các API |
+| SEC-006 | Critical trước sửa | Prisma seed xóa user và lịch sử học; Compose có mật khẩu mặc định | Đã bỏ thao tác xóa dữ liệu toàn cục; demo accounts opt-in local; Compose yêu cầu DB, RabbitMQ và JWT secrets |
 
-| ID | Mức độ (Severity) | Phân loại (Category) | Tệp tin & Dòng liên quan | Trạng thái xác minh |
-| :--- | :--- | :--- | :--- | :--- |
-| **SEC-001** | **CRITICAL** | Broken Authentication / Account Takeover | `apps/api/src/modules/auth/oauth.service.ts` (L26-L36)<br/>`apps/api/src/modules/auth/auth.controller.ts` (L175-L192) | **Verified (Chắc chắn)** |
-| **SEC-002** | **HIGH** | Hardcoded Credentials / Backdoor | `apps/api/updateAdminPass.ts` (L59)<br/>`services/admin-api/updateAdminPass.ts` | **Verified (Chắc chắn)** |
-| **SEC-003** | **MEDIUM** | Insecure Session Management | `apps/api/src/modules/auth/auth.service.ts` (L332-L340)<br/>`apps/api/src/modules/auth/auth.controller.ts` (L49-L64) | **Verified (Chắc chắn)** |
-| **SEC-004** | **LOW** | Missing Rate Limiting on Sensitive Public Endpoints | `apps/api/src/modules/auth/auth.controller.ts` (L74, L87, L216) | **Likely (Cần thêm Throttle)** |
-| **SEC-005** | **INFORMATIONAL** | Cookie SameSite None in Production without Domain check | `apps/api/src/modules/auth/auth.controller.ts` (L35-L44) | **Verified** |
+## Các sửa đổi đã thực hiện
 
----
+### SEC-001 — Xác minh OAuth
 
-## 2. Chi tiết Từng Phát hiện Bảo mật
+Các OAuth service tại `apps/api`, `services/app-api`, `services/admin-api`, và `services/kid-api` chỉ lấy danh tính từ Firebase ID token đã xác minh chữ ký, issuer, audience, hạn dùng, provider và email đã xác minh. Token thiếu hoặc không hợp lệ bị từ chối; tài khoản đặc quyền không được đăng nhập qua luồng OAuth tự động. Endpoint yêu cầu device ID để tiếp tục kiểm soát thiết bị.
 
-### SEC-001 [CRITICAL]: Chiếm quyền Tài khoản (Account Takeover) qua Endpoint OAuth Không Xác thực Token
-- **Tệp tin**: `apps/api/src/modules/auth/oauth.service.ts`, dòng 26-36.
-- **Bằng chứng mã nguồn**:
-  ```typescript
-  async handleOAuthUser(profile: OAuthUserProfile) {
-    if (!profile.email) {
-      throw new UnauthorizedException('OAuth provider did not supply a valid verified email address.');
-    }
-    const email = profile.email.toLowerCase();
-    let user = await this.prisma.user.findUnique({
-      where: { email },
-      include: { profile: true, streak: true, xp: true },
-    });
-    // ... Cấp phát tokens của user này mà KHÔNG kiểm tra chữ ký hay token từ Google/Facebook!
-    const tokens = await this.authService.generateTokens(user.id, user.email, user.role);
-    return { user, ...tokens };
-  }
-  ```
-- **Nguyên nhân cốt lõi**: Controller chấp nhận JSON body trực tiếp từ client (`{ provider: 'google', email: 'admin@vocabflow.ai' }`) và chuyển thẳng cho service mà không yêu cầu Google `id_token` hoặc Firebase Auth Token để xác thực với Google Identity Server.
-- **Tác động (Impact)**: Kẻ tấn công chỉ cần biết email của bất kỳ người dùng hoặc Quản trị viên (Admin/SuperAdmin) nào là có thể gửi request `POST /api/v1/auth/oauth` và ngay lập tức nhận về Access Token có quyền cao nhất mà không cần mật khẩu.
-- **Đề xuất khắc phục (Proposed Fix)**:
-  1. Client phải gửi `idToken` (Google JWT) hoặc `accessToken` được cấp từ OAuth provider.
-  2. Backend sử dụng thư viện chính thức `google-auth-library` (`oauth2Client.verifyIdToken({ idToken, audience: CLIENT_ID })`) để giải mã và xác minh tính toàn vẹn của payload do Google ký số.
-  3. Chỉ trích xuất email từ payload đã được Google xác thực (`payload.email_verified === true`).
+### SEC-002 — Credential tunnel
 
----
+`infra/cloudflared/credentials.json` và credential JSON theo UUID được `config.yml` tham chiếu đã được bỏ khỏi Git index. File local bị `.gitignore` giữ lại để không làm hỏng cấu hình tunnel của máy phát triển. Credential tunnel, các giá trị `.env.example` trước đây và mật khẩu fixture từng nằm trong các commit trước; cần coi chúng là đã lộ dù file hiện tại đã được sửa. Hãy rotate/revoke tunnel ở Cloudflare; nếu các giá trị cũ từng được dùng, đổi DB/RabbitMQ/JWT/master/account secrets và thu hồi session production. Sau đó phối hợp nhóm để làm sạch Git history/remote; không rewrite history khi chưa thống nhất với người đang dùng branch.
 
-### SEC-002 [HIGH]: Mật khẩu Chủ Mặc định Cứng (Hardcoded Master Password) trong Script Cập nhật Admin
-- **Tệp tin**: `apps/api/updateAdminPass.ts`, dòng 59.
-- **Bằng chứng mã nguồn**:
-  ```typescript
-  const masterPass = process.env.SERVER_MASTER_PASSWORD || 'vocabflow2026';
-  const inputPass = await promptPassword('🔑 Nhập mật khẩu máy chủ (Master Password) để tiếp tục: ');
-  ```
-- **Nguyên nhân**: Script cung cấp giá trị dự phòng mặc định `'vocabflow2026'` nếu biến môi trường `SERVER_MASTER_PASSWORD` không được thiết lập.
-- **Tác động**: Nếu máy chủ production chạy mà thiếu biến môi trường, bất kỳ ai có quyền truy cập shell hoặc console có thể sử dụng chuỗi `'vocabflow2026'` để reset mật khẩu toàn bộ Super Admin.
-- **Đề xuất khắc phục**: Loại bỏ hoàn toàn fallback. Nếu `!process.env.SERVER_MASTER_PASSWORD`, ném lỗi và dừng script ngay lập tức.
+### SEC-003 — CORS
 
----
+Các API chỉ phản hồi CORS credentialed cho origin khớp chính xác danh sách cấu hình. Đã bỏ các kiểm tra `endsWith`/`startsWith` có thể chấp nhận hostname không tin cậy.
 
-### SEC-003 [MEDIUM]: Thời hạn Access Token Quá Dài (15 Ngày)
-- **Tệp tin**: `apps/api/src/modules/auth/auth.service.ts`, dòng 332-340.
-- **Bằng chứng mã nguồn**:
-  ```typescript
-  const isAdmin = role === 'ADMIN' || role === 'SUPER_ADMIN';
-  const accessExpiresInStr = isAdmin ? '1d' : '15d';
-  ```
-- **Nguyên nhân**: Access token cho học viên thông thường có thời hạn lên tới **15 ngày** (`15d`).
-- **Tác động**: Access token là stateless JWT. Nếu token bị lộ (qua browser extension độc hại, XSS, hoặc proxy log), kẻ tấn công có thể sử dụng nó trong 15 ngày mà không thể thu hồi ngoại trừ việc xóa `refreshToken` trong database (chỉ chặn được khi JWT guard có truy vấn DB mỗi request).
-- **Đề xuất khắc phục**:
-  - Giảm thời hạn của Access Token xuống chuẩn an toàn: **15 phút - 1 giờ**.
-  - Sử dụng Refresh Token (lưu mã hash trong `UserSession`) để xin cấp lại Access Token mới tự động.
+Docker Compose chỉ publish API ports trên loopback. Các API tin cậy proxy private Docker để rate limiter dùng địa chỉ client được proxy cung cấp; không lấy địa chỉ từ header tùy ý trong controller.
 
----
+Auth endpoints dùng fixed-window counters atomically increment trong Redis, key chứa hash của IP/email thay vì PII rõ. Khi Redis không khả dụng, service hiện fallback sang counter bounded in-memory để không chặn đăng nhập; giới hạn khi đó chỉ còn theo từng process.
 
-### SEC-004 [LOW]: Thiếu Bộ điều tiết Tần suất (Rate Limiting) trên các Endpoint Công khai
-- **Tệp tin**: `apps/api/src/modules/auth/auth.controller.ts` (`/login`, `/register`, `/forgot-password`).
-- **Tác động**: Nguy cơ bị tấn công Brute-force mật khẩu hoặc Spam gửi OTP email làm cạn kiệt hạn ngạch email của dịch vụ Nodemailer/SendGrid.
-- **Đề xuất khắc phục**: Tích hợp `@nestjs/throttler` với Redis Storage (`ThrottlerStorageRedisService`) để giới hạn tối đa 5 requests / phút đối với các endpoint xác thực.
+### SEC-004 — Tài khoản/fixture demo
+
+Các bản `prisma/seed_accounts.sql` đã được thay bằng thông báo vô hiệu hóa script seed tài khoản cố định. `create-accounts` và `clean-and-seed-games` không còn chứa mật khẩu cố định: chúng yêu cầu password qua environment, cờ bật rõ ràng và chỉ chạy khi `NODE_ENV` là `development` hoặc `test`. README/build output không còn gợi ý credential dùng chung. Hash của user mock trong fake arena được tạo ngẫu nhiên lúc chạy.
+
+Các tài khoản demo có thể đã được tạo trước đây trong database. Việc sửa source không đổi mật khẩu hoặc thu hồi session trong database đang chạy.
+
+### SEC-006 — Seed an toàn và cấu hình Compose
+
+`prisma:seed` không còn xóa user, study sessions, review events, thanh toán, thông báo hoặc dữ liệu hỗ trợ. Tài khoản/progress demo chỉ được tạo khi `ENABLE_DEMO_ACCOUNTS=true`, `NODE_ENV` là `development` hoặc `test`, và email/password được cấu hình rõ; nếu không thì phần seed user bị bỏ qua. Docker Compose không còn mật khẩu PostgreSQL/RabbitMQ mặc định; API service yêu cầu `DATABASE_URL`, JWT access/refresh secrets và RabbitMQ credentials. API ports chỉ bind trên loopback.
+
+## Việc còn cần hoàn tất
+
+1. **Cloudflare:** thu hồi tunnel credential cũ, phát hành credential mới cho máy cần chạy tunnel, kiểm tra audit log và remote Git. Nếu secret đã được push, xóa/rotate trước khi cân nhắc rewrite history.
+2. **Production secrets/data:** xác minh liệu seed account scripts từng chạy hoặc `.env.example` values cũ từng được dùng; nếu có, đổi mật khẩu/tài khoản và DB/RabbitMQ/JWT/master secrets, thu hồi refresh/session token, kiểm tra subscription/quyền đặc quyền được cấp từ fixture.
+3. **Runtime config:** điền các giá trị trống trong `.env.example` bằng secrets riêng trước khi chạy Docker; cung cấp UUID Cloudflare credential trong thư mục ignored nếu bật tunnel.
+4. **Auth abuse controls:** Redis client hiện có fallback in-memory khi Redis mất kết nối; khi chạy nhiều replica, fallback này không còn là quota toàn cụm. Theo dõi lỗi Redis và giữ cấu hình Redis ổn định để giới hạn dùng chung có hiệu lực.
+5. **Refresh/session:** access token mặc định 15 phút và tối đa 60 phút; cần kiểm thử luồng refresh ở web/mobile và xác nhận proxy production truyền client IP đúng trước khi deploy.
+6. **Kiểm chứng:** chạy test hồi quy OAuth/CORS/rate limit và kiểm thử tích hợp với cấu hình production-like; thực hiện secret scan cả Git history và các remote đã phát hành.
+
+## Dữ liệu người dùng trong source
+
+Không tìm thấy database dump hoặc file SQLite/DB được Git theo dõi trong lần rà soát này. Các fixture còn lại có danh tính giả lập phục vụ phát triển/đấu trường; không có cơ sở để khẳng định mọi email tên miền nội bộ trong fixture đều là dữ liệu giả, nên cần chủ sở hữu xác nhận trước khi dùng các fixture đó ở production. Không thể kết luận database production có hay không có dữ liệu người dùng vì database không được kiểm tra.
+
+## Giới hạn xác minh
+
+Build của cả bốn NestJS API, cú pháp script JavaScript/build shell, và `git diff --check` đều thành công. Chưa chạy test suite hoặc pentest; chưa xác minh trạng thái Cloudflare credential, Git remote/history, CORS ở deployment, database production, logging của proxy hoặc các cấu hình bảo vệ từ hạ tầng.

@@ -53,6 +53,41 @@ export class RedisCacheService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /** Atomically increment a fixed-window counter in Redis; use bounded local fallback if Redis is unavailable. */
+  async incrementWithTtl(key: string, ttlSeconds: number): Promise<{ count: number; ttlSeconds: number }> {
+    if (this.isConnected && this.client) {
+      try {
+        const result = await this.client.eval(
+          `local count = redis.call('INCR', KEYS[1])
+           if count == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
+           return { count, redis.call('TTL', KEYS[1]) }`,
+          1,
+          key,
+          String(ttlSeconds),
+        ) as [number, number];
+        return { count: Number(result[0]), ttlSeconds: Math.max(1, Number(result[1])) };
+      } catch (err: any) {
+        this.logger.warn(`Redis rate-limit counter failed: ${err.message}`);
+      }
+    }
+
+    const now = Date.now();
+    const existing = this.inMemoryFallback.get(key);
+    const count = existing && existing.expiresAt > now ? Number(JSON.parse(existing.value)) + 1 : 1;
+    if (this.inMemoryFallback.size >= RedisCacheService.MAX_FALLBACK_ENTRIES && !existing) {
+      for (const [entryKey, entry] of this.inMemoryFallback.entries()) {
+        if (entry.expiresAt <= now) this.inMemoryFallback.delete(entryKey);
+      }
+      if (this.inMemoryFallback.size >= RedisCacheService.MAX_FALLBACK_ENTRIES) {
+        const oldestKey = this.inMemoryFallback.keys().next().value;
+        if (oldestKey) this.inMemoryFallback.delete(oldestKey);
+      }
+    }
+    const expiresAt = existing && existing.expiresAt > now ? existing.expiresAt : now + ttlSeconds * 1000;
+    this.inMemoryFallback.set(key, { value: JSON.stringify(count), expiresAt });
+    return { count, ttlSeconds: Math.max(1, Math.ceil((expiresAt - now) / 1000)) };
+  }
+
   async get<T = any>(key: string): Promise<T | null> {
     if (this.isConnected && this.client) {
       try {

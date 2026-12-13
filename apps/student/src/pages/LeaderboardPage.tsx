@@ -191,7 +191,7 @@ export const LeaderboardPage: React.FC = () => {
 
   return (
     <div className="honors-room honors-standings min-h-full w-full" data-category={activeTab}>
-      <div className="w-full px-4 pb-8 pt-5 sm:px-7 sm:pt-8">
+      <div className="w-full px-4 pb-12 pt-5 sm:px-7 sm:pb-16 sm:pt-8">
         <header className="learning-feature arena-feature arena-feature--honors">
           <div className="arena-feature-copy">
             <h1 className="honors-title">Bảng Vàng</h1>
@@ -232,7 +232,7 @@ export const LeaderboardPage: React.FC = () => {
             <section className="honors-podium-panel rounded-xl border border-[var(--honors-line)] p-4 sm:p-5 lg:col-span-5" aria-label="Bục vinh danh">
               <h2 className="mb-3 text-lg font-bold">{activeTab === "tiktok" ? "Bục vinh danh TikTok Live" : activeTab === "games" ? "Bục vinh danh Đấu trường" : `Bục vinh danh · ${category.title}`}</h2>
               {currentBoard && !currentBoard.error ? (
-                <HonorsPodium players={currentBoard.podium} scoreLabel={labelScore} label={`Top 3 ${category.title}`} showTrophy={false}
+                <HonorsPodium players={currentBoard.podium} scoreLabel={labelScore} label={`Top 3 ${category.title}`}
                   renderFlag={player => player.countryCode ? (
                     <span className="absolute -bottom-1 -right-2"><CountryFlag countryCode={player.countryCode} size="xs" /></span>
                   ) : null} />

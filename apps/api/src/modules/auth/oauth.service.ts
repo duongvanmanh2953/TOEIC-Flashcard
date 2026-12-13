@@ -4,6 +4,8 @@ import { ForbiddenException, Injectable, ServiceUnavailableException, Unauthoriz
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthService } from './auth.service';
 import { Role, CefrLevel, Prisma } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
+import * as crypto from 'crypto';
 
 export interface OAuthUserProfile {
   provider: 'google' | 'facebook';
@@ -112,6 +114,7 @@ export class OAuthService {
       include: { profile: true, streak: true, xp: true },
     });
 
+    let isNewUser = false;
     if (!user) {
       try {
         user = await this.prisma.user.create({
@@ -119,7 +122,7 @@ export class OAuthService {
             email,
             displayName: identity.name || email.split('@')[0],
             avatar: identity.picture,
-            passwordHash: 'oauth_authenticated_account',
+            passwordHash: await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10),
             role: Role.USER,
             profile: {
               create: {
@@ -143,6 +146,7 @@ export class OAuthService {
           },
           include: { profile: true, streak: true, xp: true },
         });
+        isNewUser = true;
       } catch (error) {
         if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') throw error;
         user = await this.prisma.user.findUnique({
@@ -159,6 +163,8 @@ export class OAuthService {
 
     if (!user || user.status !== 'ACTIVE') throw new UnauthorizedException('Tài khoản chưa hoạt động.');
 
+    const welcomeTrial = isNewUser ? await this.authService.grantWelcomeTrial(user.id, deviceId) : null;
+
     const tokens = await this.authService.generateTokens(user.id, user.email, user.role);
     const device = await this.devices.registerOrValidateDevice(user.id, user.role, { deviceId }, tokens.refreshToken);
     if (!device.allowed) throw new ForbiddenException({
@@ -174,6 +180,15 @@ export class OAuthService {
         displayName: user.displayName,
         avatar: user.avatar,
         role: user.role,
+        ...(welcomeTrial ? {
+          tier: 'PRO',
+          subscription: {
+            tier: 'PRO',
+            planName: welcomeTrial.planName,
+            isTrial: true,
+            currentPeriodEnd: welcomeTrial.currentPeriodEnd,
+          },
+        } : {}),
         profile: user.profile,
       },
       ...tokens,

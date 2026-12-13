@@ -379,7 +379,15 @@ export class CustomRoomsService {
   async getPublicRooms(query?: { languageId?: string; gameMode?: string }) {
     const where: any = {
       visibility: RoomVisibility.PUBLIC,
-      status: CustomRoomStatus.WAITING,
+      status: { in: [
+        CustomRoomStatus.WAITING,
+        CustomRoomStatus.STARTING,
+        CustomRoomStatus.IN_PROGRESS,
+        CustomRoomStatus.ROUND_SUMMARY,
+        CustomRoomStatus.COMPLETED,
+        CustomRoomStatus.CANCELLED,
+        CustomRoomStatus.EXPIRED,
+      ] },
     };
 
     if (query?.languageId) where.languageId = query.languageId;
@@ -423,21 +431,58 @@ export class CustomRoomsService {
 
     const userRooms = rooms.map((r) => {
       const { passwordHash, quizSettings, quizQuestions, quizResult, ...rest } = r;
+      const activeRoom = this.gamesService.roomManager.getRoom(r.roomCode);
+      const status = activeRoom?.status === 'FINISHED' ? CustomRoomStatus.COMPLETED
+        : activeRoom?.status === 'STARTING' ? CustomRoomStatus.STARTING
+          : activeRoom?.status === 'ROUND_SUMMARY' ? CustomRoomStatus.ROUND_SUMMARY
+            : activeRoom && activeRoom.status !== 'WAITING' ? CustomRoomStatus.IN_PROGRESS : r.status;
       return {
         ...rest,
-        isLiveMode: this.gamesService.roomManager.getRoom(r.roomCode)?.isLiveMode
+        status,
+        isLiveMode: activeRoom?.isLiveMode
           ?? isStoredLiveRoom(r),
         hasPassword: !!passwordHash,
-        playerCount: Array.from(this.gamesService.roomManager.getRoom(r.roomCode)?.players.values() ?? [])
+        playerCount: Array.from(activeRoom?.players.values() ?? [])
           .filter((player) => player.isConnected && !player.userId.startsWith('tt_')).length,
-        players: this.gamesService.roomManager.getRoom(r.roomCode)?.isLiveMode ? [] :
-          (this.gamesService.roomManager.getRoom(r.roomCode)
+        players: activeRoom?.isLiveMode ? [] :
+          (activeRoom
             ? this.gamesService.roomManager.getInAppLeaderboard(r.roomCode).filter((player) => player.isConnected)
               .map(({ userId, displayName, avatar, score, rank }) => ({ userId, displayName, avatar, score, rank })) : []),
       };
     });
 
     return [...matchingPresets, ...userRooms];
+  }
+
+  async getMyRooms(hostUserId: string) {
+    const rooms = await this.prisma.customGameRoom.findMany({
+      where: { hostUserId },
+      orderBy: [{ updatedAt: 'desc' }, { createdAt: 'desc' }],
+      take: 100,
+      include: {
+        host: { select: { id: true, displayName: true, avatar: true } },
+        _count: { select: { participants: true } },
+      },
+    });
+
+    return rooms.map((room) => {
+      const { passwordHash, quizSettings, quizQuestions, quizResult, ...safeRoom } = room;
+      const active = this.gamesService.roomManager.getRoom(room.roomCode);
+      const status = active?.status === 'FINISHED' ? CustomRoomStatus.COMPLETED
+        : active?.status === 'STARTING' ? CustomRoomStatus.STARTING
+          : active?.status === 'ROUND_SUMMARY' ? CustomRoomStatus.ROUND_SUMMARY
+            : active && active.status !== 'WAITING' ? CustomRoomStatus.IN_PROGRESS : room.status;
+      return {
+        ...safeRoom,
+        status,
+        isLiveMode: active?.isLiveMode ?? isStoredLiveRoom(room),
+        hasPassword: Boolean(passwordHash),
+        playerCount: active
+          ? Array.from(active.players.values()).filter((player) => !player.userId.startsWith('tt_')).length
+          : room._count.participants,
+        scheduledEndsAt: Number((quizSettings as QuizRoomSettings | null)?.endsAt) || null,
+      };
+    });
   }
 
   /**

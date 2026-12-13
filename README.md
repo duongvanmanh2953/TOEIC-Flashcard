@@ -45,12 +45,15 @@
 
 #### Bước 1: Khởi tạo Backend (NestJS)
 ```bash
+cp .env.example .env
+# Điền DATABASE_URL, JWT secrets và credential riêng trước khi chạy.
+# Có thể tạo secret hex bằng: openssl rand -hex 32
 cd apps/api
 npm install
 npx prisma generate
 # (Đảm bảo PostgreSQL đang chạy trên cổng 5432)
 npx prisma migrate dev --name init
-npm run prisma:seed    # Nạp 600+ từ vựng TOEIC và tài khoản demo
+npm run prisma:seed    # Nạp dữ liệu từ vựng; seed không xóa tài khoản/dữ liệu học
 npm run start:dev
 ```
 Backend API sẽ khởi chạy tại: `http://localhost:4000/api/v1`  
@@ -69,21 +72,18 @@ Giao diện ứng dụng sẽ chạy tại: `http://localhost:3000`
 ### Cách 2: Chạy toàn bộ hệ thống bằng Docker Compose
 
 ```bash
+cp .env.example .env
+# Điền DATABASE_URL, mật khẩu DB/RabbitMQ, JWT secrets và credential riêng trước khi chạy.
+# Có thể tạo secret hex bằng: openssl rand -hex 32
 docker-compose up -d --build
 ```
-Hệ thống sẽ tự động khởi tạo PostgreSQL, Redis, NestJS Backend và React Frontend.
+Hệ thống sẽ tự động khởi tạo PostgreSQL, Redis, NestJS Backend và React Frontend. Cloudflare Tunnel cần credential riêng trong `infra/cloudflared/` (đường dẫn này đã bị ignore, không commit). Seed mặc định không tạo tài khoản demo; chỉ bật `ENABLE_DEMO_ACCOUNTS=true` trong môi trường local cùng email/mật khẩu riêng nếu thật sự cần.
 
 ---
 
-## 🔑 Tài Khoản Trải Nghiệm Mẫu
+## Tài khoản phát triển
 
-- **Tài khoản Học viên (Learner)**:
-  - Email: `learner@vocabflow.ai`
-  - Mật khẩu: `password123`
-  - Đã có sẵn dữ liệu học tập: Cấp độ B1, 5-day streak, các từ đến hạn ôn tập.
-- **Tài khoản Quản trị viên (Admin)**:
-  - Email: `admin@vocabflow.ai`
-  - Mật khẩu: `admin123`
+Repo không cung cấp tài khoản/mật khẩu demo dùng chung. Hãy đăng ký tài khoản riêng trong môi trường local; các tiện ích tạo tài khoản quản trị chỉ chạy khi được cấp credential riêng qua biến môi trường và không được dùng với production.
 
 ---
 

@@ -20,6 +20,7 @@ import {
   type ArenaQuestion,
 } from './ArenaStage';
 import { AnswerDistributionChart } from './AnswerDistributionChart';
+import { VirtualizedFeed } from '@vocabflow/shared';
 
 export interface LiveWinner {
   commenterId: string;
@@ -126,8 +127,8 @@ export function TikTokLiveView({
 
   const isRevealed = phase === 'reveal' || phase === 'chart';
 
-  // Show recent comments (including answers and live chat)
-  const displayComments = comments.slice(0, 20);
+  // Incoming comments are newest-first; show the newest at the bottom.
+  const displayComments = [...comments].reverse();
   const rankById = new Map(participants.map(player => [player.userId, player.rank]));
   const playersByUsername = new Map(participants.filter(player => player.username).map(player => [player.username?.replace(/^@/, ''), player]));
   const choices = question.options ?? [];
@@ -242,11 +243,15 @@ export function TikTokLiveView({
                 <span className="astral-valid-badge">{Object.values(votes).reduce((total, count) => total + count, 0)} đáp án hợp lệ</span>
               </div>
               {displayComments.length ? (
-                <ul className="arena-list arena-comment-feed">
-                  {displayComments.map(comment => {
+                <VirtualizedFeed
+                  items={displayComments}
+                  itemHeight={44}
+                  className="arena-list arena-comment-feed"
+                  getKey={(comment) => comment.eventId}
+                  renderItem={(comment) => {
                     const player = playersByUsername.get(comment.username?.replace(/^@/, ''));
                     return (
-                      <li key={comment.eventId} className="arena-feed-entry">
+                      <div className="arena-feed-entry">
                         <UserAvatar src={comment.avatarUrl} name={comment.displayName} size="sm" />
                         <span className="tournament-comment-detail">
                           <b title={comment.displayName}>{comment.displayName}</b>
@@ -257,10 +262,10 @@ export function TikTokLiveView({
                           {comment.accepted && Boolean(comment.scoreAdded) ? <span className="arena-delta" data-negative={comment.scoreAdded! < 0}>{comment.scoreAdded! > 0 ? "+" : ""}{comment.scoreAdded} đ</span> :
                             comment.timestamp && <time dateTime={new Date(comment.timestamp).toISOString()}>{timeFormat.format(comment.timestamp)}</time>}
                         </small>
-                      </li>
+                      </div>
                     );
-                  })}
-                </ul>
+                  }}
+                />
               ) : <p className="arena-empty">Đang chờ bình luận từ TikTok Live</p>}
             </ArenaPanel>
           )}

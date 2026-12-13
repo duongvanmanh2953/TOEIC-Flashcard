@@ -20,7 +20,6 @@ import {
   Clock,
   CheckCircle2,
   XCircle,
-  Trophy,
   ArrowRight,
   ArrowLeft,
   ShieldAlert,
@@ -371,6 +370,7 @@ export const RealtimeGameRoomPage: React.FC = () => {
   const [isSubmittingLive, setIsSubmittingLive] = useState(false);
   const [sessionTokenInput, setSessionTokenInput] = useState<string>('');
   const [liveValidationWarning, setLiveValidationWarning] = useState<string | null>(null);
+  const autoLiveConnectRoom = useRef<string | null>(null);
 
   // Arena Competitive Modes & State
   const [lives, setLives] = useState<number>(3);
@@ -793,6 +793,32 @@ export const RealtimeGameRoomPage: React.FC = () => {
         setJoinError('Máy chủ chưa phản hồi. Thử kết nối lại với phòng.');
         return;
       }
+      if (result?.status === 'success') {
+        const testChannel = searchParams.get('liveChannel');
+        if (testChannel && roomMode === 'LIVE' && autoLiveConnectRoom.current !== roomId) {
+          autoLiveConnectRoom.current = roomId || null;
+          setTargetChannelInput(testChannel);
+          setLiveStatus({ status: 'CONNECTING', provider: 'TIKTOK_LIVE', channelName: testChannel, message: 'Đang kết nối kênh Live…' });
+          s.timeout(30000).emit('room:connect_live', {
+            roomCode: roomId,
+            provider: 'TIKTOK_LIVE',
+            channelName: testChannel,
+          }, (connectError: Error | null, connectResult?: { status?: BroadcastStatus; provider?: 'TIKTOK_LIVE'; channelOrUsername?: string; roomId?: string; message?: string }) => {
+            if (connectError) {
+              setLiveStatus({ status: 'ERROR', provider: 'TIKTOK_LIVE', channelName: testChannel, message: 'Máy chủ không phản hồi khi kết nối TikTok. Thử kết nối lại trong phòng.' });
+              return;
+            }
+            setLiveStatus({
+              status: connectResult?.status || 'ERROR',
+              provider: 'TIKTOK_LIVE',
+              channelName: connectResult?.channelOrUsername || testChannel,
+              roomId: connectResult?.roomId,
+              message: connectResult?.message,
+            });
+          });
+        }
+        return;
+      }
       if (result?.status !== 'error') return;
       if (result.message === ROOM_LOGIN_ERROR && !isGuest && user) {
         setJoinError('Máy chủ chưa xác nhận phiên đăng nhập. Hãy kết nối lại.');
@@ -1044,7 +1070,7 @@ export const RealtimeGameRoomPage: React.FC = () => {
 
     // Only round-scoped, server-validated responses feed the live panels.
     s.on('live_comment_received', (comment: LiveCommentItem) => {
-      if (completedRoom.current || comment.round !== activeRound.current) return;
+      if (completedRoom.current || (activeRound.current > 0 && comment.round !== activeRound.current)) return;
       setLiveComments((prev) => prev.some((entry) => entry.eventId === comment.eventId ||
         (entry.accepted === false && comment.accepted === false && entry.username === comment.username))
         ? prev : [comment, ...prev.slice(0, 49)]);

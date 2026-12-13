@@ -6,7 +6,7 @@ export class RegisterDto {
   @IsEmail({}, { message: 'Invalid email address' })
   email: string;
 
-  @ApiProperty({ example: 'password123', minLength: 6 })
+  @ApiProperty({ minLength: 6 })
   @IsString()
   @MinLength(6, { message: 'Password must be at least 6 characters' })
   password: string;

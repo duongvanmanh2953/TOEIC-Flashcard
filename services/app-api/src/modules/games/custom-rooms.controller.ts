@@ -42,6 +42,12 @@ export class CustomRoomsController {
     };
   }
 
+  @Get('mine')
+  @UseGuards(JwtAuthGuard)
+  async getMyRooms(@Request() req: any) {
+    return { success: true, data: await this.customRoomsService.getMyRooms(req.user?.id || req.user?.sub) };
+  }
+
   @Public()
   @Get(':roomCode')
   async getRoom(@Param('roomCode') roomCode: string) {

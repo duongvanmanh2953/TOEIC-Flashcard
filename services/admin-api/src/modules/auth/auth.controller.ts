@@ -22,6 +22,7 @@ import { Public } from '../../common/decorators/public.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { OAuthService } from './oauth.service';
+import { AuthRateLimit, AuthRateLimitGuard } from '../../common/guards/auth-rate-limit.guard';
 import { clearAuthCookies, getAuthCookieOptions } from './auth-cookies';
 
 @ApiTags('Authentication')
@@ -32,15 +33,16 @@ export class AuthController {
     private oauthService: OAuthService,
   ) {}
 
-  private setAuthCookies(res: Response, accessToken?: string, refreshToken?: string) {
+  private setAuthCookies(res: Response, accessToken?: string, refreshToken?: string, accessMaxAgeSeconds = 900) {
     if (!res) return;
     const cookieOptions = getAuthCookieOptions();
-    const fifteenDaysMs = 15 * 24 * 60 * 60 * 1000; // 15 days policy
+    const accessMaxAgeMs = Math.min(3600, Math.max(60, accessMaxAgeSeconds)) * 1000;
+    const fifteenDaysMs = 15 * 24 * 60 * 60 * 1000; // Refresh token cookie policy
 
     if (accessToken) {
       res.cookie('token', accessToken, {
         ...cookieOptions,
-        maxAge: fifteenDaysMs,
+        maxAge: accessMaxAgeMs,
       });
     }
 
@@ -52,6 +54,11 @@ export class AuthController {
     }
   }
 
+  @AuthRateLimit(
+    { bucket: 'register:ip', limit: 20, windowSeconds: 3600, identity: 'ip' },
+    { bucket: 'register:email', limit: 5, windowSeconds: 3600, identity: 'email' },
+  )
+  @UseGuards(AuthRateLimitGuard)
   @Public()
   @Post('register')
   @ApiOperation({ summary: 'Register a new learner account' })
@@ -61,10 +68,15 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.authService.register(dto);
-    this.setAuthCookies(res, result.accessToken, result.refreshToken);
+    this.setAuthCookies(res, result.accessToken, result.refreshToken, result.expiresIn);
     return result;
   }
 
+  @AuthRateLimit(
+    { bucket: 'login:ip', limit: 120, windowSeconds: 900, identity: 'ip' },
+    { bucket: 'login:email-ip', limit: 10, windowSeconds: 900, identity: 'email-ip' },
+  )
+  @UseGuards(AuthRateLimitGuard)
   @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
@@ -115,10 +127,14 @@ export class AuthController {
     };
 
     const result = await this.authService.login(enrichedDto);
-    this.setAuthCookies(res, result.accessToken, result.refreshToken);
+    this.setAuthCookies(res, result.accessToken, result.refreshToken, result.expiresIn);
     return result;
   }
 
+  @AuthRateLimit(
+    { bucket: 'refresh:ip', limit: 600, windowSeconds: 900, identity: 'ip' },
+  )
+  @UseGuards(AuthRateLimitGuard)
   @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
@@ -137,7 +153,7 @@ export class AuthController {
       }
     }
     const result = await this.authService.refreshToken(token);
-    this.setAuthCookies(res, result.accessToken, result.refreshToken);
+    this.setAuthCookies(res, result.accessToken, result.refreshToken, result.expiresIn);
     return result;
   }
 
@@ -162,6 +178,10 @@ export class AuthController {
     return this.authService.getProfile(userId);
   }
 
+  @AuthRateLimit(
+    { bucket: 'oauth:ip', limit: 120, windowSeconds: 900, identity: 'ip' },
+  )
+  @UseGuards(AuthRateLimitGuard)
   @Public()
   @Post('oauth')
   @HttpCode(HttpStatus.OK)
@@ -171,14 +191,16 @@ export class AuthController {
     body: {
       provider: 'google' | 'facebook';
       providerId: string;
+      idToken: string;
       email: string;
       displayName: string;
       avatar?: string;
     },
+    @Headers('x-device-id') deviceId: string,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result: any = await this.oauthService.handleOAuthUser(body);
-    this.setAuthCookies(res, result?.accessToken, result?.refreshToken);
+    const result: any = await this.oauthService.handleOAuthUser(body, deviceId);
+    this.setAuthCookies(res, result?.accessToken, result?.refreshToken, result?.expiresIn);
     return result;
   }
 
@@ -203,6 +225,11 @@ export class AuthController {
     });
   }
 
+  @AuthRateLimit(
+    { bucket: 'forgot-password:ip', limit: 20, windowSeconds: 3600, identity: 'ip' },
+    { bucket: 'forgot-password:email', limit: 4, windowSeconds: 3600, identity: 'email' },
+  )
+  @UseGuards(AuthRateLimitGuard)
   @Public()
   @Post('forgot-password')
   @HttpCode(HttpStatus.OK)
@@ -212,6 +239,11 @@ export class AuthController {
     return this.authService.forgotPassword(dto);
   }
 
+  @AuthRateLimit(
+    { bucket: 'verify-reset-otp:ip', limit: 60, windowSeconds: 900, identity: 'ip' },
+    { bucket: 'verify-reset-otp:email-ip', limit: 10, windowSeconds: 900, identity: 'email-ip' },
+  )
+  @UseGuards(AuthRateLimitGuard)
   @Public()
   @Post('verify-reset-otp')
   @HttpCode(HttpStatus.OK)
@@ -221,6 +253,11 @@ export class AuthController {
     return this.authService.verifyResetOtp(dto);
   }
 
+  @AuthRateLimit(
+    { bucket: 'reset-password:ip', limit: 60, windowSeconds: 900, identity: 'ip' },
+    { bucket: 'reset-password:email-ip', limit: 10, windowSeconds: 900, identity: 'email-ip' },
+  )
+  @UseGuards(AuthRateLimitGuard)
   @Public()
   @Post('reset-password')
   @HttpCode(HttpStatus.OK)
@@ -231,7 +268,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.authService.resetPassword(dto);
-    this.setAuthCookies(res, result.accessToken, result.refreshToken);
+    this.setAuthCookies(res, result.accessToken, result.refreshToken, result.expiresIn);
     return result;
   }
 

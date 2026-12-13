@@ -363,7 +363,7 @@ export const CreateCustomRoomModal: React.FC<CreateCustomRoomModalProps> = ({
 
   return (
     <div className="dark fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/45 backdrop-blur-md animate-fade-in overscroll-contain">
-      <div className="relative w-full max-w-2xl bg-slate-900 border border-indigo-500/30 rounded-3xl shadow-2xl text-white my-auto max-h-[90vh] flex flex-col overflow-hidden">
+      <div className="relative w-full max-w-2xl h-[min(84dvh,760px)] max-h-[calc(100dvh-1rem)] bg-slate-900 border border-indigo-500/30 rounded-3xl shadow-2xl text-white my-auto flex flex-col overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-slate-800 bg-gradient-to-r from-slate-900 via-indigo-950/40 to-slate-900 shrink-0">
           <div className="flex items-center gap-3">
@@ -379,7 +379,8 @@ export const CreateCustomRoomModal: React.FC<CreateCustomRoomModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+            className="min-h-11 min-w-11 p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+            aria-label="Đóng hộp thoại tạo phòng"
           >
             <X className="w-5 h-5" />
           </button>

@@ -118,6 +118,12 @@ export class UpdateCustomRoomDto {
   @IsOptional()
   password?: string;
 
+  @IsOptional() @IsInt() @Min(0) @Max(8_640_000_000_000_000)
+  startsAt?: number | null;
+
+  @IsOptional() @IsInt() @Min(0) @Max(8_640_000_000_000_000)
+  endsAt?: number | null;
+
   @IsString()
   @IsOptional()
   difficulty?: string;

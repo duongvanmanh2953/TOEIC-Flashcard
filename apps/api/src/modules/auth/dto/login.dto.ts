@@ -6,7 +6,7 @@ export class LoginDto {
   @IsEmail({}, { message: 'Invalid email address' })
   email: string;
 
-  @ApiProperty({ example: 'password123' })
+  @ApiProperty()
   @IsString()
   @IsNotEmpty({ message: 'Password is required' })
   password: string;

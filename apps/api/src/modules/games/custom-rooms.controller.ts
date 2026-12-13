@@ -42,6 +42,24 @@ export class CustomRoomsController {
     };
   }
 
+  @Get('mine')
+  @UseGuards(JwtAuthGuard)
+  async getMyRooms(@Request() req: any) {
+    return { success: true, data: await this.customRoomsService.getMyRooms(req.user?.id || req.user?.sub) };
+  }
+
+  @Get(':roomCode/details')
+  @UseGuards(JwtAuthGuard)
+  async getRoomDetails(@Request() req: any, @Param('roomCode') roomCode: string) {
+    return { success: true, data: await this.customRoomsService.getHostRoomDetails(req.user?.id || req.user?.sub, roomCode) };
+  }
+
+  @Post(':roomCode/reopen')
+  @UseGuards(JwtAuthGuard)
+  async reopenRoom(@Request() req: any, @Param('roomCode') roomCode: string) {
+    return { success: true, data: await this.customRoomsService.reopenRoom(req.user?.id || req.user?.sub, roomCode) };
+  }
+
   @Public()
   @Get(':roomCode')
   async getRoom(@Param('roomCode') roomCode: string) {

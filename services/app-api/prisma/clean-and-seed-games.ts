@@ -4,6 +4,14 @@ import * as bcrypt from 'bcrypt';
 const prisma = new PrismaClient();
 
 async function main() {
+  if (!['development', 'test'].includes(process.env.NODE_ENV || '') || process.env.ALLOW_DESTRUCTIVE_SEED !== 'true') {
+    throw new Error('Destructive mock seeding is disabled unless ALLOW_DESTRUCTIVE_SEED=true in a non-production environment.');
+  }
+  const learnerPassword = process.env.INITIAL_LEARNER_PASSWORD;
+  const adminPassword = process.env.INITIAL_ADMIN_PASSWORD;
+  if (!learnerPassword || !adminPassword) {
+    throw new Error('Set INITIAL_LEARNER_PASSWORD and INITIAL_ADMIN_PASSWORD before seeding accounts.');
+  }
   console.log('🧹 [BƯỚC 1] Bắt đầu dọn dẹp toàn bộ mock data...');
 
   // 1. Delete mock operational and transient data
@@ -67,11 +75,11 @@ async function main() {
   });
 
   const lifetimeEnd = new Date('2099-12-31T23:59:59.000Z');
-  const passwordHash = await bcrypt.hash('password123', 10);
-  const adminHash = await bcrypt.hash('admin123', 10);
+  const passwordHash = await bcrypt.hash(learnerPassword, 10);
+  const adminHash = await bcrypt.hash(adminPassword, 10);
 
   // ACCOUNT 1: Full VIP Pro Account
-  // Email: pro@vocabflow.ai | Password: password123
+  // Email: pro@vocabflow.ai
   const proUser = await prisma.user.upsert({
     where: { email: 'pro@vocabflow.ai' },
     update: {
@@ -121,10 +129,10 @@ async function main() {
       currentPeriodEnd: lifetimeEnd,
     },
   });
-  console.log('✅ Tài khoản 1: pro@vocabflow.ai | Mật khẩu: password123 (VIP Pro Unlimited)');
+  console.log('Seeded account; credentials were provided through environment configuration.');
 
   // ACCOUNT 2: System Administrator
-  // Email: admin@vocabflow.ai | Password: admin123
+  // Email: admin@vocabflow.ai
   const adminUser = await prisma.user.upsert({
     where: { email: 'admin@vocabflow.ai' },
     update: {
@@ -174,7 +182,7 @@ async function main() {
       currentPeriodEnd: lifetimeEnd,
     },
   });
-  console.log('✅ Tài khoản 2: admin@vocabflow.ai | Mật khẩu: admin123 (Super Admin)');
+  console.log('Seeded account; credentials were provided through environment configuration.');
 
   // Sync legacy admin@vocabflow.ai for compatibility
   await prisma.user.upsert({
@@ -419,8 +427,8 @@ async function main() {
   console.log('\n✨ HOÀN TẤT THÀNH CÔNG!');
   console.log('----------------------------------------------------');
   console.log('📌 2 TÀI KHOẢN CỐ ĐỊNH DUY NHẤT:');
-  console.log('   1. Học viên VIP Pro: pro@vocabflow.ai | pass: password123');
-  console.log('   2. Quản trị hệ thống: admin@vocabflow.ai | pass: admin123');
+  console.log('Seeded account; credentials were provided through environment configuration.');
+  console.log('Seeded account; credentials were provided through environment configuration.');
   console.log(`📌 KHO TỪ VỰNG: ${vocabCount} từ TOEIC được bảo toàn nguyên vẹn.`);
   console.log(`📌 NGÂN HÀNG GAME: ${finalQuestionsCount} câu hỏi sẵn sàng cho đấu trường.`);
   console.log('----------------------------------------------------');

@@ -23,6 +23,22 @@ import { GameModeType, Role, CefrLevel } from '@prisma/client';
 export class GamesController {
   constructor(private readonly gamesService: GamesService) {}
 
+  @Get('admin/ai-opponents')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN, Role.SUPER_ADMIN)
+  @ApiOperation({ summary: 'Admin: list configurable disclosed AI opponents' })
+  listAiOpponentsForAdmin() {
+    return this.gamesService.listAiOpponentsForAdmin();
+  }
+
+  @Put('admin/ai-opponents/:id')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN, Role.SUPER_ADMIN)
+  @ApiOperation({ summary: 'Admin: update an AI opponent profile or difficulty' })
+  updateAiOpponent(@Param('id') id: string, @Body() body: any) {
+    return this.gamesService.updateAiOpponent(id, body);
+  }
+
   @Public()
   @Get('lobby')
   @ApiOperation({ summary: 'Get realtime game lobby status, daily operating hours, and schedule' })

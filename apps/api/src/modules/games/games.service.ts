@@ -37,6 +37,14 @@ export class GamesService implements OnModuleInit {
     private readonly questionProvider: QuestionProviderService,
   ) {}
 
+  async getAiOpponents() {
+    return this.prisma.arenaBotProfile.findMany({
+      where: { isActive: true },
+      select: { id: true, displayName: true, avatarUrl: true, description: true, cefrLevel: true, accuracy: true, responseTimeMs: true },
+      orderBy: { sortOrder: 'asc' },
+    });
+  }
+
   async onModuleInit() {
     // 1. Consumer Worker: Arena Game Settlement Queue
     await this.rabbitMQ.consume(

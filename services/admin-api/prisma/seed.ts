@@ -85,25 +85,32 @@ async function main() {
   }
   console.log('✅ Achievements seeded.');
 
-  // 2. Create Default Users (Demo & Admin)
-  const crypto = require('crypto');
-  const learnerPassword = process.env.INITIAL_LEARNER_PASSWORD || crypto.randomBytes(12).toString('hex');
-  const adminEmail = process.env.INITIAL_ADMIN_EMAIL || 'admin@vocabflow.ai';
-  const adminPassword = process.env.INITIAL_ADMIN_PASSWORD || crypto.randomBytes(16).toString('hex');
-
-  console.log(`[SECURE] Admin password generated or loaded from ENV. Check your logs or .env file.`);
-
-  const passwordHash = await bcrypt.hash(learnerPassword, 10);
-  const adminHash = await bcrypt.hash(adminPassword, 10);
+  // Demo accounts and synthetic progress are opt-in and prohibited in production.
+  let demoProUserId: string | null = null;
+  if (process.env.ENABLE_DEMO_ACCOUNTS === 'true') {
+    if (!['development', 'test'].includes(process.env.NODE_ENV || '')) {
+      throw new Error('Demo account seeding is disabled in production.');
+    }
+    const learnerEmail = process.env.INITIAL_LEARNER_EMAIL?.trim().toLowerCase();
+    const adminEmail = process.env.INITIAL_ADMIN_EMAIL?.trim().toLowerCase();
+    const learnerPassword = process.env.INITIAL_LEARNER_PASSWORD;
+    const adminPassword = process.env.INITIAL_ADMIN_PASSWORD;
+    if (!learnerEmail?.includes('@') || !adminEmail?.includes('@') ||
+        !learnerPassword || learnerPassword.length < 12 || !adminPassword || adminPassword.length < 12) {
+      throw new Error('Configure unique learner/admin emails and passwords (12+ characters) before enabling local demo accounts.');
+    }
+    const passwordHash = await bcrypt.hash(learnerPassword, 10);
+    const adminHash = await bcrypt.hash(adminPassword, 10);
 
   const proUser = await prisma.user.upsert({
-    where: { email: 'pro@vocabflow.ai' },
+    where: { email: learnerEmail },
     update: {
       role: Role.PREMIUM_USER,
       status: UserStatus.ACTIVE,
+      passwordHash,
     },
     create: {
-      email: 'pro@vocabflow.ai',
+      email: learnerEmail,
       username: 'vocabflow_pro',
       displayName: 'VocabFlow VIP Pro',
       passwordHash,
@@ -119,29 +126,30 @@ async function main() {
       },
       streak: {
         create: {
-          currentStreak: 28,
-          longestStreak: 45,
-          lastStudyDate: new Date(),
+          currentStreak: 0,
+          longestStreak: 0,
         },
       },
       xp: {
         create: {
-          totalXP: 9990,
-          currentLevel: 15,
+          totalXP: 0,
+          currentLevel: 1,
         },
       },
     },
   });
+  demoProUserId = proUser.id;
 
   // 2.2 System Admin Account (admin@vocabflow.ai)
   await prisma.user.upsert({
-    where: { email: 'admin@vocabflow.ai' },
+    where: { email: adminEmail },
     update: {
       role: Role.SUPER_ADMIN,
       status: UserStatus.ACTIVE,
+      passwordHash: adminHash,
     },
     create: {
-      email: 'admin@vocabflow.ai',
+      email: adminEmail,
       username: 'vocabflow_admin',
       displayName: 'VocabFlow Administrator',
       passwordHash: adminHash,
@@ -193,7 +201,7 @@ async function main() {
   });
 
   const lifetimeEnd = new Date('2099-12-31T23:59:59.000Z');
-  const proEmails = ['pro@vocabflow.ai', 'admin@vocabflow.ai'];
+  const proEmails = [learnerEmail, adminEmail];
   for (const email of proEmails) {
     const u = await prisma.user.findUnique({ where: { email } });
     if (u) {
@@ -210,6 +218,8 @@ async function main() {
   }
 
   console.log('✅ Admin & Pro users initialized with Active PRO subscriptions.');
+
+  }
 
   // 3. Parse and Seed toeic_600_words.csv (chỉ nhập nếu DB chưa có dữ liệu)
   const existingWordCount = await prisma.vocabulary.count();
@@ -357,18 +367,18 @@ async function main() {
     }
 
     // Assign some initial words to demo user for smart review testing
-    if (importedCount < 30) {
+    if (demoProUserId && importedCount < 30) {
       const isDue = importedCount % 3 === 0;
       await prisma.userVocabulary.upsert({
         where: {
           userId_vocabularyId: {
-            userId: proUser.id,
+            userId: demoProUserId,
             vocabularyId: vocab.id,
           },
         },
         update: {},
         create: {
-          userId: proUser.id,
+          userId: demoProUserId,
           vocabularyId: vocab.id,
           status: isDue ? 'REVIEW' : 'LEARNING',
           masteryScore: isDue ? 45.0 : 60.0,
@@ -455,17 +465,17 @@ async function main() {
     where: { title: 'Business Phrasal Verbs in Action' },
   });
 
-  if (!existingDeck) {
+  if (demoProUserId && !existingDeck) {
     const deck = await prisma.communityDeck.create({
       data: {
-        userId: proUser.id,
+        userId: demoProUserId,
         title: 'Business Phrasal Verbs in Action',
         description: 'Tổng hợp các cụm động từ thường gặp nhất trong email công việc, đàm phán và thuyết trình.',
         category: 'Business English',
         cefrLevel: 'B2',
         isPublic: true,
         status: 'APPROVED',
-        cloneCount: 42,
+        cloneCount: 0,
         words: {
           create: [
             {
@@ -511,14 +521,14 @@ async function main() {
 
     await prisma.communityDeck.create({
       data: {
-        userId: proUser.id,
+        userId: demoProUserId,
         title: 'Essential Tech & AI Terms',
         description: 'Từ vựng cốt lõi cho kỹ sư phần mềm, làm việc với AI và các sản phẩm công nghệ.',
         category: 'Technology',
         cefrLevel: 'B2',
         isPublic: true,
         status: 'APPROVED',
-        cloneCount: 88,
+        cloneCount: 0,
         words: {
           create: [
             {
@@ -553,22 +563,6 @@ async function main() {
       },
     });
     console.log('✅ Sample Community Decks created.');
-  }
-
-  // Clean out any legacy fake/mock operational data so user can operate cleanly
-  console.log('🧹 Purging any mock operational data (tickets, feedback, fake orders, fake sessions)...');
-  try {
-    await prisma.supportMessage.deleteMany({});
-    await prisma.supportConversation.deleteMany({});
-    await prisma.feedback.deleteMany({});
-    await prisma.paymentOrder.deleteMany({});
-    await prisma.adminAnnouncement.deleteMany({});
-    await prisma.reviewEvent.deleteMany({});
-    await prisma.studySession.deleteMany({});
-    await prisma.user.deleteMany({ where: { email: { notIn: ['admin@vocabflow.ai', 'pro@vocabflow.ai'] } } });
-    console.log('✅ Database cleaned: Only real users, plans, achievements and vocabulary preserved.');
-  } catch (err) {
-    console.warn('Notice during mock data cleanup:', err);
   }
 
   console.log(`🎉 Seeding finished! Imported ${importedCount} vocabulary words and configured adaptive topics.`);

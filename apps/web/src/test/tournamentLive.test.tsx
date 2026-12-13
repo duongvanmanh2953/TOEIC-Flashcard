@@ -1,6 +1,6 @@
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { TournamentCountdown, TournamentLobby, type BroadcastStatus } from '@vocabflow/shared/src/components/arena/TournamentLobby';
 import { TikTokLiveView } from '../pages/games/arena/TikTokLiveView';
 
@@ -30,6 +30,14 @@ describe('TikTok tournament flow', () => {
     }
     rerender(lobby('CONNECTED'));
     expect(screen.getByRole('button', { name: 'Bắt đầu Live' })).toBeTruthy();
+  });
+
+  it('reports whether a real comment arrives during the connection check', () => {
+    const { rerender } = render(<TournamentLobby {...waitingRoom} status="CONNECTED" commentCount={0} form={connectorForm} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Kiểm tra bình luận' }));
+    expect(screen.getByText(/Đang nghe thử bình luận/)).toBeTruthy();
+    rerender(<TournamentLobby {...waitingRoom} status="CONNECTED" commentCount={1} form={connectorForm} />);
+    expect(screen.getByText(/Đã nhận được bình luận Live/)).toBeTruthy();
   });
 
   it('waits for a server tick before showing a count or GO', () => {

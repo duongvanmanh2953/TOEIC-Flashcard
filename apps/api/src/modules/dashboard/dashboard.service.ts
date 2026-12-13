@@ -175,40 +175,52 @@ export class DashboardService {
     const start = year ? new Date(Date.UTC(year, 0, 1)) : new Date(todayUtc.getTime() - 29 * 86400000);
     const end = year ? new Date(Date.UTC(year + 1, 0, 1)) : new Date(todayUtc.getTime() + 86400000);
 
-    const [reviewEvents, listeningSessions, focusSessions] = await Promise.all([
+    const [reviewEvents, listeningSessions, focusSessions, studySessions] = await Promise.all([
       this.prisma.reviewEvent.findMany({
         where: { userId, reviewedAt: { gte: start, lt: end } },
-        select: { reviewedAt: true },
+        select: { reviewedAt: true, responseTimeMs: true, sessionId: true },
       }),
       this.prisma.userListeningSession.findMany({
         where: { userId, createdAt: { gte: start, lt: end }, playedSeconds: { gte: 60 } },
-        select: { createdAt: true },
+        select: { createdAt: true, playedSeconds: true },
       }),
       this.prisma.userFocusSession.findMany({
         where: { userId, createdAt: { gte: start, lt: end }, status: 'COMPLETED', actualMinutes: { gte: 1 } },
-        select: { createdAt: true },
+        select: { createdAt: true, actualMinutes: true },
+      }),
+      this.prisma.studySession.findMany({
+        where: { userId, startedAt: { gte: start, lt: end }, completedAt: { not: null } },
+        select: { startedAt: true, completedAt: true, duration: true },
       }),
     ]);
 
-    const dayMap = new Map<string, number>();
-    for (const date of [
-      ...reviewEvents.map((event) => event.reviewedAt),
-      ...listeningSessions.map((session) => session.createdAt),
-      ...focusSessions.map((session) => session.createdAt),
-    ]) {
+    const dayMap = new Map<string, { count: number; seconds: number }>();
+    const record = (date: Date, count: number, seconds: number) => {
       const dateKey = date.toISOString().slice(0, 10);
-      dayMap.set(dateKey, (dayMap.get(dateKey) || 0) + 1);
+      const day = dayMap.get(dateKey) ?? { count: 0, seconds: 0 };
+      day.count += count;
+      day.seconds += seconds;
+      dayMap.set(dateKey, day);
+    };
+    for (const event of reviewEvents) record(event.reviewedAt, 1, event.sessionId ? 0 : event.responseTimeMs / 1000);
+    for (const session of listeningSessions) record(session.createdAt, 1, session.playedSeconds);
+    for (const session of focusSessions) record(session.createdAt, 1, session.actualMinutes * 60);
+    for (const session of studySessions) {
+      const elapsed = session.completedAt!.getTime() - session.startedAt.getTime();
+      const seconds = session.duration ?? Math.max(0, Math.floor(elapsed / 1000));
+      record(session.startedAt, 0, seconds);
     }
 
-    const result: Array<{ date: string; count: number; level: number }> = [];
+    const result: Array<{ date: string; count: number; minutes: number; level: number }> = [];
     const dayCount = Math.round((end.getTime() - start.getTime()) / 86400000);
     for (let i = 0; i < dayCount; i++) {
       const d = new Date(start.getTime() + i * 86400000);
       if (d > todayUtc) continue;
       const key = d.toISOString().slice(0, 10);
-      const count = dayMap.get(key) || 0;
-      const level = count === 0 ? 0 : count < 5 ? 1 : count < 15 ? 2 : count < 30 ? 3 : 4;
-      result.push({ date: key, count, level });
+      const day = dayMap.get(key) ?? { count: 0, seconds: 0 };
+      const minutes = Math.round(day.seconds / 60);
+      const level = minutes === 0 ? 0 : minutes < 15 ? 1 : minutes < 30 ? 2 : minutes < 60 ? 3 : 4;
+      result.push({ date: key, count: day.count, minutes, level });
     }
 
     return result;

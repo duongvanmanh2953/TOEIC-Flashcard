@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Send, Heart, Flame, Sparkles, MessageSquare, Trophy, Crown, CheckCircle2 } from 'lucide-react';
-import { PlayerAvatar } from '@vocabflow/shared';
+import { PlayerAvatar, VirtualizedFeed } from '@vocabflow/shared';
 
 export interface ArenaCommentItem {
   eventId: string;
@@ -41,13 +41,7 @@ export const ArenaCommentPanel: React.FC<ArenaCommentPanelProps> = ({
   const [inputText, setInputText] = useState('');
   const [likeCount, setLikeCount] = useState(0);
   const [hasLiked, setHasLiked] = useState(false);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-
-  // The feed is newest-first. Keep readers browsing older comments in place.
-  useEffect(() => {
-    const feed = scrollContainerRef.current;
-    if (activeTab === 'chat' && feed && feed.scrollTop < 24) feed.scrollTop = 0;
-  }, [comments, activeTab]);
+  const oldestFirstComments = useMemo(() => [...comments].reverse(), [comments]);
 
   // Authoritative Top Comments: Filter comments with correct answers or highest score added
   const topComments = useMemo(() => {
@@ -202,10 +196,7 @@ export const ArenaCommentPanel: React.FC<ArenaCommentPanelProps> = ({
         </div>
       ) : (
         /* Live Chat Stream */
-        <div
-          ref={scrollContainerRef}
-          className="flex-1 overflow-y-auto p-3 space-y-2 scrollbar-thin scrollbar-thumb-white/10"
-        >
+        <div className="flex-1 min-h-0 overflow-hidden p-3">
           {comments.length === 0 ? (
             <div className="text-center py-5 px-3 space-y-2">
               <div className="w-10 h-10 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center mx-auto text-indigo-400">
@@ -217,11 +208,12 @@ export const ArenaCommentPanel: React.FC<ArenaCommentPanelProps> = ({
               </p>
             </div>
           ) : (
-            comments.map((item, idx) => (
-              <div
-                key={item.eventId || idx}
-                className="flex items-center justify-between gap-2 p-2 rounded-2xl bg-white/[0.03] hover:bg-white/[0.06] transition"
-              >
+            <VirtualizedFeed
+              items={oldestFirstComments}
+              itemHeight={64}
+              className="h-full overflow-y-auto scrollbar-thin scrollbar-thumb-white/10"
+              getKey={(item, idx) => item.eventId || idx}
+              renderItem={(item) => <div className="flex h-full items-center justify-between gap-2 p-2 rounded-2xl bg-white/[0.03] hover:bg-white/[0.06] transition">
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
                   <PlayerAvatar
                     avatarUrl={item.avatarUrl}
@@ -258,8 +250,8 @@ export const ArenaCommentPanel: React.FC<ArenaCommentPanelProps> = ({
                     <span>⭐</span>
                   </span>
                 )}
-              </div>
-            ))
+              </div>}
+            />
           )}
         </div>
       )}

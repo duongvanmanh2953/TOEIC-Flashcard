@@ -4,6 +4,14 @@ import * as bcrypt from 'bcrypt';
 const prisma = new PrismaClient();
 
 async function main() {
+  if (!['development', 'test'].includes(process.env.NODE_ENV || '') || process.env.ALLOW_ACCOUNT_SEED !== 'true') {
+    throw new Error('Account seeding is disabled unless ALLOW_ACCOUNT_SEED=true in a non-production environment.');
+  }
+  const learnerPassword = process.env.INITIAL_LEARNER_PASSWORD;
+  const adminPassword = process.env.INITIAL_ADMIN_PASSWORD;
+  if (!learnerPassword || !adminPassword) {
+    throw new Error('Set INITIAL_LEARNER_PASSWORD and INITIAL_ADMIN_PASSWORD before seeding accounts.');
+  }
   console.log('🚀 Creating / Updating VocabFlow Accounts (1 Full Pro & 1 Admin)...');
 
   // 1. Ensure PRO and PLUS plans exist
@@ -43,11 +51,11 @@ async function main() {
   });
 
   const lifetimeEnd = new Date('2099-12-31T23:59:59.000Z');
-  const passwordHash = await bcrypt.hash('password123', 10);
-  const adminHash = await bcrypt.hash('admin123', 10);
+  const passwordHash = await bcrypt.hash(learnerPassword, 10);
+  const adminHash = await bcrypt.hash(adminPassword, 10);
 
   // 2. ACCOUNT 1: Full Rights / Full Pro Learner Account
-  // Email: pro@vocabflow.ai | Password: password123
+  // Email: pro@vocabflow.ai
   console.log('📦 Setting up Full PRO Account (pro@vocabflow.ai)...');
   const proUser = await prisma.user.upsert({
     where: { email: 'pro@vocabflow.ai' },
@@ -101,10 +109,10 @@ async function main() {
       currentPeriodEnd: lifetimeEnd,
     },
   });
-  console.log('✅ Account 1 created: pro@vocabflow.ai / password123 (Role: PREMIUM_USER, Pro: ACTIVE Lifetime)');
+  console.log('Seeded account; credentials were provided through environment configuration.');
 
   // 3. ACCOUNT 2: System Administrator Account
-  // Email: admin@vocabflow.ai | Password: admin123
+  // Email: admin@vocabflow.ai
   console.log('📦 Setting up Admin Account (admin@vocabflow.ai)...');
   const adminUser = await prisma.user.upsert({
     where: { email: 'admin@vocabflow.ai' },
@@ -158,7 +166,7 @@ async function main() {
       currentPeriodEnd: lifetimeEnd,
     },
   });
-  console.log('✅ Account 2 created: admin@vocabflow.ai / admin123 (Role: SUPER_ADMIN, Pro: ACTIVE Lifetime)');
+  console.log('Seeded account; credentials were provided through environment configuration.');
 
   // Also sync admin@vocabflow.ai for backward compatibility
   const legacyAdmin = await prisma.user.upsert({

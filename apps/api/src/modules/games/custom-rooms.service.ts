@@ -379,7 +379,15 @@ export class CustomRoomsService {
   async getPublicRooms(query?: { languageId?: string; gameMode?: string }) {
     const where: any = {
       visibility: RoomVisibility.PUBLIC,
-      status: CustomRoomStatus.WAITING,
+      status: { in: [
+        CustomRoomStatus.WAITING,
+        CustomRoomStatus.STARTING,
+        CustomRoomStatus.IN_PROGRESS,
+        CustomRoomStatus.ROUND_SUMMARY,
+        CustomRoomStatus.COMPLETED,
+        CustomRoomStatus.CANCELLED,
+        CustomRoomStatus.EXPIRED,
+      ] },
     };
 
     if (query?.languageId) where.languageId = query.languageId;
@@ -421,17 +429,166 @@ export class CustomRoomsService {
 
     const userRooms = rooms.map((r) => {
       const { passwordHash, quizSettings, quizQuestions, quizResult, ...rest } = r;
+      const activeRoom = this.gamesService.roomManager.getRoom(r.roomCode);
+      const status = activeRoom?.status === 'FINISHED' ? CustomRoomStatus.COMPLETED
+        : activeRoom?.status === 'STARTING' ? CustomRoomStatus.STARTING
+          : activeRoom?.status === 'ROUND_SUMMARY' ? CustomRoomStatus.ROUND_SUMMARY
+            : activeRoom && activeRoom.status !== 'WAITING' ? CustomRoomStatus.IN_PROGRESS : r.status;
       return {
         ...rest,
-        isLiveMode: this.gamesService.roomManager.getRoom(r.roomCode)?.isLiveMode
+        status,
+        scheduledEndsAt: Number((quizSettings as QuizRoomSettings | null)?.endsAt) || null,
+        isLiveMode: activeRoom?.isLiveMode
           ?? isStoredLiveRoom(r),
         hasPassword: !!passwordHash,
-        playerCount: Array.from(this.gamesService.roomManager.getRoom(r.roomCode)?.players.values() ?? [])
+        playerCount: Array.from(activeRoom?.players.values() ?? [])
           .filter((player) => player.isConnected && !player.userId.startsWith('tt_')).length,
       };
     });
 
     return [...matchingPresets, ...userRooms];
+  }
+
+  async getMyRooms(hostUserId: string) {
+    const rooms = await this.prisma.customGameRoom.findMany({
+      where: { hostUserId },
+      orderBy: [{ updatedAt: 'desc' }, { createdAt: 'desc' }],
+      take: 100,
+      include: {
+        host: { select: { id: true, displayName: true, avatar: true } },
+        _count: { select: { participants: true } },
+      },
+    });
+    return rooms.map((room) => {
+      const { passwordHash, quizSettings, quizQuestions, quizResult, ...safeRoom } = room;
+      const active = this.gamesService.roomManager.getRoom(room.roomCode);
+      const status = active?.status === 'FINISHED' ? CustomRoomStatus.COMPLETED
+        : active?.status === 'STARTING' ? CustomRoomStatus.STARTING
+          : active?.status === 'ROUND_SUMMARY' ? CustomRoomStatus.ROUND_SUMMARY
+            : active && active.status !== 'WAITING' ? CustomRoomStatus.IN_PROGRESS : room.status;
+      return {
+        ...safeRoom,
+        status,
+        isLiveMode: active?.isLiveMode ?? isStoredLiveRoom(room),
+        hasPassword: Boolean(passwordHash),
+        playerCount: active
+          ? Array.from(active.players.values()).filter((player) => !player.userId.startsWith('tt_')).length
+          : room._count.participants,
+        scheduledEndsAt: Number((quizSettings as QuizRoomSettings | null)?.endsAt) || null,
+      };
+    });
+  }
+
+  async getHostRoomDetails(hostUserId: string, roomCode: string) {
+    const room = await this.prisma.customGameRoom.findUnique({
+      where: { roomCode: roomCode.toUpperCase() },
+      include: { _count: { select: { participants: true } } },
+    });
+    if (!room) throw new NotFoundException('Phòng không tồn tại.');
+    if (room.hostUserId !== hostUserId) throw new ForbiddenException('Chỉ chủ phòng mới xem được thống kê sự kiện.');
+
+    const active = this.gamesService.roomManager.getRoom(room.roomCode);
+    const result = (room.quizResult as any)?.final ?? room.quizResult as any;
+    const liveMode = active?.isLiveMode ?? isStoredLiveRoom(room);
+    const storedRanking = result?.commenterRanking?.length
+      ? result.commenterRanking
+      : result?.inAppRanking?.length ? result.inAppRanking : result?.ranking ?? [];
+    const activeRanking = active
+      ? (liveMode ? this.gamesService.roomManager.getCommenterLeaderboard(room.roomCode) : this.gamesService.roomManager.getInAppLeaderboard(room.roomCode))
+      : [];
+    const ranking = storedRanking.length ? storedRanking : activeRanking;
+    const playedRounds = Number(result?.playedRounds ?? active?.currentRound ?? room.currentRound ?? 0);
+    const answeredPlayers = ranking.filter((player: any) => Number(player.answeredCount) > 0);
+    const completedPlayers = room.status === CustomRoomStatus.COMPLETED && playedRounds > 0
+      ? ranking.filter((player: any) => Number(player.answeredCount) >= playedRounds) : [];
+    const totalAnswered = ranking.reduce((sum: number, player: any) => sum + Number(player.answeredCount ?? 0), 0);
+    const totalCorrect = ranking.reduce((sum: number, player: any) => sum + Number(player.correctCount ?? 0), 0);
+    const settings = room.quizSettings as QuizRoomSettings | null;
+    const roomPlayers = active ? Array.from(active.players.values()) : [];
+    const participantCount = Number(result?.totalParticipants)
+      || (active ? (liveMode ? activeRanking.length : roomPlayers.length) : room._count.participants);
+    const topParticipants = ranking.slice(0, 10).map((player: any) => ({
+      userId: player.userId,
+      displayName: player.displayName,
+      avatar: player.avatar,
+      rank: player.rank,
+      score: player.score ?? 0,
+      correctCount: player.correctCount ?? 0,
+      answeredCount: player.answeredCount ?? 0,
+      accuracy: player.answeredCount ? Math.round((player.correctCount / player.answeredCount) * 100) : 0,
+    }));
+
+    return {
+      roomCode: room.roomCode,
+      title: room.title,
+      status: active?.status === 'FINISHED' ? CustomRoomStatus.COMPLETED
+        : active?.status === 'STARTING' ? CustomRoomStatus.STARTING
+          : active && active.status !== 'WAITING' ? CustomRoomStatus.IN_PROGRESS : room.status,
+      isLiveMode: liveMode,
+      createdAt: room.createdAt,
+      scheduledStartsAt: room.quizStartsAt,
+      scheduledEndsAt: Number(settings?.endsAt) || null,
+      startedAt: room.startedAt ?? (active?.matchStartedAt ? new Date(active.matchStartedAt) : null),
+      finishedAt: room.finishedAt ?? (active?.finishedAt ? new Date(active.finishedAt) : null),
+      durationMs: Number(result?.durationMs)
+        || (room.startedAt && room.finishedAt ? room.finishedAt.getTime() - room.startedAt.getTime() : null),
+      participantCount,
+      completedCount: typeof result?.completedCount === 'number' ? result.completedCount : completedPlayers.length,
+      answeredCount: answeredPlayers.length,
+      averageAccuracy: totalAnswered ? Math.round((totalCorrect / totalAnswered) * 100) : 0,
+      playedRounds,
+      totalRounds: room.questionCount,
+      topParticipants,
+    };
+  }
+
+  async reopenRoom(hostUserId: string, roomCode: string) {
+    const room = await this.prisma.customGameRoom.findUnique({ where: { roomCode: roomCode.toUpperCase() } });
+    if (!room) throw new NotFoundException('Phòng không tồn tại.');
+    if (room.hostUserId !== hostUserId) throw new ForbiddenException('Chỉ chủ phòng mới được mở lại sự kiện.');
+    const reopenableStatuses: CustomRoomStatus[] = [CustomRoomStatus.COMPLETED, CustomRoomStatus.CANCELLED, CustomRoomStatus.EXPIRED];
+    if (!reopenableStatuses.includes(room.status)) {
+      throw new BadRequestException('Chỉ có thể mở lại sự kiện đã kết thúc.');
+    }
+    const questions = (room.quizQuestions as unknown as GameQuestionPayload[] | null) ?? [];
+    if (!questions.length) throw new BadRequestException('Phòng không còn bộ câu hỏi để mở lại.');
+    const settings = { ...((room.quizSettings as QuizRoomSettings | null) ?? {}) };
+    delete settings.endsAt;
+    const isLiveMode = isStoredLiveRoom(room);
+    const newRoom = await this.createWithUniqueCode((code) => this.prisma.customGameRoom.create({
+      data: {
+        roomCode: code,
+        hostUserId,
+        title: room.title,
+        description: room.description,
+        languageId: room.languageId,
+        gameMode: room.gameMode,
+        visibility: room.visibility,
+        passwordHash: room.passwordHash,
+        status: CustomRoomStatus.WAITING,
+        sourceType: room.sourceType,
+        sourceId: room.sourceId,
+        difficulty: room.difficulty,
+        questionCount: room.questionCount,
+        maxPlayers: room.maxPlayers,
+        roundDurationSec: room.roundDurationSec,
+        allowLateJoin: room.allowLateJoin,
+        penaltyForWrong: room.penaltyForWrong,
+        shuffleQuestions: room.shuffleQuestions,
+        shuffleOptions: room.shuffleOptions,
+        showAnswerAfterEach: room.showAnswerAfterEach,
+        quizSettings: JSON.parse(JSON.stringify({ ...settings, isLiveMode })),
+        quizQuestions: JSON.parse(JSON.stringify(questions)),
+        participants: { create: { userId: hostUserId, isHost: true, isReady: true } },
+      },
+    }));
+    const active = this.gamesService.roomManager.createRoom(
+      newRoom.roomCode, newRoom.gameMode, newRoom.title, questions, newRoom.roundDurationSec,
+      newRoom.languageId, isLiveMode, newRoom.allowLateJoin,
+    );
+    active.hostUserId = hostUserId;
+    active.quizSettings = { ...settings, isLiveMode };
+    return { roomCode: newRoom.roomCode, gameMode: newRoom.gameMode, languageId: newRoom.languageId, isLiveMode };
   }
 
   /**
@@ -611,6 +768,16 @@ export class CustomRoomsService {
       throw new BadRequestException('Chỉ có thể chỉnh sửa phòng khi đang chờ.');
     }
     const settings: QuizRoomSettings = { ...(room.quizSettings as QuizRoomSettings | null) };
+    const startsAt = dto.startsAt === undefined ? room.quizStartsAt?.getTime() ?? null : dto.startsAt;
+    const currentEndsAt = Number(settings.endsAt) || null;
+    const endsAt = dto.endsAt === undefined ? currentEndsAt : dto.endsAt;
+    if (startsAt && endsAt && endsAt <= startsAt) {
+      throw new BadRequestException('Thời gian kết thúc phải sau thời gian bắt đầu.');
+    }
+    if (dto.endsAt !== undefined) {
+      if (endsAt === null) delete settings.endsAt;
+      else settings.endsAt = endsAt;
+    }
     if (dto.showAnswerAfterEach !== undefined) settings.showAnswerAfterEach = dto.showAnswerAfterEach;
     if (dto.penaltyForWrong !== undefined) settings.wrongPoints = dto.penaltyForWrong ? settings.wrongPoints || 10 : 0;
 
@@ -638,6 +805,7 @@ export class CustomRoomsService {
         shuffleQuestions: dto.shuffleQuestions ?? room.shuffleQuestions,
         shuffleOptions: dto.shuffleOptions ?? room.shuffleOptions,
         showAnswerAfterEach: dto.showAnswerAfterEach ?? room.showAnswerAfterEach,
+        quizStartsAt: startsAt ? new Date(startsAt) : null,
         quizSettings: JSON.parse(JSON.stringify(settings)),
       },
       include: {
@@ -660,6 +828,7 @@ export class CustomRoomsService {
       memRoom.roundDurationSec = updated.roundDurationSec;
       memRoom.baseRoundDurationSec = updated.roundDurationSec;
       memRoom.quizSettings = settings;
+      memRoom.quizStartsAt = startsAt ?? undefined;
     }
 
     const { passwordHash: _, quizSettings, quizQuestions, quizResult, ...safeRoom } = updated;

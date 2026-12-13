@@ -1142,6 +1142,11 @@ export class GamesGateway
           this.server.to(`game_room_${roomCode}`).emit('room:starting_cancelled');
           return;
         }
+        room.matchStartedAt ??= Date.now();
+        void this.gamesService.prisma.customGameRoom.updateMany({
+          where: { roomCode, status: { in: ['WAITING', 'STARTING'] } },
+          data: { status: 'IN_PROGRESS', startedAt: new Date(room.matchStartedAt) },
+        }).catch((error) => this.logger.error(`Could not persist start time for room ${roomCode}`, error));
         const format = room.quizSettings?.gameplayFormat;
         if (format === 'EXAM' || format === 'TIMED_RUN') {
           this.gamesService.roomManager.startExam(room);
@@ -1456,6 +1461,7 @@ export class GamesGateway
         where: { roomCode: code, hostUserId: room.hostUserId ?? '' },
         data: {
           status: 'COMPLETED', finishedAt: new Date(room.finishedAt),
+          startedAt: room.matchStartedAt ? new Date(room.matchStartedAt) : undefined,
           quizResult: room.hadUnverifiedLiveAnswers ? undefined : JSON.parse(JSON.stringify({ final, reviews })),
         },
       }),
@@ -1480,6 +1486,10 @@ export class GamesGateway
     const inAppRanking = room.isLiveMode || (room.exam && room.quizSettings?.showFinalLeaderboard === false)
       ? [] : this.gamesService.roomManager.getInAppLeaderboard(code).map(player => this.publicStanding(player));
     const commenterRanking = this.getLiveRanking(code);
+    const completedCount = room.exam
+      ? Array.from(room.exam.attempts.values()).filter(attempt => attempt.submittedAt !== undefined).length
+      : (room.isLiveMode ? commenterRanking : inAppRanking)
+        .filter(player => Number(player.answeredCount ?? 0) >= room.currentRound).length;
 
     return {
       roomCode: code,
@@ -1501,6 +1511,7 @@ export class GamesGateway
       durationMs: room.matchStartedAt !== undefined && room.finishedAt !== undefined
         ? room.finishedAt - room.matchStartedAt : undefined,
       totalParticipants: room.isLiveMode ? commenterRanking.length : room.players.size,
+      completedCount,
       totalValidComments: room.isLiveMode
         ? this.gamesService.roomManager.getCommenterLeaderboard(code).reduce((count, player) => count + (player.answeredCount ?? 0), 0)
         : undefined,

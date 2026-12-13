@@ -50,10 +50,13 @@ const CommunityPostDetailPage = React.lazy(() => import('./pages/community/Commu
 const CreateEditPostPage = React.lazy(() => import('./pages/community/CreateEditPostPage').then((m) => ({ default: m.CreateEditPostPage })));
 const MyPostsPage = React.lazy(() => import('./pages/community/MyPostsPage').then((m) => ({ default: m.MyPostsPage })));
 const SavedPostsPage = React.lazy(() => import('./pages/community/SavedPostsPage').then((m) => ({ default: m.SavedPostsPage })));
+const NewsPage = React.lazy(() => import('./pages/NewsPage').then((m) => ({ default: m.NewsPage })));
 
 // Games
 const GameLobbyPage = React.lazy(() => import('./pages/games/GameLobbyPage').then((m) => ({ default: m.GameLobbyPage })));
+const AIOpponentPracticePage = React.lazy(() => import('./pages/games/AIOpponentPracticePage').then((m) => ({ default: m.AIOpponentPracticePage })));
 const RealtimeGameRoomPage = React.lazy(() => import('./pages/games/RealtimeGameRoomPage').then((m) => ({ default: m.RealtimeGameRoomPage })));
+const TikTokLiveTestPage = React.lazy(() => import('./pages/games/TikTokLiveTestPage').then((m) => ({ default: m.TikTokLiveTestPage })));
 const LearningJourneyPage = React.lazy(() => import('./pages/LearningJourneyPage').then((m) => ({ default: m.LearningJourneyPage })));
 const ListeningLabPage = React.lazy(() => import('./pages/ListeningLabPage').then((m) => ({ default: m.ListeningLabPage })));
 
@@ -170,6 +173,8 @@ export const App: React.FC = () => {
                   }
                 >
                   <Route path="/dashboard" element={<DashboardPage />} />
+                  <Route path="/news" element={<NewsPage />} />
+                  <Route path="/news/:id" element={<NewsPage />} />
                   <Route path="/journey" element={<LearningJourneyPage />} />
                   <Route path="/learning-journey" element={<Navigate to="/journey" replace />} />
                   <Route path="/listening" element={<ListeningLabPage />} />
@@ -291,6 +296,8 @@ export const App: React.FC = () => {
                   <Route path="/interview" element={<AIInterviewStudioPage />} />
                   <Route path="/interview-studio" element={<Navigate to="/interview" replace />} />
                   <Route path="/games" element={<GameLobbyPage />} />
+                  <Route path="/games/ai-practice" element={<AIOpponentPracticePage />} />
+                  <Route path="/games/tiktok-live-test" element={<TikTokLiveTestPage />} />
                   <Route path="/games/room/:roomId" element={<RealtimeGameRoomPage />} />
                   <Route path="/leaderboard" element={<LeaderboardPage />} />
                   <Route path="/progress" element={<ProgressAnalyticsPage />} />

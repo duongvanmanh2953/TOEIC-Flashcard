@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Logger,
   UnauthorizedException,
   ConflictException,
   NotFoundException,
@@ -28,6 +29,7 @@ import * as path from 'path';
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
@@ -35,7 +37,7 @@ export class AuthService {
     private deviceSecurityService: DeviceSecurityService,
   ) {}
 
-  async register(dto: RegisterDto) {
+  async register(dto: RegisterDto, deviceId?: string) {
     const existing = await this.prisma.user.findUnique({
       where: { email: dto.email.toLowerCase() },
     });
@@ -80,13 +82,47 @@ export class AuthService {
       },
     });
 
+    const trialSubscription = await this.grantWelcomeTrial(user.id, deviceId);
+
     const tokens = await this.generateTokens(user.id, user.email, user.role);
     await this.updateRefreshToken(user.id, tokens.refreshToken);
 
     return {
-      user,
+      user: trialSubscription ? {
+        ...user,
+        tier: 'PRO',
+        subscription: {
+          tier: 'PRO',
+          planName: trialSubscription.planName,
+          isTrial: true,
+          currentPeriodEnd: trialSubscription!.currentPeriodEnd,
+        },
+      } : user,
       ...tokens,
     };
+  }
+
+  async grantWelcomeTrial(userId: string, deviceId?: string) {
+    const normalizedDeviceId = deviceId?.trim();
+    if (!normalizedDeviceId || normalizedDeviceId.length > 512) return null;
+    try {
+      const proPlan = await this.prisma.plan.findUnique({ where: { tier: SubscriptionTier.PRO } });
+      if (!proPlan) return null;
+      const deviceHash = crypto.createHash('sha256').update(normalizedDeviceId).digest('hex');
+      const expiresAt = new Date();
+      expiresAt.setMonth(expiresAt.getMonth() + 3);
+      await this.prisma.$transaction(async (tx) => {
+        await tx.trialRedemption.create({ data: { userId, deviceHash } });
+        await tx.subscription.create({
+          data: { userId, planId: proPlan.id, status: 'ACTIVE', isTrial: true, currentPeriodEnd: expiresAt },
+        });
+      });
+      return { planName: proPlan.name, currentPeriodEnd: expiresAt };
+    } catch {
+      // Trial eligibility is best-effort; registration itself must still complete.
+      this.logger.warn('Welcome trial was not granted during registration');
+      return null;
+    }
   }
 
   async login(dto: LoginDto) {
@@ -97,7 +133,7 @@ export class AuthService {
         streak: true,
         xp: true,
         subscriptions: {
-          where: { status: 'ACTIVE' },
+          where: { status: 'ACTIVE', currentPeriodEnd: { gt: new Date() } },
           include: { plan: true },
           orderBy: { createdAt: 'desc' },
           take: 1,
@@ -283,7 +319,7 @@ export class AuthService {
         streak: true,
         xp: true,
         subscriptions: {
-          where: { status: 'ACTIVE' },
+          where: { status: 'ACTIVE', currentPeriodEnd: { gt: new Date() } },
           include: { plan: true },
           orderBy: { createdAt: 'desc' },
           take: 1,
@@ -310,6 +346,7 @@ export class AuthService {
             id: activeSub?.id || 'pro-active',
             tier: 'PRO',
             planName: activeSub?.plan?.name || 'VocabFlow Pro (Unlimited)',
+              isTrial: activeSub?.isTrial || false,
             currentPeriodEnd: activeSub?.currentPeriodEnd || new Date('2099-12-31T23:59:59.000Z'),
           }
         : activeSub
@@ -317,6 +354,7 @@ export class AuthService {
             id: activeSub.id,
             tier: activeSub.plan?.tier || 'FREE',
             planName: activeSub.plan?.name || 'Free',
+              isTrial: activeSub.isTrial,
             currentPeriodEnd: activeSub.currentPeriodEnd,
           }
         : {
@@ -328,10 +366,18 @@ export class AuthService {
 
   async generateTokens(userId: string, email: string, role: string) {
     const payload = { sub: userId, email, role };
+    const configuredAccessTtl = process.env.JWT_ACCESS_EXPIRES_IN?.trim() || '15m';
+    const ttlMatch = configuredAccessTtl.match(/^(\d+)(s|m|h)$/i);
+    const requestedTtlSeconds = ttlMatch
+      ? Number(ttlMatch[1]) * (ttlMatch[2].toLowerCase() === 'h' ? 3600 : ttlMatch[2].toLowerCase() === 'm' ? 60 : 1)
+      : 900;
+    // Keep access tokens short even if an old deployment env still specifies days.
+    const accessExpiresInSec = Number.isFinite(requestedTtlSeconds)
+      ? Math.min(3600, Math.max(60, requestedTtlSeconds))
+      : 900;
+    const accessExpiresInStr = `${accessExpiresInSec}s`;
     const isAdmin = role === 'ADMIN' || role === 'SUPER_ADMIN';
-    const accessExpiresInStr = isAdmin ? '1d' : '15d';
-    const accessExpiresInSec = isAdmin ? 86400 : 15 * 86400; // 15 days in seconds
-    const refreshExpiresInStr = isAdmin ? '2d' : '15d'; // Keep 15-day policy
+    const refreshExpiresInStr = isAdmin ? '2d' : '15d';
 
     const [accessToken, refreshToken] = await Promise.all([
       this.jwtService.signAsync(payload, {

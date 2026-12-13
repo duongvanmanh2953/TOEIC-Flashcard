@@ -1,10 +1,11 @@
 import type { ArenaLobbyHours } from '@vocabflow/shared';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth, isProUser } from '../../contexts/AuthContext';
 import { useTranslation } from '../../i18n';
 import { useDynamicDocumentTitle } from '../../hooks/useDynamicDocumentTitle';
 import { ModalPortal } from '../common/ModalPortal';
+import { SwipeToRefresh } from '../common/SwipeToRefresh';
 import {
   LayoutDashboard,
   Target,
@@ -80,6 +81,7 @@ import { usePerformance } from '../../contexts/PerformanceContext';
 
 type NoteFabCorner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 const NOTE_FAB_POSITION_KEY = 'vocabflow_note_fab_corner';
+const MOBILE_MENU_SCROLL_KEY = 'vocabflow_mobile_menu_scroll';
 
 export const AppShell: React.FC = () => {
   useDynamicDocumentTitle();
@@ -90,12 +92,14 @@ export const AppShell: React.FC = () => {
 
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuScrollRef = useRef<HTMLDivElement | null>(null);
   const [expandedNavSections, setExpandedNavSections] = useState<Record<string, boolean>>({
     'Học': true,
   });
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [supportModalOpen, setSupportModalOpen] = useState(false);
   const location = useLocation();
+  const mobileMenuPathnameRef = useRef(location.pathname);
   const isDashboard = location.pathname === '/dashboard';
   const isArena = location.pathname === '/games' || location.pathname === '/leaderboard';
   const isStudyWorkspace = /^\/(word-bank(?:\/|$)|progress$|custom-quiz$)/.test(location.pathname);
@@ -276,15 +280,46 @@ export const AppShell: React.FC = () => {
     setMobileMenuOpen(false);
   }, [location.pathname]);
 
-  // Prevent background content from scrolling when mobile menu drawer is open
-  useEffect(() => {
-    if (mobileMenuOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
+  // The mobile drawer is conditionally mounted, so retain its own scroll offset
+  // between openings instead of sending the learner back to the first item.
+  useLayoutEffect(() => {
+    if (!mobileMenuOpen || !mobileMenuScrollRef.current) return;
+    try {
+      const savedScroll = sessionStorage.getItem(MOBILE_MENU_SCROLL_KEY);
+      if (savedScroll) mobileMenuScrollRef.current.scrollTop = Number(savedScroll) || 0;
+    } catch {
+      // Ignore storage exceptions in private browsing mode.
     }
+  }, [mobileMenuOpen]);
+
+  // Prevent background content from scrolling when mobile menu drawer is open
+  useLayoutEffect(() => {
+    const body = document.body;
+    const previousOverflow = body.style.overflow;
+    const previousPosition = body.style.position;
+    const previousTop = body.style.top;
+    const previousWidth = body.style.width;
+    const scrollY = window.scrollY || document.documentElement.scrollTop;
+
+    if (mobileMenuOpen) {
+      mobileMenuPathnameRef.current = location.pathname;
+      body.style.overflow = 'hidden';
+      body.style.position = 'fixed';
+      body.style.top = `-${scrollY}px`;
+      body.style.width = '100%';
+    }
+
     return () => {
-      document.body.style.overflow = '';
+      body.style.overflow = previousOverflow;
+      body.style.position = previousPosition;
+      body.style.top = previousTop;
+      body.style.width = previousWidth;
+      // Restore the page position only when the drawer closes on the same route.
+      // A route change has its own ScrollToTop behavior; restoring the old offset
+      // here can make navigation look like a reload or leave the new page scrolled.
+      if (mobileMenuOpen && window.location.pathname === mobileMenuPathnameRef.current) {
+        window.scrollTo(0, scrollY);
+      }
     };
   }, [mobileMenuOpen]);
 
@@ -742,6 +777,7 @@ export const AppShell: React.FC = () => {
           badge: isPro ? 'VIP' : 'PRO',
           isUnlock: !isPro,
         },
+        { to: '/news', label: 'Tin tức & ưu đãi', icon: Zap },
         { to: '/notifications', label: 'Trung tâm thông báo', icon: Bell },
         { to: '/feedback', label: 'Góp ý & Roadmap', icon: MessageSquare },
         { to: '/settings', label: t('nav.settings', 'Cài đặt hệ thống'), icon: Settings },
@@ -767,7 +803,7 @@ export const AppShell: React.FC = () => {
     { to: '/dashboard', label: 'Hôm nay', icon: LayoutDashboard },
     { to: '/journey', label: 'Lộ trình', icon: Compass },
     { to: '/review', label: 'Ôn tập', icon: Sparkles },
-    { to: '/listening', label: 'Luyện nghe', icon: Headphones },
+    { to: '/listening', label: 'Nghe', icon: Headphones },
     { to: '/vocabulary', label: 'Từ vựng', icon: BookOpen },
   ];
 
@@ -836,8 +872,8 @@ export const AppShell: React.FC = () => {
           data-sidebar-scroll="true"
           data-scroll-container="sidebar"
           onScroll={handleSidebarScroll}
-          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-none touch-pan-y py-3 pr-1 space-y-3.5 scrollbar-thin"
-          style={{ overscrollBehavior: 'none', overscrollBehaviorY: 'none' }}
+          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y py-3 pr-1 space-y-3.5 scrollbar-thin"
+          style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}
         >
           {navSections.map((section, sectionIndex) => (
             <div key={section.title} className="space-y-1">
@@ -1139,41 +1175,32 @@ export const AppShell: React.FC = () => {
             </button>
             <NotificationBell />
 
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0"
-              aria-label="Menu điều hướng"
-              title="Menu điều hướng & Công cụ"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5 text-slate-600 dark:text-slate-400" /> : <Menu className="w-5 h-5" />}
-            </button>
           </div>
         </header>
 
-        {/* Mobile Menu Overlay Drawer — FIXED OVERLAY, NEVER SCROLLS WITH PAGE */}
+        {/* Mobile navigation opens as a full-height drawer pinned to the right edge. */}
         {mobileMenuOpen && (
           <div
-            className="lg:hidden fixed inset-x-0 top-[calc(53px+env(safe-area-inset-top,0px))] bottom-[calc(3.75rem+env(safe-area-inset-bottom,0px))] z-40 flex flex-col overscroll-none touch-none"
-            onTouchMove={(e) => {
-              if (e.target === e.currentTarget) {
-                e.preventDefault();
-              }
-            }}
+            id="mobile-navigation-drawer"
+            className="lg:hidden fixed inset-0 z-50 overflow-hidden"
           >
             {/* Backdrop */}
             <div
               className="absolute inset-0 bg-black/60 backdrop-blur-xs overscroll-none touch-none"
               onClick={() => setMobileMenuOpen(false)}
-              onTouchMove={(e) => e.preventDefault()}
               aria-hidden="true"
             />
             {/* Drawer Menu Content */}
             <div
-              className="relative z-10 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 pt-3.5 pb-8 space-y-3.5 max-h-full overflow-y-auto overscroll-none touch-pan-y shadow-2xl animate-in slide-in-from-top duration-200"
-              style={{ overscrollBehavior: 'none', overscrollBehaviorY: 'none' }}
+              className="absolute right-0 z-10 flex w-[82dvw] max-w-[24rem] min-h-0 flex-col overflow-hidden rounded-l-2xl border-l border-slate-200 bg-white px-4 pb-3.5 pt-3.5 shadow-2xl dark:border-slate-800 dark:bg-slate-900 animate-in slide-in-from-right duration-200"
+              style={{
+                top: 'calc(env(safe-area-inset-top, 0px) + 10px)',
+                height: 'calc(100dvh - env(safe-area-inset-top, 0px) - 10px)',
+              }}
               onClick={(e) => e.stopPropagation()}
             >
               {/* 1. Mobile Sidebar Top: User Profile & Streak */}
+              <div className="shrink-0 space-y-3.5">
               <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-2.5">
                 <div
                   onClick={() => {
@@ -1302,8 +1329,21 @@ export const AppShell: React.FC = () => {
                   </span>
                 </button>
               </div>
+              </div>
 
               {/* 4. Navigation Menu Sections */}
+              <div
+                ref={mobileMenuScrollRef}
+                className="mt-3.5 min-h-0 flex-1 space-y-3.5 overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y"
+                style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}
+                onScroll={(event) => {
+                  try {
+                    sessionStorage.setItem(MOBILE_MENU_SCROLL_KEY, String(event.currentTarget.scrollTop));
+                  } catch {
+                    // Ignore storage quota or access errors.
+                  }
+                }}
+              >
               {navSections.map((section, sectionIndex) => (
                 <div key={section.title} className="space-y-1">
                   <button type="button" aria-expanded={Boolean(expandedNavSections[section.title])} aria-controls={`mobile-nav-section-${sectionIndex}`} onClick={() => setExpandedNavSections((current) => ({ ...current, [section.title]: !current[section.title] }))} className="flex min-h-11 w-full items-center justify-between rounded-lg px-2 text-left text-xs font-bold text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
@@ -1359,6 +1399,7 @@ export const AppShell: React.FC = () => {
                   </div>
                 </div>
               ))}
+              </div>
 
               {/* 5. ONLY Show Logout If Authenticated; Show Login If Guest */}
               {user?.isAnonymous || !user ? (
@@ -1367,7 +1408,7 @@ export const AppShell: React.FC = () => {
                     setMobileMenuOpen(false);
                     promptLogin('Đăng nhập để lưu tiến độ và sử dụng đầy đủ tính năng');
                   }}
-                  className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/50 hover:bg-slate-100 dark:hover:bg-slate-900/40 transition shadow-xs"
+                  className="mt-3.5 w-full shrink-0 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/50 hover:bg-slate-100 dark:hover:bg-slate-900/40 transition shadow-xs"
                 >
                   <LogIn className="w-4 h-4" />
                   <span>Đăng nhập tài khoản</span>
@@ -1375,7 +1416,7 @@ export const AppShell: React.FC = () => {
               ) : (
                 <button
                   onClick={handleLogout}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition"
+                  className="mt-3.5 w-full shrink-0 flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition"
                 >
                   <LogOut className="w-4 h-4" />
                   <span>{t('nav.logout', 'Logout')}</span>
@@ -1544,19 +1585,26 @@ export const AppShell: React.FC = () => {
         {/* Routed Pages Container — Space-Optimized: full height for rich interactive workspaces */}
         <main
           data-scroll-container="true"
-          className={`flex-1 w-full min-h-0 ${
+          className={`flex-1 w-full ${isArena ? 'min-h-fit' : 'min-h-0'} ${
             isFullHeightPage
-              ? 'flex flex-col overflow-hidden p-0 max-w-none h-full pb-20 lg:pb-0'
-              : 'max-w-[1680px] mx-auto p-3 sm:p-6 lg:p-8 pb-28 lg:pb-8'
+              ? 'flex flex-col overflow-hidden p-0 max-w-none h-full pb-16 lg:pb-0'
+              : `${isArena ? 'overflow-visible' : ''} max-w-[1680px] mx-auto px-3 pt-2 pb-16 sm:px-5 sm:pt-3 sm:pb-16 lg:px-7 lg:pt-4 lg:pb-5`
           }`}
         >
-          <Outlet context={arenaHours} />
+          <SwipeToRefresh
+            className={isFullHeightPage ? 'flex min-h-0 flex-1 flex-col' : ''}
+            onRefresh={() => {
+              window.setTimeout(() => window.location.reload(), 1200);
+            }}
+          >
+            <Outlet context={arenaHours} />
+          </SwipeToRefresh>
         </main>
 
         {/* Mobile Thumb-Reach Bottom Navigation Bar */}
         <nav
           aria-label="Điều hướng di động"
-          className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-t border-slate-200/80 dark:border-slate-800/80 px-2 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.4)] flex items-center justify-around"
+          className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl border-t border-slate-200/80 dark:border-slate-800/80 px-1.5 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.4)] flex items-center justify-around"
         >
           {mobileBottomItems.map((item) => (
             <NavLink
@@ -1564,7 +1612,7 @@ export const AppShell: React.FC = () => {
               to={item.to}
               onClick={() => setMobileMenuOpen(false)}
               className={({ isActive }) =>
-                `flex flex-col items-center justify-center min-h-[48px] min-w-[56px] py-1 px-2 rounded-2xl transition-all duration-200 touch-manipulation active:scale-95 ${
+                `flex flex-1 flex-col items-center justify-center min-h-[48px] min-w-0 py-1 px-1 rounded-2xl transition-all duration-200 touch-manipulation active:scale-95 ${
                   isActive
                     ? 'text-emerald-900 dark:text-emerald-300 font-bold bg-emerald-50 dark:bg-emerald-950/40'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -1575,6 +1623,17 @@ export const AppShell: React.FC = () => {
               <span className="text-[10.5px] leading-tight font-medium tracking-tight mt-0.5">{item.label}</span>
             </NavLink>
           ))}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((open) => !open)}
+            className={`flex flex-1 flex-col items-center justify-center min-h-[48px] min-w-0 py-1 px-1 rounded-2xl transition-all duration-200 touch-manipulation active:scale-95 ${mobileMenuOpen ? 'text-emerald-900 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}`}
+            aria-label={mobileMenuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-navigation-drawer"
+          >
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            <span className="text-[10.5px] leading-tight font-medium tracking-tight mt-0.5">Menu</span>
+          </button>
         </nav>
       </div>
 

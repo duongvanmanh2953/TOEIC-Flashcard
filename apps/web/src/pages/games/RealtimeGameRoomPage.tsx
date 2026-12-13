@@ -20,7 +20,6 @@ import {
   Clock,
   CheckCircle2,
   XCircle,
-  Trophy,
   ArrowRight,
   ArrowLeft,
   ShieldAlert,

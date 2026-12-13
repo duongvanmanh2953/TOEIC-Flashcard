@@ -153,6 +153,7 @@ export interface GalleryAwards {
 export interface ActivityDay {
   date: string;
   count: number;
+  minutes?: number;
   level: number;
 }
 

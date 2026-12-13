@@ -328,10 +328,19 @@ export class AuthService {
 
   async generateTokens(userId: string, email: string, role: string) {
     const payload = { sub: userId, email, role };
+    const configuredAccessTtl = process.env.JWT_ACCESS_EXPIRES_IN?.trim() || '15m';
+    const ttlMatch = configuredAccessTtl.match(/^(\d+)(s|m|h)$/i);
+    const requestedTtlSeconds = ttlMatch
+      ? Number(ttlMatch[1]) * (ttlMatch[2].toLowerCase() === 'h' ? 3600 : ttlMatch[2].toLowerCase() === 'm' ? 60 : 1)
+      : 900;
+    // Keep access tokens short even if an old deployment env still specifies days.
+    const accessExpiresInSec = Number.isFinite(requestedTtlSeconds)
+      ? Math.min(3600, Math.max(60, requestedTtlSeconds))
+      : 900;
+    const accessExpiresInStr = `${accessExpiresInSec}s`;
     const isAdmin = role === 'ADMIN' || role === 'SUPER_ADMIN';
-    const accessExpiresInStr = isAdmin ? '1d' : '15d';
-    const accessExpiresInSec = isAdmin ? 86400 : 15 * 86400; // 15 days in seconds
-    const refreshExpiresInStr = isAdmin ? '7d' : '15d'; // Keep 7-day policy for admin, 15d for users
+    const refreshExpiresInStr = isAdmin ? '7d' : '15d';
+
 
     const [accessToken, refreshToken] = await Promise.all([
       this.jwtService.signAsync(payload, {

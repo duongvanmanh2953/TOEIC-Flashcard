@@ -12,6 +12,7 @@ import {
   ArrowRight,
   Play,
   Calendar,
+  Clock3,
   Heart,
   PlusCircle,
   Lock,
@@ -22,6 +23,7 @@ import {
   LayoutGrid,
   List,
   Pencil,
+  Info,
   Trash2,
   ChevronLeft,
   ChevronRight,
@@ -30,6 +32,7 @@ import { useTranslation } from '../../i18n';
 import { TikTokLogo, TikTokColorLogo, type ArenaLobbyHours } from '@vocabflow/shared';
 import { CreateCustomRoomModal } from '../../components/games/CreateCustomRoomModal';
 import { EditCustomRoomModal } from '../../components/games/EditCustomRoomModal';
+import { RoomEventDetailsModal } from '../../components/games/RoomEventDetailsModal';
 import { EnterRoomPasswordModal } from '../../components/games/EnterRoomPasswordModal';
 import { FilterSelect } from '../../components/ui/FilterSelect';
 import { CountryFlag } from '../../components/language/CountryFlag';
@@ -63,6 +66,15 @@ interface LobbyData {
     players: Array<{ userId: string; displayName: string; avatar?: string; score: number; rank: number }>;
   }>;
 }
+
+const RoomScheduleLine: React.FC<{ room: any }> = ({ room }) => {
+  if (!room.quizStartsAt && !room.scheduledEndsAt) return null;
+  const format = (value: string | number) => new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
+  return <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+    {room.quizStartsAt && <span><Calendar size={12} className="mr-1 inline" aria-hidden="true" />Mở {format(room.quizStartsAt)}</span>}
+    {room.scheduledEndsAt && <span><Clock3 size={12} className="mr-1 inline" aria-hidden="true" />Kết thúc {format(room.scheduledEndsAt)}</span>}
+  </div>;
+};
 
 export const GameLobbyPage: React.FC = () => {
   const { user, isGuest, promptLogin } = useAuth();
@@ -119,6 +131,7 @@ export const GameLobbyPage: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const pageSize = 6;
   const [editingRoom, setEditingRoom] = useState<any | null>(null);
+  const [detailsRoom, setDetailsRoom] = useState<any | null>(null);
   const [isDeletingRoom, setIsDeletingRoom] = useState<string | null>(null);
 
   useEffect(() => {
@@ -175,6 +188,21 @@ export const GameLobbyPage: React.FC = () => {
     setEditingRoom(room);
   };
 
+  const handleReopenRoom = async (room: any) => {
+    try {
+      const response: any = await api.post(`/games/rooms/${encodeURIComponent(room.roomCode)}/reopen`);
+      const reopened = response?.data?.data ?? response?.data;
+      if (!reopened?.roomCode) throw new Error('Máy chủ chưa trả về mã phòng mới.');
+      setDetailsRoom(null);
+      await fetchCustomRooms();
+      const query = new URLSearchParams({ mode: reopened.gameMode, lang: reopened.languageId });
+      if (reopened.isLiveMode) query.set('type', 'live');
+      navigate(`/games/room/${encodeURIComponent(reopened.roomCode)}?${query}`);
+    } catch (error: any) {
+      window.alert(error?.response?.data?.message || error?.message || 'Không thể mở lại sự kiện.');
+    }
+  };
+
   const languageId = activeLanguage.id;
   const roomsRequest = useRef<AbortController | null>(null);
   const fetchCustomRooms = useCallback(async () => {
@@ -184,8 +212,8 @@ export const GameLobbyPage: React.FC = () => {
 
     try {
       setCustomRoomsLoading(true);
-      const res: any = await api.get('/games/rooms', {
-        params: { languageId },
+      const res: any = await api.get(roomCategoryTab === 'MY_ROOMS' ? '/games/rooms/mine' : '/games/rooms', {
+        params: roomCategoryTab === 'MY_ROOMS' ? undefined : { languageId },
         signal: controller.signal,
       });
       const list = res?.data?.data || res?.data || res;
@@ -198,7 +226,7 @@ export const GameLobbyPage: React.FC = () => {
     } finally {
       if (!controller.signal.aborted) setCustomRoomsLoading(false);
     }
-  }, [languageId]);
+  }, [languageId, roomCategoryTab]);
 
   useEffect(() => {
     setCustomRooms([]);
@@ -648,11 +676,13 @@ export const GameLobbyPage: React.FC = () => {
                               {/* Host actions: Edit & Delete buttons */}
                               {isHost && (
                                 <div className="flex items-center gap-1">
+                                  <button type="button" onClick={() => setDetailsRoom(room)} className="p-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 transition" title="Chi tiết sự kiện" aria-label="Chi tiết sự kiện"><Info className="w-3.5 h-3.5" /></button>
                                   <button
                                     type="button"
                                     onClick={(e) => handleEditRoom(room, e)}
-                                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition cursor-pointer"
-                                    title="Chỉnh sửa phòng"
+                                    disabled={room.status !== 'WAITING'}
+                                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                                    title={room.status === 'WAITING' ? 'Chỉnh sửa phòng' : 'Chỉ chỉnh sửa được trước khi trận bắt đầu'}
                                   >
                                     <Pencil className="w-3.5 h-3.5" />
                                   </button>
@@ -715,6 +745,7 @@ export const GameLobbyPage: React.FC = () => {
                               {room.roundDurationSec || 15}s
                             </span>
                           </div>
+                          <RoomScheduleLine room={room} />
 
                           {/* Host avatar & name */}
                           {room.host && (
@@ -819,6 +850,7 @@ export const GameLobbyPage: React.FC = () => {
                                 </>
                               )}
                             </div>
+                            <RoomScheduleLine room={room} />
                           </div>
                         </div>
 
@@ -832,11 +864,13 @@ export const GameLobbyPage: React.FC = () => {
                           <div className="flex items-center gap-2">
                             {isHost && (
                               <>
+                                <button type="button" onClick={() => setDetailsRoom(room)} className="min-h-11 rounded-xl border border-amber-500/25 px-2.5 text-xs font-bold text-amber-700 hover:bg-amber-500/10 dark:text-amber-300" aria-label="Chi tiết sự kiện"><Info className="inline h-3.5 w-3.5" /><span className="hidden sm:inline"> Chi tiết</span></button>
                                 <button
                                   type="button"
                                   onClick={(e) => handleEditRoom(room, e)}
-                                  className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition flex items-center gap-1 cursor-pointer"
-                                  title="Chỉnh sửa phòng"
+                                  disabled={room.status !== 'WAITING'}
+                                  className="min-h-11 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                                  title={room.status === 'WAITING' ? 'Chỉnh sửa phòng' : 'Chỉ chỉnh sửa được trước khi trận bắt đầu'}
                                 >
                                   <Pencil className="w-3.5 h-3.5" />
                                   <span className="hidden sm:inline">Sửa</span>
@@ -1024,6 +1058,8 @@ export const GameLobbyPage: React.FC = () => {
         onRoomCreated={handleCreateRoomSuccess}
         initialRoomType={createModalInitialType}
       />
+
+      <RoomEventDetailsModal room={detailsRoom} onClose={() => setDetailsRoom(null)} onReopen={handleReopenRoom} />
 
       <EditCustomRoomModal
         isOpen={Boolean(editingRoom)}

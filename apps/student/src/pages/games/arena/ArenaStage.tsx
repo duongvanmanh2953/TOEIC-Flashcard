@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { LogOut, Medal, Square, Trophy, Volume2, Clock, Activity, VolumeX, Settings, Users, Pause, Play } from 'lucide-react';
+import { LogOut, Square, Volume2, Clock, Activity, VolumeX, Settings, Users, Pause, Play, Trophy } from 'lucide-react';
+import { ChampionshipCup } from '@vocabflow/shared/src/components/arena/ChampionshipCup';
 import { UserAvatar } from '@vocabflow/shared/src/components/arena/UserAvatar';
 import { ArenaHeaderFrame, EnergyDivider, LeaderboardFrame } from './AstralFrames';
 import './arena-stage.css';
@@ -57,6 +58,7 @@ export function ArenaHeader({
   paused,
   audience,
   tiktokConnected,
+  receivedComments = 0,
   soundEnabled,
   onToggleSound,
   onSettings,
@@ -76,6 +78,7 @@ export function ArenaHeader({
   paused?: boolean;
   audience?: number | null;
   tiktokConnected?: boolean;
+  receivedComments?: number;
   soundEnabled?: boolean;
   onToggleSound?: () => void;
   onSettings?: () => void;
@@ -107,7 +110,9 @@ export function ArenaHeader({
       </div>
 
       {live && <div className="tournament-broadcast-indicators">
-        <span data-ready={tiktokConnected}>{tiktokConnected ? 'TikTok Live' : 'TikTok mất kết nối'}</span>
+        <span data-ready={tiktokConnected} aria-label={tiktokConnected ? (receivedComments ? `Đang nhận bình luận, đã nhận ${receivedComments}` : 'Đã kết nối TikTok, đang chờ bình luận') : 'TikTok chưa kết nối'}>
+          {tiktokConnected ? (receivedComments ? `Đã nhận ${receivedComments} bình luận` : 'Đang chờ bình luận') : 'TikTok chưa kết nối'}
+        </span>
         {audience != null && <span><Users size={15} aria-hidden="true" /> {audience.toLocaleString('vi-VN')}</span>}
       </div>}
       {onToggleSound && <button type="button" onClick={onToggleSound} aria-pressed={soundEnabled} title={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'} aria-label={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'} className="arena-button arena-icon-button tournament-sound">
@@ -245,10 +250,8 @@ export function ArenaPrompt({
 export function ArenaPlace({ rank }: { rank: number }) {
   return (
     <span className="arena-place" data-rank={rank} aria-label={`Hạng ${rank}`}>
-      {rank === 1 ? (
-        <Trophy size={15} aria-hidden="true" />
-      ) : rank <= 3 ? (
-        <Medal size={14} aria-hidden="true" />
+      {rank <= 3 ? (
+        <ChampionshipCup tier={rank === 1 ? 'gold' : rank === 2 ? 'silver' : 'bronze'} size={18} showGlow={false} />
       ) : (
         rank
       )}

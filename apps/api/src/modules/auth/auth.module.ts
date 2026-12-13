@@ -8,6 +8,7 @@ import { DeviceSecurityService } from './device-security.service';
 import { JwtStrategy } from './jwt.strategy';
 import { OAuthService } from './oauth.service';
 import { MailService } from './mail.service';
+import { AuthRateLimitGuard } from '../../common/guards/auth-rate-limit.guard';
 
 @Module({
   imports: [
@@ -15,7 +16,7 @@ import { MailService } from './mail.service';
     JwtModule.register({}),
   ],
   controllers: [AuthController, SecurityController],
-  providers: [AuthService, DeviceSecurityService, JwtStrategy, OAuthService, MailService],
+  providers: [AuthService, DeviceSecurityService, JwtStrategy, OAuthService, MailService, AuthRateLimitGuard],
   exports: [AuthService, DeviceSecurityService, JwtStrategy, PassportModule, OAuthService, MailService],
 })
 export class AuthModule {}

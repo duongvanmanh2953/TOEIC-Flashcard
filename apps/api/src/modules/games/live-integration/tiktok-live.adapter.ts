@@ -102,7 +102,15 @@ export class TikTokLiveAdapter implements ILiveIntegrationAdapter {
       };
       conn.on(ControlEvent.DISCONNECTED, onStreamClosed);
       conn.on(WebcastEvent.STREAM_END, onStreamClosed);
-      conn.on(ControlEvent.ERROR, () => this.logger.warn(`TikTok connector event error for room ${code}`));
+      conn.on(ControlEvent.ERROR, () => {
+        if (!isCurrent()) return;
+        this.logger.warn(`TikTok connector event error for room ${code}`);
+        if (this.getStatus(code) !== 'CONNECTED') return;
+        this.attempts.delete(code);
+        this.activeConnections.delete(code);
+        this.publish(code, buildResult('ERROR', 'TikTok đã mở kết nối nhưng luồng bình luận bị lỗi. Hãy kết nối lại.', conn.roomId));
+        void this.close(conn);
+      });
 
       const pending = conn.connect(roomId);
       const deadline = new Promise<never>((_, reject) => {

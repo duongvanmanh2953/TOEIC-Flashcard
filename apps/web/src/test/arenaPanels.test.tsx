@@ -431,7 +431,7 @@ describe('VocabFlow Arena - 3 Independent Areas & Dynamic Backgrounds', () => {
     expect(container.innerHTML).toContain('border-rose-500');
   });
 
-  it('ArenaBangVangCeremony uses real data without mock bots and renders vector trophy', () => {
+  it('ArenaBangVangCeremony uses real data without mock bots and renders the 3D trophy asset', () => {
     // Only 1 player
     const { container, queryByText } = render(
       <ArenaBangVangCeremony
@@ -450,8 +450,9 @@ describe('VocabFlow Arena - 3 Independent Areas & Dynamic Backgrounds', () => {
     expect(queryByText('QuizStar')).toBeNull();
     expect(queryByText('Học viên #4')).toBeNull();
 
-    // Must have vector trophy cup with gold linear gradients
-    expect(container.innerHTML).toContain('goldCupBody');
+    // The winner illustration is a transparent generated cutout with a raised trophy.
+    expect(screen.getByRole('img', { name: 'Ba nữ người chơi đứng trên bục nhận cúp vàng, bạc và đồng' })).toBeDefined();
+    expect(container.innerHTML).toContain('/assets/games/awards/women-winners-podium.png');
   });
 
   it('ArenaCommentPanel Top Comment tab filters and sorts correct comments with crowns', () => {
@@ -729,8 +730,11 @@ describe('VocabFlow Arena - 3 Independent Areas & Dynamic Backgrounds', () => {
       roomCode="FINAL" matchName="Office Vocabulary" currentUserId="arena-1" onLeave={() => {}} onPlayAgain={() => {}} />);
     expect(screen.getByRole('heading', { name: 'Bảng Vàng' })).toBeDefined();
     const podium = screen.getByRole('list', { name: 'Top 3 Arena Battle' });
-    expect(podium.querySelector('[data-place="1"] .honors-trophy')).not.toBeNull();
-    expect(podium.querySelectorAll('.honors-medal')).toHaveLength(2);
+    expect(podium.querySelectorAll(':scope > li')).toHaveLength(3);
+    expect(podium.querySelectorAll('.honors-avatar-frame')).toHaveLength(3);
+    expect(podium.querySelector('[data-place="1"] .honors-name')?.textContent).toBe('Minh');
+    expect(podium.querySelector('[data-place="2"] .honors-name')?.textContent).toBe('Minh');
+    expect(podium.querySelector('[data-place="3"] .honors-name')?.textContent).toBe('Player 3');
     fireEvent.click(screen.getByRole('button', { name: 'TikTok Live' }));
     expect(screen.getByRole('list', { name: 'Top 3 TikTok Live' }).textContent).toContain('65 điểm');
     const battle = screen.getByRole('table', { name: 'Arena Battle' });

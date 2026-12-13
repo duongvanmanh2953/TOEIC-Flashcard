@@ -19,10 +19,18 @@ import {
   Hash,
   KeyRound,
   RotateCw,
+  CircleDot,
+  CheckCircle2,
+  Clock3,
+  Radio,
+  Bot,
   LayoutGrid,
   List,
   Pencil,
+  Info,
+  RotateCcw,
   Trash2,
+  MoreVertical,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
@@ -30,6 +38,7 @@ import { useTranslation } from '../../i18n';
 import { TikTokLogo, TikTokColorLogo, type ArenaLobbyHours } from '@vocabflow/shared';
 import { CreateCustomRoomModal } from '../../components/games/CreateCustomRoomModal';
 import { EditCustomRoomModal } from '../../components/games/EditCustomRoomModal';
+import { RoomEventDetailsModal } from '../../components/games/RoomEventDetailsModal';
 import { EnterRoomPasswordModal } from '../../components/games/EnterRoomPasswordModal';
 import { FilterSelect } from '../../components/ui/FilterSelect';
 import { CountryFlag } from '../../components/language/CountryFlag';
@@ -63,6 +72,55 @@ interface LobbyData {
     players: Array<{ userId: string; displayName: string; avatar?: string; score: number; rank: number }>;
   }>;
 }
+
+const getRoomState = (room: any) => {
+  const status = String(room.status || '').toUpperCase();
+  if (['IN_PROGRESS', 'ROUND_SUMMARY', 'STARTING', 'LIVE'].includes(status)) {
+    return room.isLiveMode
+      ? { label: 'Đang live', className: 'bg-rose-500/10 text-rose-700 border-rose-500/25 dark:text-rose-300', icon: Radio }
+      : { label: status === 'STARTING' ? 'Sắp bắt đầu' : 'Đang thi đấu', className: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/25 dark:text-emerald-300', icon: CircleDot };
+  }
+  if (['COMPLETED', 'FINISHED', 'CANCELLED', 'EXPIRED'].includes(status)) {
+    return { label: 'Đã kết thúc', className: 'bg-slate-100 text-slate-600 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600', icon: CheckCircle2 };
+  }
+  return { label: room.isLiveMode ? 'Chờ live' : 'Chờ bắt đầu', className: 'bg-amber-500/10 text-amber-800 border-amber-500/25 dark:text-amber-300', icon: Clock3 };
+};
+
+const RoomStateBadge: React.FC<{ room: any }> = ({ room }) => {
+  const state = getRoomState(room);
+  const Icon = state.icon;
+  return <span className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-bold ${state.className}`}><Icon size={12} aria-hidden="true" />{state.label}</span>;
+};
+
+const RoomScheduleLine: React.FC<{ room: any }> = ({ room }) => {
+  const startsAt = room.quizStartsAt;
+  const endsAt = room.scheduledEndsAt;
+  if (!startsAt && !endsAt) return null;
+  const format = (value: string | number) => new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
+  return <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+    {startsAt && <span><Calendar size={12} className="mr-1 inline" aria-hidden="true" />Mở {format(startsAt)}</span>}
+    {endsAt && <span><Clock3 size={12} className="mr-1 inline" aria-hidden="true" />Kết thúc {format(endsAt)}</span>}
+  </div>;
+};
+
+const RoomOwnerMenu: React.FC<{
+  onConfigure: (event: React.MouseEvent) => void;
+  onDetails: (event: React.MouseEvent) => void;
+  onDelete: (event: React.MouseEvent) => void;
+  canEdit: boolean;
+  deleting: boolean;
+}> = ({ onConfigure, onDetails, onDelete, canEdit, deleting }) => (
+  <details className="relative">
+    <summary aria-label="Thao tác phòng" title="Thao tác phòng" className="grid min-h-11 min-w-11 cursor-pointer list-none place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 [&::-webkit-details-marker]:hidden">
+      <MoreVertical size={18} aria-hidden="true" />
+    </summary>
+    <div className="absolute right-0 top-full z-20 mt-1 w-44 rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+      <button type="button" onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); onDetails(event); }} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-slate-200 dark:hover:bg-slate-800"><Info size={15} aria-hidden="true" /> Chi tiết sự kiện</button>
+      <button type="button" onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); onConfigure(event); }} disabled={!canEdit} title={canEdit ? undefined : 'Chỉ chỉnh sửa được trước khi trận bắt đầu'} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-200 dark:hover:bg-slate-800"><Pencil size={15} aria-hidden="true" /> Cấu hình phòng</button>
+      <button type="button" onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); onDelete(event); }} disabled={deleting} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold text-rose-700 hover:bg-rose-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-500 disabled:opacity-50 dark:text-rose-300 dark:hover:bg-rose-950/40"><Trash2 size={15} aria-hidden="true" /> {deleting ? 'Đang xóa…' : 'Xóa phòng'}</button>
+    </div>
+  </details>
+);
 
 export const GameLobbyPage: React.FC = () => {
   const { user, isGuest, promptLogin } = useAuth();
@@ -104,6 +162,7 @@ export const GameLobbyPage: React.FC = () => {
     roomCode: string;
     roomTitle: string;
     gameMode: string;
+    isLiveMode: boolean;
   } | null>(null);
   const [quickJoinCode, setQuickJoinCode] = useState<string>('');
   const [customRoomFilter, setCustomRoomFilter] = useState<string>('ALL');
@@ -119,6 +178,7 @@ export const GameLobbyPage: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const pageSize = 6;
   const [editingRoom, setEditingRoom] = useState<any | null>(null);
+  const [detailsRoom, setDetailsRoom] = useState<any | null>(null);
   const [isDeletingRoom, setIsDeletingRoom] = useState<string | null>(null);
 
   useEffect(() => {
@@ -175,6 +235,21 @@ export const GameLobbyPage: React.FC = () => {
     setEditingRoom(room);
   };
 
+  const handleReopenRoom = async (room: any) => {
+    try {
+      const response: any = await api.post(`/games/rooms/${encodeURIComponent(room.roomCode)}/reopen`);
+      const reopened = response?.data?.data ?? response?.data;
+      if (!reopened?.roomCode) throw new Error('Máy chủ chưa trả về mã phòng mới.');
+      setDetailsRoom(null);
+      await fetchCustomRooms();
+      const query = new URLSearchParams({ mode: reopened.gameMode, lang: reopened.languageId });
+      if (reopened.isLiveMode) query.set('type', 'live');
+      navigate(`/games/room/${encodeURIComponent(reopened.roomCode)}?${query}`);
+    } catch (error: any) {
+      window.alert(error?.response?.data?.message || error?.message || 'Không thể mở lại sự kiện.');
+    }
+  };
+
   const languageId = activeLanguage.id;
   const roomsRequest = useRef<AbortController | null>(null);
   const fetchCustomRooms = useCallback(async () => {
@@ -184,8 +259,8 @@ export const GameLobbyPage: React.FC = () => {
 
     try {
       setCustomRoomsLoading(true);
-      const res: any = await api.get('/games/rooms', {
-        params: { languageId },
+      const res: any = await api.get(roomCategoryTab === 'MY_ROOMS' ? '/games/rooms/mine' : '/games/rooms', {
+        params: roomCategoryTab === 'MY_ROOMS' ? undefined : { languageId },
         signal: controller.signal,
       });
       const list = res?.data?.data || res?.data || res;
@@ -198,7 +273,7 @@ export const GameLobbyPage: React.FC = () => {
     } finally {
       if (!controller.signal.aborted) setCustomRoomsLoading(false);
     }
-  }, [languageId]);
+  }, [languageId, roomCategoryTab]);
 
   useEffect(() => {
     setCustomRooms([]);
@@ -225,12 +300,13 @@ export const GameLobbyPage: React.FC = () => {
   const handleJoinCustomRoom = (room: any) => {
     const owner = user?.id && user.id === (room.hostUserId || room.host?.id);
     const watch = !owner && (room.isLiveMode || isGuest || !user);
-    if (room.hasPassword && !owner && !watch) {
+    if (room.hasPassword && !owner) {
       setPasswordModalData({
         isOpen: true,
         roomCode: room.roomCode,
         roomTitle: room.title,
         gameMode: room.gameMode,
+        isLiveMode: Boolean(room.isLiveMode),
       });
     } else {
       const liveQuery = room.isLiveMode ? '&type=live' : '';
@@ -238,11 +314,29 @@ export const GameLobbyPage: React.FC = () => {
     }
   };
 
-  const handleQuickJoin = (e: React.FormEvent) => {
+  const handleQuickJoin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!quickJoinCode.trim()) return;
     const cleanCode = quickJoinCode.replace(/\s/g, '').toUpperCase();
-    navigate(`/games/room/${encodeURIComponent(cleanCode)}${isGuest || !user ? '?view=spectator' : ''}`);
+    try {
+      const response: any = await api.get(`/games/rooms/${encodeURIComponent(cleanCode)}`);
+      const room = extractApiData(response, null);
+      const owner = user?.id && user.id === (room?.hostUserId || room?.host?.id);
+      const watch = !owner && (Boolean(room?.isLiveMode) || isGuest || !user);
+      if (room?.hasPassword && !owner) {
+        setPasswordModalData({ isOpen: true, roomCode: cleanCode, roomTitle: room.title || cleanCode, gameMode: room.gameMode, isLiveMode: Boolean(room.isLiveMode) });
+        return;
+      }
+      const query = new URLSearchParams();
+      if (room?.gameMode) query.set('mode', room.gameMode);
+      if (room?.languageId) query.set('lang', room.languageId);
+      if (room?.isLiveMode) query.set('type', 'live');
+      if (watch) query.set('view', 'spectator');
+      const queryString = query.toString();
+      navigate(`/games/room/${encodeURIComponent(cleanCode)}${queryString ? `?${queryString}` : ''}`);
+    } catch {
+      navigate(`/games/room/${encodeURIComponent(cleanCode)}?view=spectator`);
+    }
   };
 
   // Countdown timer tick
@@ -315,6 +409,8 @@ export const GameLobbyPage: React.FC = () => {
               Tìm phòng đấu <ArrowRight size={16} aria-hidden="true" />
             </a>
             <Link to="/leaderboard" className="arena-action arena-action--secondary"><Trophy size={16} aria-hidden="true" /> Bảng Vàng</Link>
+            <Link to="/games/ai-practice" className="arena-action arena-action--secondary"><Bot size={16} aria-hidden="true" /> Luyện với AI <span className="rounded bg-emerald-800 px-1.5 py-0.5 text-[9px] font-bold text-white">AI</span></Link>
+            <Link to="/games/tiktok-live-test" className="arena-action arena-action--secondary"><TikTokLogo className="h-4 w-4" /> Kiểm tra kết nối TikTok thật</Link>
           </div>
         </div>
       </header>
@@ -562,7 +658,15 @@ export const GameLobbyPage: React.FC = () => {
               r.roomCode.toLowerCase().includes(customRoomSearch.toLowerCase());
 
             return matchesMode && matchesSearch;
-          }).sort((a, b) => Number(Boolean(b.isLiveMode)) - Number(Boolean(a.isLiveMode)));
+          }).sort((a, b) => {
+            const priority = (room: any) => {
+              const state = getRoomState(room).label;
+              return state === 'Đang thi đấu' || state === 'Đang live' ? 0
+                : state === 'Sắp bắt đầu' ? 1
+                  : state === 'Chờ bắt đầu' || state === 'Chờ live' ? 2 : 3;
+            };
+            return priority(a) - priority(b) || Number(Boolean(b.isLiveMode)) - Number(Boolean(a.isLiveMode));
+          });
 
           if (!customRooms.length && customRoomsLoading) {
             return <p className="arena-directory-description px-3 py-5" role="status">Đang tải danh sách phòng…</p>;
@@ -614,10 +718,11 @@ export const GameLobbyPage: React.FC = () => {
                       <div
                         key={room.id || room.roomCode}
                         data-live={room.isLiveMode}
-                        className="quiz-room-card quiz-room-card-grid p-4 rounded-xl border transition-colors space-y-3 flex flex-col justify-between"
+                        className="quiz-room-card quiz-room-card-grid relative p-4 rounded-xl border transition-colors space-y-3 flex flex-col justify-between"
                       >
+                        {isHost && <div className="absolute right-2 top-2 z-20"><RoomOwnerMenu onConfigure={(e) => handleEditRoom(room, e)} onDetails={() => setDetailsRoom(room)} onDelete={(e) => handleDeleteRoom(room, e)} canEdit={room.status === 'WAITING'} deleting={isDeletingRoom === room.roomCode} /></div>}
                         <div className="space-y-2">
-                          <div className="flex items-center justify-between">
+                          <div className="flex items-center justify-between pr-12">
                             <div className="flex items-center gap-2">
                               <span className="arena-room-code text-xs font-bold px-2 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
                                 #{room.roomCode}
@@ -639,35 +744,13 @@ export const GameLobbyPage: React.FC = () => {
                                   <span>LIVE</span>
                                 </span>
                               )}
+                              <RoomStateBadge room={room} />
                               {room.languageId && (
                                 <CountryFlag languageId={room.languageId} size="xs" />
                               )}
                             </div>
 
                             <div className="flex items-center gap-1.5">
-                              {/* Host actions: Edit & Delete buttons */}
-                              {isHost && (
-                                <div className="flex items-center gap-1">
-                                  <button
-                                    type="button"
-                                    onClick={(e) => handleEditRoom(room, e)}
-                                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition cursor-pointer"
-                                    title="Chỉnh sửa phòng"
-                                  >
-                                    <Pencil className="w-3.5 h-3.5" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => handleDeleteRoom(room, e)}
-                                    disabled={isDeletingRoom === room.roomCode}
-                                    className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 transition cursor-pointer disabled:opacity-50"
-                                    title="Xóa phòng"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
-                                </div>
-                              )}
-
                               <span className="text-[11px] font-bold text-slate-400">
                                 {room.playerCount ?? room.participants?.length ?? 0}
                                 {!room.isLiveMode && `/${room.maxPlayers || 8}`} người
@@ -715,6 +798,7 @@ export const GameLobbyPage: React.FC = () => {
                               {room.roundDurationSec || 15}s
                             </span>
                           </div>
+                          <RoomScheduleLine room={room} />
 
                           {/* Host avatar & name */}
                           {room.host && (
@@ -757,8 +841,9 @@ export const GameLobbyPage: React.FC = () => {
                       <div
                         key={room.id || room.roomCode}
                         data-live={room.isLiveMode}
-                        className="quiz-room-card arena-room-row p-3.5 rounded-xl border transition flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        className="quiz-room-card arena-room-row relative p-3.5 rounded-xl border transition flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                       >
+                        {isHost && <div className="absolute right-2 top-2 z-20"><RoomOwnerMenu onConfigure={(e) => handleEditRoom(room, e)} onDetails={() => setDetailsRoom(room)} onDelete={(e) => handleDeleteRoom(room, e)} canEdit={room.status === 'WAITING'} deleting={isDeletingRoom === room.roomCode} /></div>}
                         {/* Left: Code, Info */}
                         <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 shrink-0">
@@ -770,7 +855,7 @@ export const GameLobbyPage: React.FC = () => {
                             )}
                           </div>
 
-                          <div className="min-w-0 flex-1 space-y-1">
+                          <div className={`min-w-0 flex-1 space-y-1 ${isHost ? 'sm:pr-12' : ''}`}>
                             <div className="flex items-center gap-2 flex-wrap">
                               <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">
                                 {room.title}
@@ -786,6 +871,7 @@ export const GameLobbyPage: React.FC = () => {
                                   <span>LIVE</span>
                                 </span>
                               )}
+                              <RoomStateBadge room={room} />
                             </div>
 
                             <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
@@ -819,6 +905,7 @@ export const GameLobbyPage: React.FC = () => {
                                 </>
                               )}
                             </div>
+                            <RoomScheduleLine room={room} />
                           </div>
                         </div>
 
@@ -830,30 +917,6 @@ export const GameLobbyPage: React.FC = () => {
                           </span>
 
                           <div className="flex items-center gap-2">
-                            {isHost && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={(e) => handleEditRoom(room, e)}
-                                  className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition flex items-center gap-1 cursor-pointer"
-                                  title="Chỉnh sửa phòng"
-                                >
-                                  <Pencil className="w-3.5 h-3.5" />
-                                  <span className="hidden sm:inline">Sửa</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={(e) => handleDeleteRoom(room, e)}
-                                  disabled={isDeletingRoom === room.roomCode}
-                                  className="px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-bold transition flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                                  title="Xóa phòng"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                  <span className="hidden sm:inline">Xóa</span>
-                                </button>
-                              </>
-                            )}
-
                             <button
                               type="button"
                               onClick={() => handleJoinCustomRoom(room)}
@@ -1025,6 +1088,8 @@ export const GameLobbyPage: React.FC = () => {
         initialRoomType={createModalInitialType}
       />
 
+      <RoomEventDetailsModal room={detailsRoom} onClose={() => setDetailsRoom(null)} onReopen={handleReopenRoom} />
+
       <EditCustomRoomModal
         isOpen={Boolean(editingRoom)}
         room={editingRoom}
@@ -1043,8 +1108,9 @@ export const GameLobbyPage: React.FC = () => {
           onClose={() => setPasswordModalData(null)}
           onSuccess={(code, roomPassword) => {
             const mode = passwordModalData.gameMode;
+            const liveQuery = passwordModalData.isLiveMode ? '&type=live&view=spectator' : '';
             setPasswordModalData(null);
-            navigate(`/games/room/${code}?mode=${mode}`, { state: { roomPassword } });
+            navigate(`/games/room/${code}?mode=${mode}${liveQuery}`, { state: { roomPassword } });
           }}
         />
       )}

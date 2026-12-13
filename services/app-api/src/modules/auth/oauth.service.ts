@@ -4,6 +4,8 @@ import { ForbiddenException, Injectable, ServiceUnavailableException, Unauthoriz
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthService } from './auth.service';
 import { Role, CefrLevel, Prisma } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
+import * as crypto from 'crypto';
 
 export interface OAuthUserProfile {
   provider: 'google' | 'facebook';
@@ -119,7 +121,7 @@ export class OAuthService {
             email,
             displayName: identity.name || email.split('@')[0],
             avatar: identity.picture,
-            passwordHash: 'oauth_authenticated_account',
+            passwordHash: await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10),
             role: Role.USER,
             profile: {
               create: {
@@ -158,6 +160,7 @@ export class OAuthService {
     }
 
     if (!user || user.status !== 'ACTIVE') throw new UnauthorizedException('Tài khoản chưa hoạt động.');
+
 
     const tokens = await this.authService.generateTokens(user.id, user.email, user.role);
     const device = await this.devices.registerOrValidateDevice(user.id, user.role, { deviceId }, tokens.refreshToken);

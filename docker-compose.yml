@@ -5,7 +5,7 @@ services:
     restart: always
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgrespassword}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-vocabflow_db}
     ports:
       - '127.0.0.1:5432:5432'
@@ -40,8 +40,8 @@ services:
     container_name: vocabflow-rabbitmq
     restart: always
     environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-guest}
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?Set RABBITMQ_USER in .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:?Set RABBITMQ_PASS in .env}
     ports:
       - '127.0.0.1:5672:5672'
       - '127.0.0.1:15672:15672'
@@ -85,13 +85,15 @@ services:
       PORT: 4000
       APP_URL: ${STUDENT_API_URL:-https://app-api.vocalflow.site}
       CLIENT_URL: ${STUDENT_CLIENT_URL:-https://app.vocalflow.site}
-      DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:postgrespassword@postgres:5432/vocabflow_db?schema=public}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in .env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Set JWT_REFRESH_SECRET in .env}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379}
       REDIS_KEY_PREFIX: "app:"
-      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672}
+      RABBITMQ_URL: ${RABBITMQ_URL:?Set RABBITMQ_URL in .env}
       ASSETS_BASE_URL: ${ASSETS_URL:-https://assets.vocalflow.site}
     ports:
-      - '4000:4000'
+      - '127.0.0.1:4000:4000'
     depends_on:
       postgres:
         condition: service_healthy
@@ -114,12 +116,14 @@ services:
       PORT: 4100
       APP_URL: ${KID_API_URL:-https://kid-api.vocalflow.site}
       CLIENT_URL: ${KID_CLIENT_URL:-https://kid.vocalflow.site}
-      DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:postgrespassword@postgres:5432/vocabflow_db?schema=public}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in .env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Set JWT_REFRESH_SECRET in .env}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379}
       REDIS_KEY_PREFIX: "kid:"
       ASSETS_BASE_URL: ${ASSETS_URL:-https://assets.vocalflow.site}
     ports:
-      - '4100:4100'
+      - '127.0.0.1:4100:4100'
     depends_on:
       postgres:
         condition: service_healthy
@@ -143,12 +147,14 @@ services:
       ADMIN_PORT: 4200
       APP_URL: ${ADMIN_API_URL:-https://admin-api.vocalflow.site}
       CLIENT_URL: ${ADMIN_CLIENT_URL:-https://admin.vocalflow.site}
-      DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:postgrespassword@postgres:5432/vocabflow_db?schema=public}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in .env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Set JWT_REFRESH_SECRET in .env}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379}
       REDIS_KEY_PREFIX: "admin:"
       ASSETS_BASE_URL: ${ASSETS_URL:-https://assets.vocalflow.site}
     ports:
-      - '4200:4200'
+      - '127.0.0.1:4200:4200'
     volumes:
       - ./assets:/usr/share/nginx/html/assets
     depends_on:
@@ -235,7 +241,6 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./infra/cloudflared/config.yml:/etc/cloudflared/config.yml:ro
-      - ./infra/cloudflared/credentials.json:/etc/cloudflared/credentials.json:ro
       - ./infra/cloudflared/74b06db0-84c1-4dca-b950-a9550d8c410f.json:/etc/cloudflared/74b06db0-84c1-4dca-b950-a9550d8c410f.json:ro
     depends_on:
       - landing

@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { GameModeType, CefrLevel } from '@prisma/client';
 import { GameRoomManager, GameRoom, RoomPlayer } from './game-room.manager';
@@ -24,6 +24,41 @@ export class GamesService {
   private testModeEnabled: boolean = true;
 
   constructor(private readonly prisma: PrismaService) {}
+
+  async listAiOpponentsForAdmin() {
+    return this.prisma.arenaBotProfile.findMany({ orderBy: { sortOrder: 'asc' } });
+  }
+
+  async updateAiOpponent(id: string, input: any) {
+    const data: any = {};
+    if (input.displayName !== undefined) {
+      const name = String(input.displayName).trim();
+      if (!name || name.length > 40) throw new BadRequestException('Bot name must be between 1 and 40 characters');
+      data.displayName = name;
+    }
+    if (input.description !== undefined) data.description = String(input.description).trim().slice(0, 120);
+    if (input.avatarUrl !== undefined) {
+      const url = String(input.avatarUrl).trim();
+      if (!/^https:\/\//i.test(url)) throw new BadRequestException('Avatar URL must use HTTPS');
+      data.avatarUrl = url;
+    }
+    if (input.cefrLevel !== undefined) {
+      if (!Object.values(CefrLevel).includes(input.cefrLevel)) throw new BadRequestException('Invalid CEFR level');
+      data.cefrLevel = input.cefrLevel;
+    }
+    if (input.accuracy !== undefined) {
+      const accuracy = Number(input.accuracy);
+      if (!Number.isInteger(accuracy) || accuracy < 45 || accuracy > 95) throw new BadRequestException('Accuracy must be from 45 to 95');
+      data.accuracy = accuracy;
+    }
+    if (input.responseTimeMs !== undefined) {
+      const responseTimeMs = Number(input.responseTimeMs);
+      if (!Number.isInteger(responseTimeMs) || responseTimeMs < 1200 || responseTimeMs > 10000) throw new BadRequestException('Response time must be from 1200 to 10000 ms');
+      data.responseTimeMs = responseTimeMs;
+    }
+    if (input.isActive !== undefined) data.isActive = Boolean(input.isActive);
+    return this.prisma.arenaBotProfile.update({ where: { id }, data });
+  }
 
   /**
    * Check whether daily game hours are open (20:00 to 22:00 VN time)

@@ -27,6 +27,8 @@ import { GlobalExceptionFilter } from './common/filters/global-exception.filter'
 async function bootstrap() {
   const logger = new Logger('AdminApiBootstrap');
   const app = await NestFactory.create(AppModule);
+  // Trust the private Docker proxy chain so request.ip reflects the actual visitor behind cloudflared.
+  app.getHttpAdapter().getInstance().set('trust proxy', 'uniquelocal');
 
   // Increase payload limit for batch asset imports & updates
   app.use(json({ limit: '100mb' }));
@@ -67,7 +69,8 @@ async function bootstrap() {
   ];
   app.enableCors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin) || origin.endsWith('vocalflow.site')) {
+      // CORS credentialed requests are allowed only from explicitly configured origins.
+      if (!origin || allowedOrigins.includes(origin)) {
         callback(null, true);
       } else {
         callback(null, false);

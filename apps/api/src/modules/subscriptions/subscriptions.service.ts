@@ -253,7 +253,7 @@ export class SubscriptionsService implements OnModuleInit {
         select: { role: true },
       }),
       this.prisma.subscription.findFirst({
-        where: { userId, status: 'ACTIVE' },
+        where: { userId, status: 'ACTIVE', currentPeriodEnd: { gt: new Date() } },
         include: { plan: true },
         orderBy: { createdAt: 'desc' },
       }),

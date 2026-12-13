@@ -12,6 +12,9 @@ import { MemoryRescueCard } from '../components/dashboard/MemoryRescueCard';
 import type { ArenaLobbyHours } from '@vocabflow/shared';
 import { QuotaMeter } from '../components/common/QuotaMeter';
 import { PremiumBadge } from '../components/common/PremiumBadge';
+import { ActivityHeatmap } from '@vocabflow/shared/src/components/activity/ActivityHeatmap';
+import { CampaignPromotions } from '../components/campaigns/CampaignPromotions';
+import type { ActivityDay } from '@vocabflow/shared';
 import {
   Sparkles,
   Flame,
@@ -43,6 +46,8 @@ export const DashboardPage: React.FC = () => {
   const [quotas, setQuotas] = useState<any>(null);
   const [roadmap, setRoadmap] = useState<any>(null);
   const [dailyPlan, setDailyPlan] = useState<any>(null);
+  const [studyActivity, setStudyActivity] = useState<ActivityDay[] | null>(null);
+  const [studyActivityLoading, setStudyActivityLoading] = useState(true);
   const [loading, setLoading] = useState(true);
   const arenaHours = useOutletContext<ArenaLobbyHours | null>();
   useEffect(() => {
@@ -84,6 +89,18 @@ export const DashboardPage: React.FC = () => {
       isMounted = false;
     };
   }, [isGuest, activeLanguage.id, user?.id]);
+
+  useEffect(() => {
+    let active = true;
+    api.get(`/dashboard/heatmap?year=${new Date().getUTCFullYear()}`)
+      .then(({ data: response }) => {
+        const days = response?.data ?? response;
+        if (active) setStudyActivity(Array.isArray(days) ? days : null);
+      })
+      .catch(() => { if (active) setStudyActivity(null); })
+      .finally(() => { if (active) setStudyActivityLoading(false); });
+    return () => { active = false; };
+  }, [user?.id]);
 
   const arenaOpen = Boolean(arenaHours?.isOpen || arenaHours?.testMode);
   const arenaStatus = arenaOpen ? 'Đang mở'
@@ -143,22 +160,36 @@ export const DashboardPage: React.FC = () => {
     : type === 'LISTENING_LAB' ? '/listening?mode=PASSIVE'
       : type === 'ACTIVE_OUTPUT' ? `/ai-tutor?prompt=${encodeURIComponent(productionPracticePrompt)}`
         : type === 'VOCAB_CAPTURE' ? '/word-bank' : nextLessonRoute;
+  const arenaFeature = (
+    <section className="learning-feature arena-feature arena-feature--overview" aria-labelledby="overview-feature-title">
+      <div className="arena-feature-copy">
+        <h2 id="overview-feature-title">{arenaOpen ? 'Đấu trường đã mở' : 'Đấu trường VocabFlow'}</h2>
+        <p>So tài phản xạ ngôn ngữ với bạn bè hoặc xem các phòng đang mở.</p>
+        {arenaStatus && <p className="arena-feature-status" data-open={arenaOpen}>{arenaStatus}</p>}
+        <div className="arena-feature-actions">
+          <Link to="/games" className="arena-action">Vào Đấu trường <ArrowRight size={16} aria-hidden="true" /></Link>
+        </div>
+      </div>
+    </section>
+  );
 
   return (
     <div className="dashboard-canvas w-full space-y-5 animate-fade-in">
+      <CampaignPromotions />
       {loading ? <p className="dashboard-loading" role="status">Đang tải tổng quan học tập…</p> : <>
+      {arenaOpen && arenaFeature}
       <section className="learning-feature learning-feature--study dashboard-study-plan" aria-labelledby="today-plan-title">
         <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)] lg:items-center">
           <div className="space-y-4">
-            <p className="flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
+            <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-slate-600 dark:text-slate-300">
               <CountryFlag languageId={activeLanguage.id} countryCode={activeLanguage.countryCode} size="xs" />
               {activeLanguage.name} · {activeProfile.level}
               {activeProfile.currentStreak > 0 && <span className="ml-1 text-amber-700 dark:text-amber-300">· {activeProfile.currentStreak} ngày học liên tục</span>}
             </p>
-            <h1 id="today-plan-title" className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white">
+            <h1 id="today-plan-title" className="break-words text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white">
               Buổi học hôm nay
             </h1>
-            <p className="max-w-2xl text-base leading-7 text-slate-700 dark:text-slate-300">
+            <p className="max-w-2xl break-words text-base leading-7 text-slate-700 dark:text-slate-300">
               Một lộ trình ngắn để ôn điều đã học, tiếp nhận tiếng Anh trong ngữ cảnh và tự dùng điều mới.
               {dailyPlan?.totalBudgetMinutes ? ` Khoảng ${dailyPlan.totalBudgetMinutes} phút.` : ' Bắt đầu với bài tiếp theo trong lộ trình.'}
             </p>
@@ -199,7 +230,7 @@ export const DashboardPage: React.FC = () => {
                       className="flex min-h-12 w-full items-center gap-3 rounded-lg px-2 text-left text-sm text-slate-800 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 disabled:cursor-default disabled:opacity-70 disabled:hover:bg-transparent dark:text-slate-200 dark:hover:bg-slate-800"
                     >
                       <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">{stepComplete ? '✓' : index + 1}</span>
-                      <span className="min-w-0 flex-1">
+                      <span className="dashboard-plan-step-label min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
                         <span className="block font-semibold">{stepComplete && item.type === 'SRS_REVIEW' ? 'Đã ôn hết từ đến hạn' : item.type === 'SRS_REVIEW' ? `Ôn lại từ đã học (${reviewDue} từ)` : item.type === 'ROADMAP_LESSON' ? (dailyPlan?.nextLesson?.title || 'Học bài tiếp theo') : item.type === 'LISTENING_LAB' ? 'Nghe nền tiếng Anh vừa sức' : item.type === 'ACTIVE_OUTPUT' ? 'Tự nói hoặc viết 3 câu với điều vừa học' : item.type === 'VOCAB_CAPTURE' ? 'Thêm 3–5 từ/cụm từ mới vào Kho từ, ưu tiên theo câu' : item.title}</span>
                         {item.durationMinutes > 0 && <span className="block text-xs text-slate-600 dark:text-slate-400">Khoảng {item.durationMinutes} phút</span>}
                       </span>
@@ -225,17 +256,8 @@ export const DashboardPage: React.FC = () => {
       </section>
 
       </>}
-      {/* Nổi bật uses the same public schedule as the Arena lobby. */}
-      <section className="learning-feature arena-feature arena-feature--overview" aria-labelledby="overview-feature-title">
-        <div className="arena-feature-copy">
-          <h2 id="overview-feature-title">{arenaOpen ? 'Đấu trường đã mở' : 'Đấu trường VocabFlow'}</h2>
-          <p>So tài phản xạ ngôn ngữ với bạn bè hoặc xem các phòng đang mở.</p>
-          {arenaStatus && <p className="arena-feature-status" data-open={arenaOpen}>{arenaStatus}</p>}
-          <div className="arena-feature-actions">
-            <Link to="/games" className="arena-action">Vào Đấu trường <ArrowRight size={16} aria-hidden="true" /></Link>
-          </div>
-        </div>
-      </section>
+      {/* Keep the open arena first; otherwise the study plan leads. */}
+      {!arenaOpen && arenaFeature}
       {!loading && <>
       {/* 4 Core Pillars: Mastery Learning Suite Hub */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -430,15 +452,17 @@ export const DashboardPage: React.FC = () => {
       })()}
 
       {/* 2. Key Metrics Row — Synchronized Card System */}
+      <section className="dashboard-metrics" aria-labelledby="dashboard-metrics-title">
+      <h2 id="dashboard-metrics-title" className="dashboard-section-title">Tiến độ học tập</h2>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {/* 1. Daily Goal Card */}
-        <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/90 shadow-sm p-5 flex flex-col justify-between hover:shadow-md transition-shadow">
+        <div className="rounded-2xl border border-violet-200/80 dark:border-violet-900/70 bg-violet-50 dark:bg-slate-900/90 shadow-sm p-5 flex flex-col justify-between hover:shadow-md transition-shadow">
           <div>
             <div className="flex items-center justify-between mb-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 {t('dashboard.dailyGoal', 'Mục tiêu ngày')}
               </span>
-              <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-950/60 text-slate-600 dark:text-slate-400">
+              <div className="dashboard-metric-icon p-2 rounded-xl bg-slate-50 dark:bg-slate-950/60 text-slate-600 dark:text-slate-400">
                 <Target className="w-4 h-4" />
               </div>
             </div>
@@ -467,7 +491,7 @@ export const DashboardPage: React.FC = () => {
               <span className="text-xs font-bold text-slate-600 dark:text-slate-400">
                 {t('dashboard.streak', 'Chuỗi liên tiếp')}
               </span>
-              <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400">
+              <div className="dashboard-metric-icon p-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400">
                 <Flame className="w-4 h-4 fill-amber-500 text-amber-500" />
               </div>
             </div>
@@ -487,7 +511,7 @@ export const DashboardPage: React.FC = () => {
               <span className="text-xs font-bold text-slate-600 dark:text-slate-400">
                 {t('dashboard.totalWords', 'Từ đã thành thạo')}
               </span>
-              <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
+              <div className="dashboard-metric-icon p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
                 <Award className="w-4 h-4" />
               </div>
             </div>
@@ -520,27 +544,49 @@ export const DashboardPage: React.FC = () => {
           </p>
         </div>
       </div>
+      </section>
+      <div className="dashboard-activity-journey">
+      <ActivityHeatmap
+        days={studyActivity ?? []}
+        unavailable={studyActivity === null && !studyActivityLoading}
+        loading={studyActivityLoading}
+        currentStreak={currentStreak}
+        longestStreak={longestStreak}
+        showStudySummary
+        onYearChange={(year) => {
+          api.get(`/dashboard/heatmap?year=${year}`).then(({ data: response }) => {
+            const days = response?.data ?? response;
+            if (Array.isArray(days)) setStudyActivity(days);
+          }).catch(() => setStudyActivity(null));
+        }}
+        onReload={() => {
+          api.get(`/dashboard/heatmap?year=${new Date().getUTCFullYear()}`).then(({ data: response }) => {
+            const days = response?.data ?? response;
+            if (Array.isArray(days)) setStudyActivity(days);
+          }).catch(() => setStudyActivity(null));
+        }}
+      />
 
       {/* 2.5. MY LEARNING JOURNEY */}
-      <div className="space-y-5">
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center gap-4 sm:gap-5 p-4 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+      <div className="space-y-5 dashboard-journey-panel">
+        <div className="dashboard-journey-card grid grid-cols-1 gap-4 sm:gap-5 p-6 sm:p-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300 text-xs font-semibold border border-emerald-200 dark:border-emerald-900">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
                 <Compass className="w-3.5 h-3.5" />
                 <span>Lộ trình học • {activeLanguage.name}</span>
               </span>
-              <span className="text-xs font-bold text-slate-500">
-                Mục tiêu: {roadmap?.targetLevel || 'B1'}
+              <span className="shrink-0 text-xs font-bold text-slate-500">
+                Mục tiêu: {roadmap?.targetLevel || 'A2'}
               </span>
             </div>
 
-            <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white leading-snug">
-              {roadmap?.title || 'Lộ trình học cá nhân hóa'}
+            <h2 className="break-words text-lg sm:text-xl font-black text-slate-900 dark:text-white leading-snug [overflow-wrap:anywhere]">
+              {roadmap?.title || 'Lộ trình Giao tiếp Phản xạ Đời thực (A2)'}
             </h2>
 
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
-              Học lần lượt qua các chặng từ vựng, ngữ pháp, nghe và đọc để tiến gần hơn tới mục tiêu của bạn.
+              Luyện phản xạ qua tình huống đời thường, kết hợp từ vựng, nghe hiểu và hội thoại vừa sức.
             </p>
 
             {/* Journey Progress Bar */}
@@ -562,7 +608,7 @@ export const DashboardPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="pt-2 flex flex-wrap items-center gap-3">
+          <div className="dashboard-journey-actions pt-2 flex flex-row flex-wrap items-center justify-start gap-3">
             <button
               onClick={() => navigate('/journey')}
               className="min-h-11 px-5 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer"
@@ -581,6 +627,7 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
+      </div>
       </div>
 
       {/* 3. Visual Statistical Charts Section (User Requested Charts) */}

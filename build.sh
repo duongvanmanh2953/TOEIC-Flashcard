@@ -218,9 +218,7 @@ build_web_docker() {
     printf "  ${BOLD}Database & Cache (Private to 127.0.0.1):${NC}\n"
     printf "    - PostgreSQL: ${YELLOW}127.0.0.1:5432${NC}\n"
     printf "    - Redis:      ${YELLOW}127.0.0.1:6379${NC}\n\n"
-    printf "  ${BOLD}Tai khoan mac dinh:${NC}\n"
-    printf "    - Learner: ${YELLOW}learner@vocabflow.ai${NC} / ${YELLOW}password123${NC}\n"
-    printf "    - Admin:   ${YELLOW}admin@vocabflow.ai${NC}   / ${YELLOW}admin123${NC}\n"
+    printf "  Create an account with your own credentials.\n"
     printf "${CYAN}----------------------------------------------------------------${NC}\n"
 }
 

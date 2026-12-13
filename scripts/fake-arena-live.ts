@@ -28,6 +28,8 @@
 
 import { PrismaClient, GameModeType, CefrLevel, HallOfFameCategory } from '@prisma/client';
 import * as dotenv from 'dotenv';
+import * as bcrypt from 'bcrypt';
+import * as crypto from 'crypto';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as http from 'http';
@@ -374,7 +376,7 @@ export async function seedArenaAndLiveData(targetUserEmailOrId?: string): Promis
   // 2. Tạo / Upsert danh sách Contender Users
   console.log(`👥 [1/4] Đang khởi tạo ${MOCK_CONTENDERS.length} đấu thủ thực chiến...`);
   const createdUsers: any[] = [];
-  const dummyPasswordHash = '$2b$10$epOzJ6f9f6eW0vO2K6n3ceX35N5oGgXU0G3k8J/3eT209YjU0g8p6'; // password123
+  const dummyPasswordHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
 
   for (const c of MOCK_CONTENDERS) {
     const user = await prisma.user.upsert({

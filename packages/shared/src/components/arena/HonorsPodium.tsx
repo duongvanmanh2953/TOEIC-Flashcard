@@ -1,8 +1,5 @@
 import React, { type ReactNode } from 'react';
-import { Medal } from 'lucide-react';
 import { UserAvatar } from './UserAvatar';
-import { ArenaTrophyArtwork } from './ArenaTrophyArtwork';
-import { ChampionshipCup } from './ChampionshipCup';
 import './honors-room.css';
 
 interface PodiumPlayer {
@@ -18,28 +15,26 @@ const places = [
 ];
 
 export function HonorsPodium<T extends PodiumPlayer>({
-  players, scoreLabel, label, renderFlag, renderScore, showTrophy = true,
+  players, scoreLabel, label, renderFlag, renderScore,
 }: {
   players: T[];
   scoreLabel: (player: T) => string;
   label: string;
   renderFlag?: (player: T) => ReactNode;
   renderScore?: (player: T) => ReactNode;
-  showTrophy?: boolean;
 }) {
   return (
-    <ol className="honors-podium" aria-label={label}>
+    <div className="honors-podium-stage">
+      <img className="honors-podium-art" src="/assets/games/awards/podium-3d.png" alt="" aria-hidden="true" />
+      <ol className="honors-podium" aria-label={label}>
       {places.map(({ rank, label }) => {
         const player = players.find(entry => entry.rank === rank);
         return (
           <li key={rank} data-place={rank}>
-            {rank === 1 && showTrophy ? (
-              <span className="honors-trophy" aria-hidden="true"><img src="/assets/games/championship-trophy.png?v=20261209" alt="" /><ChampionshipCup tier="gold" size={34} className="honors-cup-overlay" /></span>
-            ) : <Medal className="honors-medal" aria-hidden="true" />}
-            <div className="honors-place-label">{label}</div>
             {player ? (
               <>
                 <div className="honors-portrait">
+                  <img className="honors-avatar-frame" src="/assets/games/awards/medal-gold.png" alt="" aria-hidden="true" />
                   <UserAvatar src={player.avatar} name={player.displayName} size={rank === 1 ? "xl" : "lg"} />
                   {renderFlag?.(player)}
                 </div>
@@ -47,10 +42,11 @@ export function HonorsPodium<T extends PodiumPlayer>({
                 <span className="honors-score">{renderScore ? renderScore(player) : scoreLabel(player)}</span>
               </>
             ) : <span className="honors-vacant">Chưa có kết quả</span>}
-            <span className="honors-plinth" aria-label={`Hạng ${rank}`}>{rank}</span>
+            <div className="honors-podium-step" aria-label={`${label}, hạng ${rank}`}><span>{rank}</span></div>
           </li>
         );
       })}
-    </ol>
+      </ol>
+    </div>
   );
 }

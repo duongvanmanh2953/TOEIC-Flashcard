@@ -16,3 +16,4 @@ export * from './WinnerCelebration';
 export * from './ArenaTrophyArtwork';
 export * from './MissionCard';
 export * from './AchievementCard';
+export * from './VirtualizedFeed';

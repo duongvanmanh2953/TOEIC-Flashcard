@@ -56,6 +56,14 @@ const MAX_PLAYERS_OPTIONS: SelectOption<number>[] = [
   { value: 50, label: '50 người (Sự kiện)' },
 ];
 
+const toLocalDateTimeInput = (value?: string | number | null) => {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (part: number) => String(part).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
+
 export const EditCustomRoomModal: React.FC<EditCustomRoomModalProps> = ({
   isOpen,
   onClose,
@@ -64,6 +72,8 @@ export const EditCustomRoomModal: React.FC<EditCustomRoomModalProps> = ({
 }) => {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [startsAt, setStartsAt] = useState('');
+  const [endsAt, setEndsAt] = useState('');
   const [gameMode, setGameMode] = useState('CLASSIC_QUIZ');
   const [difficulty, setDifficulty] = useState('INTERMEDIATE');
   const [roundDurationSec, setRoundDurationSec] = useState(15);
@@ -83,6 +93,8 @@ export const EditCustomRoomModal: React.FC<EditCustomRoomModalProps> = ({
     if (room && isOpen) {
       setTitle(room.title || '');
       setDescription(room.description || '');
+      setStartsAt(toLocalDateTimeInput(room.quizStartsAt));
+      setEndsAt(toLocalDateTimeInput(room.scheduledEndsAt));
       setGameMode(room.gameMode || 'CLASSIC_QUIZ');
       setDifficulty(room.difficulty || 'INTERMEDIATE');
       setRoundDurationSec(room.roundDurationSec || 15);
@@ -110,6 +122,10 @@ export const EditCustomRoomModal: React.FC<EditCustomRoomModalProps> = ({
       setError('Mật khẩu phòng tối thiểu phải có 3 ký tự.');
       return;
     }
+    if (startsAt && endsAt && new Date(endsAt).getTime() <= new Date(startsAt).getTime()) {
+      setError('Thời gian kết thúc phải sau thời gian bắt đầu.');
+      return;
+    }
 
     try {
       setLoading(true);
@@ -126,6 +142,8 @@ export const EditCustomRoomModal: React.FC<EditCustomRoomModalProps> = ({
         shuffleQuestions,
         shuffleOptions,
         showAnswerAfterEach,
+        startsAt: startsAt ? new Date(startsAt).getTime() : null,
+        endsAt: endsAt ? new Date(endsAt).getTime() : null,
       };
 
       if (hasPassword) {
@@ -161,6 +179,7 @@ export const EditCustomRoomModal: React.FC<EditCustomRoomModalProps> = ({
               Cập nhật thông số và chế độ trước khi bắt đầu trận
             </p>
           </div>
+
           <button
             type="button"
             onClick={onClose}
@@ -204,6 +223,17 @@ export const EditCustomRoomModal: React.FC<EditCustomRoomModalProps> = ({
               placeholder="Mô tả ngắn về phòng..."
               maxLength={150}
             />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="room-starts-at" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">Thời gian bắt đầu</label>
+              <input id="room-starts-at" type="datetime-local" value={startsAt} onChange={event => setStartsAt(event.target.value)} className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
+            </div>
+            <div>
+              <label htmlFor="room-ends-at" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">Thời gian kết thúc</label>
+              <input id="room-ends-at" type="datetime-local" value={endsAt} onChange={event => setEndsAt(event.target.value)} className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

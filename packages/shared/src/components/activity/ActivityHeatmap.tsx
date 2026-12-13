@@ -33,7 +33,7 @@ export function ActivityHeatmap({
   const dayMap = useMemo(() => {
     const recordedDays = new Map(yearDays.map(day => [day.date, {
       ...day,
-      level: day.count > 0 ? Math.max(1, day.level) : 0,
+      level: (showStudySummary ? (day.minutes ?? 0) : day.count) > 0 ? Math.max(1, day.level) : 0,
     }]));
     const allDays = new Map<string, ActivityDay>();
     const date = new Date(Date.UTC(year, 0, 1));
@@ -43,7 +43,7 @@ export function ActivityHeatmap({
       date.setUTCDate(date.getUTCDate() + 1);
     }
     return allDays;
-  }, [yearDays, year]);
+  }, [yearDays, year, showStudySummary]);
   const calendarStart = new Date(Date.UTC(year, 0, 1));
   calendarStart.setUTCDate(calendarStart.getUTCDate() - ((calendarStart.getUTCDay() + 6) % 7));
   const weekCount = Math.ceil((Date.UTC(year + 1, 0, 1) - calendarStart.getTime()) / (7 * 86400000));
@@ -55,9 +55,15 @@ export function ActivityHeatmap({
     }),
   );
   const totalContributions = yearDays.reduce((sum, day) => sum + day.count, 0);
-  const activeDays = yearDays.filter(day => day.count > 0).length;
+  const totalMinutes = yearDays.reduce((sum, day) => sum + (day.minutes ?? 0), 0);
+  const studyTimeLabel = totalMinutes >= 60
+    ? `${number.format(Math.floor(totalMinutes / 60))} giờ ${number.format(totalMinutes % 60)} phút học`
+    : `${number.format(totalMinutes)} phút học`;
+  const activeDays = yearDays.filter(day => (showStudySummary ? (day.minutes ?? 0) : day.count) > 0).length;
   const todayKey = new Date().toISOString().slice(0, 10);
-  const studiedToday = dayMap.get(todayKey)?.count > 0;
+  const studiedToday = showStudySummary
+    ? (dayMap.get(todayKey)?.minutes ?? 0) > 0
+    : (dayMap.get(todayKey)?.count ?? 0) > 0;
   const changeYear = (nextYear: number) => {
     setYear(nextYear);
     setSelectedDay(null);
@@ -79,7 +85,7 @@ export function ActivityHeatmap({
             <h3 id={heading}>Nhật ký hoạt động</h3>
             <p>
               {showStudySummary
-                ? <><strong>{number.format(activeDays)} ngày đã học</strong> trong năm {year} · Chuỗi hiện tại {currentStreak} ngày</>
+                ? <><strong>{number.format(activeDays)} ngày đã học</strong> trong năm {year} · {studyTimeLabel} · Chuỗi hiện tại {currentStreak} ngày</>
                 : <><strong>{number.format(totalContributions)} lượt ôn tập</strong> trong năm {year}</>}
             </p>
           </div>
@@ -92,13 +98,16 @@ export function ActivityHeatmap({
               <div className="study-heatmap-weekdays" aria-hidden="true">
                 {weekdayLabels.map((label, row) => <span key={row} style={{ gridRow: row + 2 }}>{label}</span>)}
               </div>
-              <div className="study-heatmap-weeks" style={{ gridTemplateColumns: `repeat(${weekCount}, var(--study-cell-size))` }}>
+              <div className="study-heatmap-weeks" style={{ gridTemplateColumns: `repeat(${weekCount}, minmax(0, 1fr))` }}>
                 {monthStarts.filter((_, index) => [0, 3, 6, 9].includes(index)).map(({ label, column }, index) => (
                   <span key={`${year}-${index}`} className="study-heatmap-month" style={{ gridColumn: column, gridRow: 1 }}>{label}</span>
                 ))}
                 {weeks.flatMap((week, column) => week.map((day, row) => {
                   if (!day) return <span key={`empty-${column}-${row}`} className="study-heatmap-cell study-heatmap-empty-day" aria-hidden="true" style={{ gridColumn: column + 1, gridRow: row + 2 }} />;
-                  const label = `${dateLabel.format(parseDay(day.date))} · ${number.format(day.count)} lượt ôn tập`;
+                  const activityLabel = showStudySummary
+                    ? `${number.format(day.minutes ?? 0)} phút học`
+                    : `${number.format(day.count)} lượt ôn tập`;
+                  const label = `${dateLabel.format(parseDay(day.date))} · ${activityLabel}`;
                   return <button key={day.date} type="button" className="study-heatmap-cell" data-level={day.level}
                     aria-label={`${label}. Xem chi tiết`} title={label}
                     onClick={() => setSelectedDay(day)} style={{ gridColumn: column + 1, gridRow: row + 2 }} />;
@@ -106,7 +115,7 @@ export function ActivityHeatmap({
               </div>
             </div>
             <footer className="study-heatmap-footer">
-              <span className="study-heatmap-help">{showStudySummary ? <>Kỷ lục dài nhất: <strong>{longestStreak} ngày</strong> · Bấm ô để xem chi tiết</> : 'Mỗi ô là một ngày · Bấm để xem chi tiết'}</span>
+              <span className="study-heatmap-help">{showStudySummary ? <>Mức màu theo thời gian học · Kỷ lục dài nhất: <strong>{longestStreak} ngày</strong> · Bấm ô để xem chi tiết</> : 'Mỗi ô là một ngày · Bấm để xem chi tiết'}</span>
               <div className="study-heatmap-legend" role="group" aria-label="Mức độ hoạt động từ ít đến nhiều">
                 <span>Ít</span>{[0, 1, 2, 3, 4].map(level => <span key={level} className="study-heatmap-cell" data-level={level} aria-hidden="true" />)}<span>Nhiều</span>
               </div>
@@ -125,7 +134,7 @@ export function ActivityHeatmap({
           <button type="button" onClick={onStartReview}>{studiedToday ? 'Ôn thêm' : 'Bắt đầu học'}</button>
         </div>
       )}
-      <ActivityDayDialog day={selectedDay} onClose={() => setSelectedDay(null)} />
+      <ActivityDayDialog day={selectedDay} showStudyTime={showStudySummary} onClose={() => setSelectedDay(null)} />
     </section>
   );
 }

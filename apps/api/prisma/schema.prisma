@@ -129,6 +129,8 @@ model User {
   streak           UserStreak?
   xp               UserXP?
   notifications    Notification[]
+  announcementDeliveries AnnouncementDelivery[]
+  trialRedemption TrialRedemption?
   aiInteractions   AIInteraction[]
   communityDecks   CommunityDeck[]
   clonedDecks      DeckClone[]
@@ -949,6 +951,7 @@ model Subscription {
   userId           String
   planId           String
   status           String   @default("ACTIVE") // ACTIVE, CANCELED, EXPIRED
+  isTrial          Boolean  @default(false)
   currentPeriodEnd DateTime
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
@@ -957,6 +960,18 @@ model Subscription {
   plan Plan @relation(fields: [planId], references: [id])
 
   @@index([userId])
+}
+
+model TrialRedemption {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  deviceHash  String?  @unique
+  campaignKey String   @default("new-user-pro-90d")
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([campaignKey, createdAt])
 }
 
 model EntitlementUsage {
@@ -1157,10 +1172,58 @@ model AdminAnnouncement {
   content     String
   audience    String    @default("ALL") // ALL, FREE, PREMIUM, INACTIVE_7D
   status      String    @default("SENT") // DRAFT, SCHEDULED, SENT
+  kind        String    @default("INFO") // INFO, PROMOTION, FEATURE, NEWS
+  placement   String    @default("POPUP") // POPUP, SLIDER, BOTH, NONE
+  imageUrl    String?
+  actionLabel String?
+  actionUrl   String?
+  filters     Json?
   targetCount Int       @default(0)
   scheduledAt DateTime?
   sentAt      DateTime? @default(now())
+  startsAt    DateTime?
+  endsAt      DateTime?
+  creatorId   String?
   createdAt   DateTime  @default(now())
+
+  deliveries AnnouncementDelivery[]
+
+  @@index([status, startsAt, endsAt])
+  @@index([createdAt])
+}
+
+model ArenaBotProfile {
+  id              String    @id @default(uuid())
+  displayName     String
+  avatarUrl       String
+  description     String    @default("")
+  cefrLevel       CefrLevel @default(B1)
+  accuracy        Int       @default(72)
+  responseTimeMs  Int       @default(3200)
+  isActive        Boolean   @default(true)
+  sortOrder       Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+model AnnouncementDelivery {
+  id              String   @id @default(uuid())
+  announcementId  String
+  userId          String
+  impressionCount Int      @default(0)
+  clickCount      Int      @default(0)
+  lastShownAt     DateTime?
+  dismissedAt     DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  announcement AdminAnnouncement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, userId])
+  @@index([userId, dismissedAt])
 }
 
 model LearningResource {

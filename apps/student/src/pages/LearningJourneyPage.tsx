@@ -411,30 +411,39 @@ export const LearningJourneyPage: React.FC = () => {
   }
 
   return (
-    <div className="w-full space-y-5 sm:space-y-7 animate-fade-in pb-16">
-      <header className="flex flex-col gap-5 border-b border-slate-200 pb-6 dark:border-slate-800 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-2">
-          <p className="flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
-            <CountryFlag languageId={activeLanguage.id} size="xs" />
-            {activeLanguage.name} · Mốc hiện tại (ước lượng): {profile?.currentEstimatedLevel || 'chưa xác định'}
-          </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-3xl">Lộ trình học {activeLanguage.name}</h1>
-          <p className="max-w-2xl text-base leading-7 text-slate-700 dark:text-slate-300">
-            Học từng bài theo thứ tự. Mỗi bài cho biết mục tiêu, thời lượng và phần luyện tập trước khi bạn bắt đầu.
-          </p>
-          {availableStageLevels.length > 0 && <p className="text-sm text-slate-600 dark:text-slate-400">Các mốc có nội dung riêng: {availableStageLevels.join(' · ')}</p>}
-          {availableStageLevels.length > 0 && !targetLevelCovered && <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">Mục tiêu {profile?.targetLevel || targetLevel} chưa có bài riêng trong dữ liệu hiện tại; trang chỉ hiển thị các mốc đã có.</p>}
-        </div>
-        <div className="flex items-center gap-4 sm:min-w-64">
-          <div className="min-w-36 flex-1">
-            <div className="flex justify-between text-sm text-slate-700 dark:text-slate-300"><span>Đã hoàn thành</span><strong>{completedCount}/{totalCount}</strong></div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700" role="progressbar" aria-label="Tiến độ lộ trình" aria-valuemin={0} aria-valuemax={100} aria-valuenow={overallProgressPct}>
-              <div className="h-full rounded-full bg-emerald-700 transition-[width]" style={{ width: `${overallProgressPct}%` }} />
+    <div className="w-full space-y-4 sm:space-y-6 animate-fade-in pb-6 sm:pb-8">
+      <header className="relative isolate overflow-hidden rounded-3xl border border-emerald-900/10 bg-gradient-to-br from-white via-emerald-50/70 to-teal-100/70 p-5 shadow-sm dark:border-emerald-100/10 dark:from-slate-900 dark:via-emerald-950/50 dark:to-slate-900 sm:p-7 lg:p-8">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-14 -top-20 h-56 w-56 rounded-full bg-emerald-400/10 blur-3xl" />
+        <div className="relative flex min-w-0 flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0 space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-800/10 bg-white/80 px-3 py-1.5 text-xs font-bold text-emerald-950 shadow-sm dark:border-emerald-100/10 dark:bg-slate-950/50 dark:text-emerald-100">
+                <CountryFlag languageId={activeLanguage.id} size="xs" />
+                {activeLanguage.name}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-900 px-3 py-1.5 text-xs font-bold text-white dark:bg-emerald-300 dark:text-emerald-950">
+                <Target className="h-3.5 w-3.5" />
+                Mốc hiện tại · {profile?.currentEstimatedLevel || 'chưa xác định'}
+              </span>
             </div>
+            <h1 className="break-words text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white sm:text-3xl lg:text-4xl [overflow-wrap:anywhere]">Lộ trình học {activeLanguage.name}</h1>
+            <p className="max-w-2xl break-words text-sm leading-6 text-slate-700 dark:text-slate-300 sm:text-base sm:leading-7">
+              Học từng bài theo thứ tự. Mỗi bài cho biết mục tiêu, thời lượng và phần luyện tập trước khi bạn bắt đầu.
+            </p>
+            {availableStageLevels.length > 0 && <div className="flex flex-wrap items-center gap-2 pt-1"><span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Các mốc có bài:</span>{availableStageLevels.map((level) => <span key={level} className="rounded-lg border border-slate-200 bg-white/75 px-2.5 py-1 text-xs font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-950/50 dark:text-slate-200">{level}</span>)}</div>}
+            {availableStageLevels.length > 0 && !targetLevelCovered && <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">Mục tiêu {profile?.targetLevel || targetLevel} chưa có bài riêng trong dữ liệu hiện tại; trang chỉ hiển thị các mốc đã có.</p>}
           </div>
-          <button onClick={() => setShowConfigModal(true)} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-slate-700 dark:text-slate-100 dark:hover:bg-slate-800">
-            Mục tiêu
-          </button>
+          <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-white/80 bg-white/75 p-3 shadow-sm backdrop-blur-sm dark:border-slate-700/80 dark:bg-slate-950/40 sm:flex-nowrap sm:gap-4 sm:p-4 lg:w-[21rem] lg:shrink-0">
+            <div className="min-w-0 flex-1">
+              <div className="flex justify-between text-sm text-slate-700 dark:text-slate-300"><span>Đã hoàn thành</span><strong>{completedCount}/{totalCount}</strong></div>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700" role="progressbar" aria-label="Tiến độ lộ trình" aria-valuemin={0} aria-valuemax={100} aria-valuenow={overallProgressPct}>
+                <div className="h-full rounded-full bg-emerald-700 transition-[width]" style={{ width: `${overallProgressPct}%` }} />
+              </div>
+            </div>
+            <button onClick={() => setShowConfigModal(true)} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-slate-700 dark:text-slate-100 dark:hover:bg-slate-800">
+              Mục tiêu
+            </button>
+          </div>
         </div>
       </header>
 
@@ -443,9 +452,9 @@ export const LearningJourneyPage: React.FC = () => {
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.65fr)] lg:items-center">
             <div className="space-y-3">
               <p className="text-sm font-semibold text-emerald-200">Bài tiếp theo · {firstAvailableNode.node.durationMinutes} phút</p>
-              <h2 id="next-lesson-title" className="text-2xl font-bold tracking-tight sm:text-3xl">{firstAvailableNode.node.title}</h2>
-              <p className="max-w-2xl text-base leading-7 text-emerald-50">{firstAvailableNode.node.objective}</p>
-              <p className="text-sm text-emerald-200">{firstAvailableNode.chapter.title} · {firstAvailableNode.node.skills.join(' · ')}</p>
+              <h2 id="next-lesson-title" className="break-words text-2xl font-bold tracking-tight sm:text-3xl [overflow-wrap:anywhere]">{firstAvailableNode.node.title}</h2>
+              <p className="max-w-2xl break-words text-base leading-7 text-emerald-50 [overflow-wrap:anywhere]">{firstAvailableNode.node.objective}</p>
+              <p className="break-words text-sm text-emerald-200 [overflow-wrap:anywhere]">{firstAvailableNode.chapter.title} · {firstAvailableNode.node.skills.join(' · ')}</p>
               <button onClick={() => handleStartLesson(firstAvailableNode!.node)} className="mt-2 min-h-12 rounded-xl bg-white px-5 py-3 text-sm font-bold text-emerald-950 transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-950">
                 Bắt đầu bài học
               </button>
@@ -513,15 +522,15 @@ export const LearningJourneyPage: React.FC = () => {
           {stages.map((stage, stageIdx) => (
             <div key={stage.id} className="space-y-6">
               {/* Stage Banner */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-slate-900 text-white shadow-md relative overflow-hidden flex items-center justify-between">
-                <div className="space-y-1 relative z-10">
+              <div className="flex min-w-0 items-start justify-between gap-3 rounded-2xl bg-slate-900 p-4 text-white shadow-md relative overflow-hidden sm:p-5">
+                <div className="min-w-0 space-y-1 relative z-10">
                   <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#2041F6] text-white">
                     Stage {stageIdx + 1} • {stage.level}
                   </span>
-                  <h2 className="text-lg font-black tracking-tight">{stage.title}</h2>
-                  <p className="text-xs text-slate-300 font-medium">{stage.description}</p>
+                  <h2 className="break-words text-lg font-black tracking-tight [overflow-wrap:anywhere]">{stage.title}</h2>
+                  <p className="break-words text-xs text-slate-300 font-medium [overflow-wrap:anywhere]">{stage.description}</p>
                 </div>
-                <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center text-white shrink-0">
+                <div className="size-10 shrink-0 rounded-2xl bg-white/10 flex items-center justify-center text-white sm:size-12">
                   <Award className="w-6 h-6 text-amber-400" />
                 </div>
               </div>
@@ -533,12 +542,12 @@ export const LearningJourneyPage: React.FC = () => {
                   className="p-4 sm:p-6 rounded-3xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-sm relative overflow-hidden space-y-4 sm:space-y-6"
                 >
                   {/* Chapter Header */}
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-                    <div>
+                  <div className="flex min-w-0 flex-col items-start justify-between gap-3 border-b border-slate-100 pb-3 dark:border-slate-800 sm:flex-row sm:items-center">
+                    <div className="min-w-0">
                       <span className="text-[10px] font-black uppercase tracking-wider text-[#2041F6] dark:text-blue-400">
                         {chapter.biome} BIOME
                       </span>
-                      <h3 className="text-base font-extrabold text-slate-900 dark:text-white mt-0.5">
+                      <h3 className="break-words text-base font-extrabold text-slate-900 dark:text-white mt-0.5 [overflow-wrap:anywhere]">
                         {chapter.title}
                       </h3>
                       <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
@@ -547,7 +556,7 @@ export const LearningJourneyPage: React.FC = () => {
                     </div>
 
                     <div
-                      className="px-2.5 py-1 rounded-xl text-xs font-bold text-white shadow-xs"
+                      className="max-w-full break-words px-2.5 py-1 rounded-xl text-xs font-bold text-white shadow-xs"
                       style={{ backgroundColor: chapter.themeColor }}
                     >
                       Checkpoint ≥ 80%
@@ -581,7 +590,7 @@ export const LearningJourneyPage: React.FC = () => {
                         badgeIcon = <CheckCircle2 className="w-5 h-5 text-emerald-500" />;
                         statusText = `Hoàn thành (${prog?.score || 80}%)`;
                       } else if (status === 'IN_PROGRESS' || status === 'AVAILABLE') {
-                        nodeBg = 'bg-[#2041F6] text-white border-[#2041F6] shadow-lg shadow-[#2041F6]/40 ring-4 ring-[#2041F6]/25 animate-pulse';
+                        nodeBg = 'bg-emerald-800 text-white border-emerald-800 shadow-md shadow-emerald-900/20 ring-2 ring-emerald-700/20';
                         badgeIcon = <Play className="w-5 h-5 fill-white ml-0.5" />;
                         statusText = 'Sẵn sàng học';
                       } else if (status === 'RETAKE_REQUIRED') {
@@ -601,7 +610,7 @@ export const LearningJourneyPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleSelectNode(lesson, chapter)}
-                              className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center border-2 transition-all cursor-pointer ${nodeBg} ${
+                              className={`size-11 sm:size-14 rounded-xl sm:rounded-2xl flex items-center justify-center border-2 transition-all cursor-pointer ${nodeBg} ${
                                 isSelected ? 'scale-105' : 'hover:scale-102'
                               }`}
                               title={statusText}
@@ -629,14 +638,14 @@ export const LearningJourneyPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleSelectNode(lesson, chapter)}
-                            className={`flex-1 p-3.5 sm:p-4 rounded-2xl border flex items-center justify-between gap-3 text-left transition-all cursor-pointer ${
+                            className={`min-w-0 flex-1 p-3 sm:p-4 rounded-xl sm:rounded-2xl border flex items-center justify-between gap-2 sm:gap-3 text-left transition-all cursor-pointer ${
                               isSelected
-                                ? 'bg-[#2041F6]/5 dark:bg-[#2041F6]/10 border-[#2041F6] shadow-md ring-2 ring-[#2041F6]/30'
+                                ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-700 shadow-sm ring-1 ring-emerald-700/20'
                                 : 'bg-white/80 dark:bg-slate-900/80 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                             }`}
                           >
                             <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-1.5">
+                              <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
                                   {isCheckpoint ? 'Checkpoint Sát Hạch' : `Bài ${lesIdx + 1} • ${lesson.type}`}
                                 </span>
@@ -646,10 +655,10 @@ export const LearningJourneyPage: React.FC = () => {
                                   </span>
                                 )}
                               </div>
-                              <h4 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white truncate mt-0.5">
+                              <h4 className="break-words text-sm sm:text-base font-extrabold text-slate-900 dark:text-white mt-0.5 [overflow-wrap:anywhere]">
                                 {lesson.title}
                               </h4>
-                              <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                                 <span>{lesson.durationMinutes} phút</span>
                                 <span>•</span>
                                 <span className={`font-semibold ${
@@ -668,7 +677,7 @@ export const LearningJourneyPage: React.FC = () => {
 
                             <ChevronRight
                               className={`w-4 h-4 text-slate-400 transition-transform shrink-0 ${
-                                isSelected ? 'translate-x-1 text-[#2041F6]' : 'group-hover:text-[#2041F6]'
+                                isSelected ? 'translate-x-1 text-emerald-800 dark:text-emerald-300' : 'group-hover:text-emerald-800 dark:group-hover:text-emerald-300'
                               }`}
                             />
                           </button>
@@ -683,11 +692,11 @@ export const LearningJourneyPage: React.FC = () => {
         </div>
 
         {/* Right Column: Node Detail Panel (Sticky) */}
-        <div className="lg:col-span-4 sticky top-6 space-y-4">
+        <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-6">
           {selectedNode ? (
             <div className="p-6 rounded-3xl bg-white/95 dark:bg-slate-900/95 border-2 border-[#2041F6]/30 dark:border-[#2041F6]/40 shadow-xl space-y-5 animate-fade-in">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-black uppercase px-2.5 py-1 rounded-lg bg-[#2041F6]/10 text-[#2041F6] dark:text-blue-400 border border-[#2041F6]/20">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="max-w-full break-words text-[11px] font-black uppercase px-2.5 py-1 rounded-lg bg-[#2041F6]/10 text-[#2041F6] dark:text-blue-400 border border-[#2041F6]/20">
                   {selectedNode.type} MODULE
                 </span>
                 <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
@@ -696,10 +705,10 @@ export const LearningJourneyPage: React.FC = () => {
               </div>
 
               <div>
-                <h3 className="text-xl font-black text-slate-900 dark:text-white leading-tight">
+                <h3 className="break-words text-xl font-black text-slate-900 dark:text-white leading-tight [overflow-wrap:anywhere]">
                   {selectedNode.title}
                 </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-300 mt-2 leading-relaxed font-medium">
+                <p className="break-words text-xs text-slate-600 dark:text-slate-300 mt-2 leading-relaxed font-medium [overflow-wrap:anywhere]">
                   {selectedNode.objective}
                 </p>
               </div>
@@ -793,19 +802,21 @@ export const LearningJourneyPage: React.FC = () => {
       {/* 6. Interactive Multi-Activity Lesson Modal */}
       {activeLessonSession && (
         <ModalPortal isOpen={Boolean(activeLessonSession)} onClose={() => setActiveLessonSession(null)}>
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-6 animate-scale-in my-8 text-left">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
-              <div>
+          <div className="my-3 max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-2xl sm:my-8 sm:space-y-6 sm:rounded-3xl sm:p-8 dark:border-slate-800 dark:bg-slate-900 space-y-5">
+            <div className="flex min-w-0 items-start justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
+              <div className="min-w-0 flex-1">
                 <span className="text-[10px] font-black uppercase text-[#2041F6] dark:text-blue-400 tracking-wider">
                   {activeLessonSession.type} SESSION • BƯỚC {currentStep + 1} / 5
                 </span>
-                <h3 className="text-lg font-black text-slate-900 dark:text-white mt-0.5">
+                <h3 className="mt-0.5 break-words text-lg font-black text-slate-900 dark:text-white [overflow-wrap:anywhere]">
                   {activeLessonSession.title}
                 </h3>
               </div>
               <button
+                type="button"
                 onClick={() => setActiveLessonSession(null)}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                aria-label="Đóng bài học"
+                className="min-h-11 min-w-11 shrink-0 rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-white"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -843,34 +854,34 @@ export const LearningJourneyPage: React.FC = () => {
 
             {/* Step Body */}
             {!sessionCompleted ? (
-              <div className="space-y-6">
+              <div className="min-w-0 space-y-5">
                 {currentActivity ? (
-                  <section className="space-y-4">
-                    <h4 className="text-base font-semibold">{currentActivity.title}</h4>
-                    <p className="text-sm">{currentActivity.instructions}</p>
+                  <section className="min-w-0 space-y-4">
+                    <h4 className="break-words text-base font-semibold [overflow-wrap:anywhere]">{currentActivity.title}</h4>
+                    <p className="break-words text-sm [overflow-wrap:anywhere]">{currentActivity.instructions}</p>
                     {currentActivity.content?.items?.map((item: { word?: string; ipa?: string; meaning?: string; example?: string }, index: number) => (
                       <div key={index} className="rounded-lg bg-slate-100 p-3 text-sm dark:bg-slate-800">
-                        <p className="font-semibold">{item.word} {item.ipa}</p>
-                        <p>{item.meaning}</p>
-                        {item.example && <p className="mt-1">{item.example}</p>}
+                        <p className="break-words font-semibold [overflow-wrap:anywhere]">{item.word} {item.ipa}</p>
+                        <p className="break-words [overflow-wrap:anywhere]">{item.meaning}</p>
+                        {item.example && <p className="mt-1 break-words [overflow-wrap:anywhere]">{item.example}</p>}
                       </div>
                     ))}
                     {['rules', 'templates'].flatMap((key) => Array.isArray(currentActivity.content?.[key]) ? currentActivity.content[key] : []).map((line, index) => (
-                      <p key={index} className="rounded-lg bg-slate-100 p-3 text-sm dark:bg-slate-800">{line}</p>
+                      <p key={index} className="break-words rounded-lg bg-slate-100 p-3 text-sm [overflow-wrap:anywhere] dark:bg-slate-800">{line}</p>
                     ))}
                     {['transcript', 'summary', 'tip', 'rule'].map((key) => typeof currentActivity.content?.[key] === 'string' && (
-                      <p key={key} className="rounded-lg bg-slate-100 p-3 text-sm dark:bg-slate-800">{currentActivity.content[key]}</p>
+                      <p key={key} className="break-words rounded-lg bg-slate-100 p-3 text-sm [overflow-wrap:anywhere] dark:bg-slate-800">{currentActivity.content[key]}</p>
                     ))}
                     {activityQuestions.map(({ key, prompt, options }) => (
                       <fieldset key={key} className="min-w-0 space-y-2">
-                        <legend className="mb-2 text-sm font-semibold">{prompt}</legend>
+                        <legend className="mb-2 break-words text-sm font-semibold [overflow-wrap:anywhere]">{prompt}</legend>
                         {options ? (
                           <div className="grid gap-2 sm:grid-cols-2">
                             {options.map((option) => (
-                              <label key={option} className="flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 p-3 text-sm dark:border-slate-700">
+                              <label key={option} className="flex min-h-11 min-w-0 items-start gap-2 rounded-lg border border-slate-300 p-3 text-sm dark:border-slate-700">
                                 <input type="radio" name={key} value={option} checked={userAnswers[key] === option}
                                   onChange={() => setUserAnswers((previous) => ({ ...previous, [key]: option }))} />
-                                {option}
+                                <span className="break-words [overflow-wrap:anywhere]">{option}</span>
                               </label>
                             ))}
                           </div>

@@ -1,5 +1,5 @@
 import React, { useId } from 'react';
-import { ArrowLeft, ArrowRight, Check, CircleAlert, Play, Radio, Trophy, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CircleAlert, Play, Radio, X } from 'lucide-react';
 import { TikTokLogo } from '../TikTokLogo';
 import { VocabFlowLogo } from '../VocabFlowLogo';
 import { LiveArenaBackground, BattleArenaBackground } from './ArenaBackgrounds';
@@ -89,10 +89,12 @@ export function TournamentLobby({
             </ol>
             {message && <p className="tournament-connection-message" role={status === 'ERROR' ? 'alert' : 'status'}>{status === 'ERROR' && <CircleAlert size={16} />} {message}</p>}
             {ready ? (
-              <div className="tournament-actions">
+              <>
+                <div className="tournament-actions">
                 {onDisconnect && <button type="button" onClick={onDisconnect}>Ngắt kết nối</button>}
                 {onStart && <button type="button" className="tournament-primary" onClick={onStart}><Play size={16} /> Bắt đầu Live</button>}
-              </div>
+                </div>
+              </>
             ) : (
               <form className="tournament-connect-form" onSubmit={form.onSubmit}>
                 <label>Tên kênh hoặc URL TikTok Live
@@ -122,12 +124,15 @@ export function TournamentCountdown({ title, live, seconds }: { title: string; l
   return (
     <div className="tournament-countdown" data-go={seconds === 0}>
       {live ? <LiveArenaBackground /> : <BattleArenaBackground />}
-      <Trophy size={30} aria-hidden="true" />
-      <h1>{title}</h1>
-      <p>Get ready</p>
-      {seconds != null && <div className="tournament-countdown-number" key={seconds} aria-label={seconds === 0 ? 'Bắt đầu' : `Còn ${seconds} giây`}>
-        <i aria-hidden="true" /><strong>{seconds === 0 ? 'GO' : seconds}</strong>
-      </div>}
+      <section className="tournament-countdown-card" aria-live="assertive">
+        <span className="tournament-countdown-cup" aria-hidden="true"><img src="/assets/games/awards/champion-cup.webp" alt="" /></span>
+        <p className="tournament-countdown-kicker">{live ? 'ĐẤU TRƯỜNG LIVE' : 'ĐẤU TRƯỜNG'}</p>
+        <h1>{title}</h1>
+        <p className="tournament-countdown-ready">Chuẩn bị vào trận</p>
+        {seconds != null && <div className="tournament-countdown-number" key={seconds} aria-label={seconds === 0 ? 'Bắt đầu' : `Còn ${seconds} giây`}>
+          <i aria-hidden="true" /><strong>{seconds === 0 ? 'GO' : seconds}</strong>
+        </div>}
+      </section>
     </div>
   );
 }
