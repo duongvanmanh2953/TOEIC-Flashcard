@@ -41,6 +41,7 @@ export function VirtualScrollList<T>({
   const containerRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [containerHeight, setContainerHeight] = useState(600);
+  const [measurementVersion, setMeasurementVersion] = useState(0);
 
   // Dynamic height measurements map
   const itemHeights = useRef<Map<string | number, number>>(new Map());
@@ -79,7 +80,7 @@ export function VirtualScrollList<T>({
 
     itemPositions.current = positions;
     return currentTop;
-  }, [items, itemKey, estimatedItemHeight]);
+  }, [items, itemKey, estimatedItemHeight, measurementVersion]);
 
   // Compute visible range using binary search / index lookup
   const { startIndex, endIndex } = useMemo(() => {
@@ -143,6 +144,7 @@ export function VirtualScrollList<T>({
       const height = node.getBoundingClientRect().height;
       if (height > 0 && itemHeights.current.get(key) !== height) {
         itemHeights.current.set(key, height);
+        setMeasurementVersion((version) => version + 1);
       }
     },
     [],

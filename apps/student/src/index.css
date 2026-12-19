@@ -1561,8 +1561,8 @@ button:not(.btn-multiline):not([data-multiline="true"]) > span,
 
 /* Custom scrollbars */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 3px;
+  height: 3px;
 }
 
 ::-webkit-scrollbar-track {
@@ -1589,7 +1589,7 @@ button:not(.btn-multiline):not([data-multiline="true"]) > span,
 }
 
 .chat-scrollbar::-webkit-scrollbar {
-  width: 6px;
+  width: 3px;
 }
 
 .chat-scrollbar::-webkit-scrollbar-track {
@@ -1620,8 +1620,8 @@ button:not(.btn-multiline):not([data-multiline="true"]) > span,
 
 /* WebKit (Chrome, Edge, Safari, Opera) */
 *::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 3px;
+  height: 3px;
 }
 
 *::-webkit-scrollbar-track {

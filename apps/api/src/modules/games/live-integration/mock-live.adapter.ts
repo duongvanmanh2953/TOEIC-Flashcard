@@ -8,18 +8,18 @@ import {
 } from './live-adapter.interface';
 
 const MOCK_AUDIENCE = [
-  { username: 'linh_tokyo', displayName: 'Linh Tokyo 🌸', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=linh' },
-  { username: 'hoang_toeic900', displayName: 'Hoàng 990 TOEIC 🎯', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=hoang' },
-  { username: 'minh_japanese', displayName: 'Minh N2 San 🗾', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=minh' },
-  { username: 'mai_kpop', displayName: 'Mai Mai Kimchi 🇰🇷', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=mai' },
-  { username: 'tuan_polyglot', displayName: 'Tuấn Đa Ngôn Ngữ 🌐', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=tuan' },
-  { username: 'phuong_hsk5', displayName: 'Phương HSK5 🇨🇳', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=phuong' },
-  { username: 'duc_vocab', displayName: 'Đức Phản Xạ Nhanh ⚡', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=duc' },
-  { username: 'lan_bangkok', displayName: 'Lan Thái Lan 🇹🇭', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=lan' },
-  { username: 'nam_ielts8', displayName: 'Nam IELTS 8.0 🚀', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=nam' },
-  { username: 'hang_cute', displayName: 'Hằng Chăm Học 📚', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=hang' },
-  { username: 'quang_saigon', displayName: 'Quang Sài Gòn ☕', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=quang' },
-  { username: 'thao_japan', displayName: 'Thảo Du Học Nhật ⛩️', avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=thao' },
+  { username: 'linh_tokyo', displayName: 'Linh Tokyo 🌸', avatar: '/assets/games/awards/player-female-adult-avatar.webp' },
+  { username: 'hoang_toeic900', displayName: 'Hoàng 990 TOEIC 🎯', avatar: '/assets/games/awards/player-male-adult-avatar.webp' },
+  { username: 'minh_japanese', displayName: 'Minh N2 San 🗾', avatar: '/assets/games/awards/player-male-adult-avatar.webp' },
+  { username: 'mai_kpop', displayName: 'Mai Mai Kimchi 🇰🇷', avatar: '/assets/games/awards/player-female-adult-avatar.webp' },
+  { username: 'tuan_polyglot', displayName: 'Tuấn Đa Ngôn Ngữ 🌐', avatar: '/assets/games/awards/player-male-adult-avatar.webp' },
+  { username: 'phuong_hsk5', displayName: 'Phương HSK5 🇨🇳', avatar: '/assets/games/awards/player-female-adult-avatar.webp' },
+  { username: 'duc_vocab', displayName: 'Đức Phản Xạ Nhanh ⚡', avatar: '/assets/games/awards/player-male-adult-avatar.webp' },
+  { username: 'lan_bangkok', displayName: 'Lan Thái Lan 🇹🇭', avatar: '/assets/games/awards/player-female-adult-avatar.webp' },
+  { username: 'nam_ielts8', displayName: 'Nam IELTS 8.0 🚀', avatar: '/assets/games/awards/player-male-adult-avatar.webp' },
+  { username: 'hang_cute', displayName: 'Hằng Chăm Học 📚', avatar: '/assets/games/awards/player-female-adult-avatar.webp' },
+  { username: 'quang_saigon', displayName: 'Quang Sài Gòn ☕', avatar: '/assets/games/awards/player-male-adult-avatar.webp' },
+  { username: 'thao_japan', displayName: 'Thảo Du Học Nhật ⛩️', avatar: '/assets/games/awards/player-female-adult-avatar.webp' },
 ];
 
 @Injectable()

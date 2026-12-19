@@ -460,6 +460,8 @@ export class GamesService implements OnModuleInit {
             displayName: true,
             email: true,
             avatar: true,
+            gender: true,
+            avatarAge: true,
             profile: { select: { englishLevel: true } },
           },
         },
@@ -472,7 +474,9 @@ export class GamesService implements OnModuleInit {
       rank: idx + 1,
       userId: r.userId,
       displayName: r.user.displayName || r.user.email.split('@')[0],
-      avatar: r.user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${r.userId}`,
+      avatar: r.user.avatar || `https://api.dicebear.com/9.x/avataaars-neutral/svg?seed=${r.userId}`,
+      gender: r.user.gender,
+      avatarAge: r.user.avatarAge,
       englishLevel: r.user.profile?.englishLevel || 'B1',
       score: r.score,
       accuracy: r.accuracy,
@@ -574,4 +578,133 @@ export class GamesService implements OnModuleInit {
       data,
     });
   }
+
+  async getUserArenaOverview(userId: string) {
+    const [user, userStreak, userXP, gameResults, matchCount, totalScore, topThreeFinishes] = await Promise.all([
+      this.prisma.user.findUnique({
+        where: { id: userId },
+        include: {
+          profile: { select: { englishLevel: true, targetLevel: true, primaryGoal: true } },
+        },
+      }),
+      this.prisma.userStreak.findUnique({ where: { userId } }),
+      this.prisma.userXP.findUnique({ where: { userId } }),
+      this.prisma.gameResult.findMany({
+        where: { userId },
+        orderBy: { createdAt: 'desc' },
+        take: 30,
+      }),
+      this.prisma.gameResult.count({ where: { userId } }),
+      this.prisma.gameResult.aggregate({ where: { userId }, _sum: { score: true } }),
+      this.prisma.gameResult.count({ where: { userId, rank: { lte: 3 } } }),
+    ]);
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const matchesPlayed = matchCount;
+    const lifetimePoints = totalScore._sum.score || 0;
+
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    const weeklyPoints = gameResults
+      .filter((r) => new Date(r.createdAt) >= sevenDaysAgo)
+      .reduce((acc, r) => acc + (r.score || 0), 0);
+
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    const seasonPoints = gameResults
+      .filter((r) => new Date(r.createdAt) >= thirtyDaysAgo)
+      .reduce((acc, r) => acc + (r.score || 0), 0);
+
+    const bestScore = gameResults.reduce((max, r) => Math.max(max, r.score || 0), 0);
+    const bestRank = gameResults.reduce((best, r) => Math.min(best, r.rank || 999), matchesPlayed > 0 ? 999 : 0);
+
+    // Compute rank amongst all players by lifetime points
+    const higherCount = await this.prisma.gameResult.groupBy({
+      by: ['userId'],
+      _sum: { score: true },
+      having: {
+        score: {
+          _sum: {
+            gt: lifetimePoints,
+          },
+        },
+      },
+    });
+    const arenaRank = higherCount.length + 1;
+
+    // Badges computation
+    const badges: Array<{ id: string; name: string; description: string; icon: string; unlocked: boolean }> = [
+      {
+        id: 'CHAMPION_TOP_1',
+        name: 'Vô Địch Đấu Trường',
+        description: 'Đạt Top #1 trong ít nhất một trận đấu live',
+        icon: 'Crown',
+        unlocked: bestRank === 1,
+      },
+      {
+        id: 'STREAK_WARRIOR_3',
+        name: 'Chiến Binh Bền Bỉ',
+        description: 'Duy trì chuỗi tham gia 3 ngày liên tiếp',
+        icon: 'Flame',
+        unlocked: (userStreak?.currentStreak || 0) >= 3 || (userStreak?.longestStreak || 0) >= 3,
+      },
+      {
+        id: 'STREAK_MASTER_7',
+        name: 'Bậc Thầy Kỷ Luật',
+        description: 'Duy trì chuỗi tham gia 7 ngày liên tiếp',
+        icon: 'Award',
+        unlocked: (userStreak?.currentStreak || 0) >= 7 || (userStreak?.longestStreak || 0) >= 7,
+      },
+      {
+        id: 'VETERAN_10_MATCHES',
+        name: 'Đấu Sĩ Kỳ Cựu',
+        description: 'Tham gia thi đấu 10 trận đấu trường trở lên',
+        icon: 'ShieldCheck',
+        unlocked: matchesPlayed >= 10,
+      },
+      {
+        id: 'ACCURACY_SNIPER',
+        name: 'Xạ Thủ Phản Xạ',
+        description: 'Đạt độ chính xác 100% trong một trận đấu hoàn chỉnh',
+        icon: 'Zap',
+        unlocked: gameResults.some((r) => r.accuracy >= 100 && r.totalRounds >= 5),
+      },
+    ];
+
+    return {
+      userId: user.id,
+      displayName: user.displayName || user.email.split('@')[0],
+      avatar: user.avatar || `https://api.dicebear.com/9.x/avataaars-neutral/svg?seed=${user.id}`,
+      englishLevel: user.profile?.englishLevel || 'B1',
+      arenaRank,
+      lifetimePoints,
+      weeklyPoints,
+      seasonPoints,
+      currentStreak: userStreak?.currentStreak || 0,
+      bestStreak: userStreak?.longestStreak || 0,
+      matchesPlayed,
+      topThreeFinishes,
+      bestRank: bestRank === 999 ? 0 : bestRank,
+      bestScore,
+      totalXP: userXP?.totalXP || 0,
+      badges,
+      recentMatches: gameResults.slice(0, 10).map((r) => ({
+        id: r.id,
+        roomCode: r.roomCode,
+        gameMode: r.gameMode,
+        rank: r.rank,
+        score: r.score,
+        correctCount: r.correctCount,
+        totalRounds: r.totalRounds,
+        accuracy: r.accuracy,
+        durationSec: r.durationSec,
+        date: r.date,
+        createdAt: r.createdAt,
+      })),
+    };
+  }
+
 }

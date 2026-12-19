@@ -53,9 +53,10 @@
    KIDS MODULE - CUSTOM SCROLLBAR (THIN, DARK ORANGE)
    ========================================================================== */
 .kids-layout ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 3px;
+  height: 3px;
 }
+.kids-layout { scrollbar-width: thin; }
 .kids-layout ::-webkit-scrollbar-track {
   background: rgba(255, 237, 213, 0.5); /* Light orange track */
   border-radius: 8px;

@@ -314,6 +314,8 @@ export class AuthService {
         email: true,
         displayName: true,
         avatar: true,
+        gender: true,
+        avatarAge: true,
         role: true,
         profile: true,
         streak: true,
@@ -362,6 +364,42 @@ export class AuthService {
             planName: 'Free',
           },
     };
+  }
+
+  async updateProfile(userId: string, input: { displayName?: string; gender?: 'male' | 'female'; avatarAge?: 'child' | 'teen' | 'adult' }) {
+    const data: { displayName?: string; gender?: string; avatarAge?: string; avatar?: string } = {};
+    if (input.displayName !== undefined) {
+      const displayName = input.displayName.trim();
+      if (displayName.length < 2 || displayName.length > 60) {
+        throw new BadRequestException('Tên hiển thị phải từ 2 đến 60 ký tự.');
+      }
+      data.displayName = displayName;
+    }
+    if (input.gender !== undefined) {
+      if (input.gender !== 'male' && input.gender !== 'female') {
+        throw new BadRequestException('Giới tính không hợp lệ.');
+      }
+      data.gender = input.gender;
+    }
+    if (input.avatarAge !== undefined) {
+      if (!['child', 'teen', 'adult'].includes(input.avatarAge)) throw new BadRequestException('Nhóm tuổi không hợp lệ.');
+      data.avatarAge = input.avatarAge;
+    }
+    if (input.gender !== undefined || input.avatarAge !== undefined) {
+      const current = await this.prisma.user.findUnique({ where: { id: userId }, select: { gender: true, avatarAge: true } });
+      const gender = input.gender ?? current?.gender;
+      const avatarAge = input.avatarAge ?? current?.avatarAge ?? 'adult';
+      if (gender === 'male' || gender === 'female') {
+        data.avatar = `/assets/games/awards/player-${gender}-${avatarAge}-avatar.webp`;
+      }
+    }
+    if (!Object.keys(data).length) throw new BadRequestException('Không có thông tin hợp lệ để cập nhật.');
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data,
+      select: { id: true, email: true, displayName: true, avatar: true, gender: true, avatarAge: true },
+    });
+    return { success: true, data: user };
   }
 
   async generateTokens(userId: string, email: string, role: string) {

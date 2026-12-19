@@ -216,7 +216,8 @@ export const GameLobbyPage: React.FC = () => {
         params: roomCategoryTab === 'MY_ROOMS' ? undefined : { languageId },
         signal: controller.signal,
       });
-      const list = res?.data?.data || res?.data || res;
+      let list: any = res;
+      for (let depth = 0; depth < 4 && !Array.isArray(list); depth += 1) list = list?.data;
       if (controller.signal.aborted) return;
       if (!Array.isArray(list)) throw new Error('Danh sách phòng không hợp lệ.');
       setCustomRooms(list);
@@ -575,11 +576,6 @@ export const GameLobbyPage: React.FC = () => {
             // Tab filter
             if (roomCategoryTab === 'LIVE' && !r.isLiveMode) return false;
             if (roomCategoryTab === 'BATTLE' && r.isLiveMode) return false;
-            if (roomCategoryTab === 'MY_ROOMS') {
-              const isMyRoom = user && (r.host?.id === user.id || r.hostUserId === user.id);
-              if (!isMyRoom) return false;
-            }
-
             // Mode filter
             const matchesMode = customRoomFilter === 'ALL' || r.gameMode === customRoomFilter;
 

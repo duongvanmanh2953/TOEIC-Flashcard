@@ -109,6 +109,8 @@ model User {
   passwordHash String
   displayName  String
   avatar       String?
+  gender       String?
+  avatarAge    String?
   timezone     String      @default("Asia/Ho_Chi_Minh")
   locale       String      @default("vi")
   status       UserStatus  @default(ACTIVE)

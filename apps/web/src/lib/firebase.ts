@@ -299,6 +299,12 @@ export function getFirebaseAuth(): Auth {
   return authInstance!;
 }
 
+export async function updateCurrentUserDisplayName(displayName: string): Promise<void> {
+  const user = getFirebaseAuth().currentUser;
+  if (!user) throw new Error('Vui lòng đăng nhập lại để cập nhật tên.');
+  await updateProfile(user, { displayName: displayName.trim() });
+}
+
 export function getFirebaseFirestore(): Firestore {
   const app = getFirebaseApp();
   if (!firestoreInstance && app) {

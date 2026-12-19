@@ -141,7 +141,7 @@ export const CampaignPromotions: React.FC = () => {
         </div>
       </section>}
 
-      <dialog ref={dialogRef} className="campaign-dialog" aria-labelledby="campaign-dialog-title" onCancel={(event) => { event.preventDefault(); dismissPopup(); }}>
+      <dialog ref={dialogRef} className="campaign-dialog" aria-labelledby="campaign-dialog-title" onClick={(event) => { if (event.target === event.currentTarget) dismissPopup(); }} onCancel={(event) => { event.preventDefault(); dismissPopup(); }}>
         {popup && <div className="campaign-dialog-content">
           <button type="button" className="campaign-dialog-close" onClick={dismissPopup} aria-label="Đóng thông báo"><X size={18} /></button>
           {popup.imageUrl && <div className="campaign-dialog-art"><img className="campaign-dialog-image" src={popup.imageUrl} alt="" /><span className="campaign-live-badge"><span /> ĐANG PHÁT SÓNG</span><span className="campaign-art-orbit" aria-hidden="true">✦</span></div>}

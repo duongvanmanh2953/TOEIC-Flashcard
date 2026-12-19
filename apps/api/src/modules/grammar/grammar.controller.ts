@@ -11,10 +11,20 @@ import {
 import { GrammarService, SubmitExerciseDto } from './grammar.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { Public } from '../../common/decorators/public.decorator';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { Role } from '@prisma/client';
 
 @Controller('grammar')
 export class GrammarController {
   constructor(private readonly grammarService: GrammarService) {}
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN, Role.SUPER_ADMIN)
+  @Post('admin/generate/:languageId')
+  generateLanguageCurriculum(@Param('languageId') languageId: string) {
+    return this.grammarService.generateLanguageCurriculum(languageId);
+  }
 
   @Public()
   @Get('categories')

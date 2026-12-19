@@ -107,16 +107,6 @@ export const GrammarMasteryPage: React.FC = () => {
     try {
       setLoading(true);
 
-      // Dedicated Authentic Japanese Grammar Space
-      if (activeLanguage?.id === 'ja') {
-        setCategories(JAPANESE_GRAMMAR_CATEGORIES);
-        setSelectedCategory(JAPANESE_GRAMMAR_CATEGORIES[0]);
-        if (JAPANESE_GRAMMAR_CATEGORIES[0]?.topics?.length > 0) {
-          fetchTopicDetail(JAPANESE_GRAMMAR_CATEGORIES[0].topics[0].id);
-        }
-        return;
-      }
-
       const res: any = await api.get('/grammar/categories', {
         params: { languageId: activeLanguage?.id || 'en' },
       });
@@ -127,6 +117,11 @@ export const GrammarMasteryPage: React.FC = () => {
         if (data[0].topics && data[0].topics.length > 0) {
           fetchTopicDetail(data[0].topics[0].id);
         }
+      } else if (activeLanguage?.id === 'ja') {
+        setCategories(JAPANESE_GRAMMAR_CATEGORIES);
+        setSelectedCategory(JAPANESE_GRAMMAR_CATEGORIES[0]);
+        const firstTopic = JAPANESE_GRAMMAR_CATEGORIES[0]?.topics?.[0];
+        if (firstTopic) fetchTopicDetail(firstTopic.id);
       } else {
         setCategories([]);
         setSelectedCategory(null);

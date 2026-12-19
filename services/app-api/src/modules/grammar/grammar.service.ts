@@ -1,6 +1,7 @@
-import { Injectable, NotFoundException, Logger } from '@nestjs/common';
+import { Injectable, NotFoundException, Logger, BadRequestException, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ENGLISH_GRAMMAR_CURRICULUM } from './english-curriculum.data';
+import { AIService } from '../ai/ai.service';
 
 
 export interface SubmitExerciseDto {
@@ -13,7 +14,102 @@ export interface SubmitExerciseDto {
 export class GrammarService {
   private readonly logger = new Logger(GrammarService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly ai: AIService) {}
+
+  async generateLanguageCurriculum(languageId: string) {
+    const language = languageId.toLowerCase();
+    const names: Record<string, string> = {
+      en: 'English', de: 'German', es: 'Spanish', fr: 'French', zh: 'Chinese (Simplified)',
+      ja: 'Japanese', ko: 'Korean', th: 'Thai', vi: 'Vietnamese', pt: 'Portuguese',
+      it: 'Italian', ru: 'Russian', ar: 'Arabic',
+    };
+    const languageName = names[language];
+    if (!languageName) throw new BadRequestException('Unsupported learning language');
+
+    const existing = await this.prisma.grammarCategory.findMany({ where: { languageId: language }, select: { id: true } });
+    if (existing.length) return { languageId, alreadyExists: true, categoryCount: existing.length };
+
+    const generated = await this.ai.callGemini(
+      `Create a compact, accurate beginner grammar curriculum for ${languageName} for Vietnamese learners. Return JSON only in this shape: {"categories":[{"code":"FOUNDATIONS","title":"...","titleVi":"...","description":"...","topics":[{"title":"...","titleVi":"...","summary":"...","cefrLevel":"A1","rules":[{"title":"...","explanationMd":"...","structuresJson":["..."],"commonMistakes":["..."],"examples":[{"sentence":"...","translation":"Vietnamese translation","breakdownMd":"..."}]}],"exercises":[{"questionText":"...","questionType":"MULTIPLE_CHOICE","options":["...","...","...","..."],"correctAnswer":"...","acceptedAnswers":["..."],"explanation":"...","difficulty":1.5}]}]}]}. Produce 4 ordered categories with 2 topics each, one rule and two authentic target-language examples per topic, plus 3 exercises. Include Vietnamese explanations and translations. Keep levels A1 or A2. Questions and answers must be grammatical and unambiguous. Do not fabricate citations.`,
+      { jsonMode: true, temperature: 0.25 },
+    );
+    if (!generated?.text) throw new ServiceUnavailableException('AI curriculum generation is unavailable.');
+
+    let curriculum: any;
+    try { curriculum = JSON.parse(generated.text); } catch { throw new ServiceUnavailableException('AI returned an invalid curriculum format.'); }
+    if (!Array.isArray(curriculum.categories) || curriculum.categories.length < 1 || curriculum.categories.length > 8) {
+      throw new ServiceUnavailableException('AI returned an invalid curriculum structure.');
+    }
+
+    const validLevels = new Set(['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'ALL']);
+    const created = await this.prisma.$transaction(async (tx) => {
+      const records = [];
+      for (const [categoryIndex, category] of curriculum.categories.entries()) {
+        if (typeof category.title !== 'string' || !category.title.trim() || !Array.isArray(category.topics) || category.topics.length < 1 || category.topics.length > 8) {
+          throw new ServiceUnavailableException('AI returned an invalid topic list.');
+        }
+        for (const topic of category.topics) {
+          if (typeof topic.title !== 'string' || !topic.title.trim() || !Array.isArray(topic.rules) || !topic.rules.length || !Array.isArray(topic.exercises) || !topic.exercises.length) {
+            throw new ServiceUnavailableException('AI returned an incomplete grammar lesson.');
+          }
+          for (const rule of topic.rules) {
+            if (!Array.isArray(rule.examples) || !rule.examples.length || rule.examples.some((example: any) =>
+              typeof example.sentence !== 'string' || !example.sentence.trim() || typeof example.translation !== 'string' || !example.translation.trim())) {
+              throw new ServiceUnavailableException('AI returned a grammar rule without translated examples.');
+            }
+          }
+          for (const exercise of topic.exercises) {
+            const options = Array.isArray(exercise.options) ? exercise.options : [];
+            if (typeof exercise.questionText !== 'string' || !exercise.questionText.trim() || typeof exercise.correctAnswer !== 'string' || !exercise.correctAnswer.trim() ||
+              options.length < 2 || !options.includes(exercise.correctAnswer)) {
+              throw new ServiceUnavailableException('AI returned an invalid grammar exercise.');
+            }
+          }
+        }
+        records.push(await tx.grammarCategory.create({
+          data: {
+            code: `${language.toUpperCase()}_${String(category.code || 'CATEGORY').replace(/[^A-Z0-9_]/gi, '_').toUpperCase()}_${categoryIndex + 1}`.slice(0, 80),
+            title: String(category.title || `${languageName} grammar`),
+            titleVi: String(category.titleVi || 'Ngữ pháp'),
+            description: String(category.description || ''),
+            languageId: language,
+            orderIndex: categoryIndex + 1,
+            topics: { create: category.topics.map((topic: any, topicIndex: number) => ({
+              title: String(topic.title || 'Grammar lesson'),
+              titleVi: String(topic.titleVi || 'Bài học ngữ pháp'),
+              summary: String(topic.summary || ''),
+              cefrLevel: validLevels.has(topic.cefrLevel) ? topic.cefrLevel : 'A1',
+              orderIndex: topicIndex + 1,
+              rules: { create: (Array.isArray(topic.rules) ? topic.rules : []).slice(0, 4).map((rule: any, ruleIndex: number) => ({
+                title: String(rule.title || 'Grammar rule'),
+                explanationMd: String(rule.explanationMd || ''),
+                structuresJson: Array.isArray(rule.structuresJson) ? rule.structuresJson.slice(0, 12) : [],
+                commonMistakes: Array.isArray(rule.commonMistakes) ? rule.commonMistakes.slice(0, 8) : [],
+                orderIndex: ruleIndex + 1,
+                examples: { create: (Array.isArray(rule.examples) ? rule.examples : []).slice(0, 8).map((example: any) => ({
+                  sentence: String(example.sentence || ''),
+                  translation: String(example.translation || ''),
+                  breakdownMd: example.breakdownMd ? String(example.breakdownMd) : undefined,
+                })) },
+              })) },
+              exercises: { create: (Array.isArray(topic.exercises) ? topic.exercises : []).slice(0, 10).map((exercise: any) => ({
+                questionText: String(exercise.questionText || ''),
+                questionType: 'MULTIPLE_CHOICE',
+                options: Array.isArray(exercise.options) ? exercise.options.slice(0, 6) : [],
+                correctAnswer: String(exercise.correctAnswer || ''),
+                acceptedAnswers: Array.isArray(exercise.acceptedAnswers) ? exercise.acceptedAnswers.slice(0, 6) : [String(exercise.correctAnswer || '')],
+                explanation: String(exercise.explanation || ''),
+                difficulty: Math.max(1, Math.min(5, Number(exercise.difficulty) || 1.5)),
+              })) },
+            })) },
+          },
+          select: { id: true },
+        }));
+      }
+      return records;
+    });
+    return { languageId: language, alreadyExists: false, categoryCount: created.length };
+  }
 
   /**
    * Seed default grammar topics if none exist in DB

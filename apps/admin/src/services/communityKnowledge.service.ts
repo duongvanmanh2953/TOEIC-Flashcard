@@ -69,6 +69,27 @@ export interface CommunityFeedQuery {
 }
 
 export const communityKnowledgeService = {
+  async generateGrammarCurriculum(languageId: string): Promise<{ languageId: string; alreadyExists: boolean; categoryCount: number }> {
+    const res = await api.post(`/grammar/admin/generate/${encodeURIComponent(languageId)}`);
+    return extractApiData(res, { languageId, alreadyExists: false, categoryCount: 0 });
+  },
+
+  async generateAdminPost(language: string, topic: string): Promise<{ title: string; content: string; language: string }> {
+    const res = await api.post('/community/admin/generate-post', { language, topic });
+    return extractApiData(res, { title: '', content: '', language });
+  },
+
+  async publishAdminPost(data: {
+    title: string;
+    content: string;
+    language: string;
+    topicId?: string;
+    tags?: string[];
+  }): Promise<CommunityPostItem> {
+    const res = await api.post('/community/admin/posts', data);
+    return extractApiData<CommunityPostItem>(res, res as any);
+  },
+
   // Topics
   async getTopics(): Promise<CommunityTopic[]> {
     const res = await api.get('/community/topics');

@@ -327,7 +327,7 @@ export class GamesService {
       rank: idx + 1,
       userId: r.userId,
       displayName: r.user.displayName || r.user.email.split('@')[0],
-      avatar: r.user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${r.userId}`,
+      avatar: r.user.avatar || `https://api.dicebear.com/9.x/avataaars-neutral/svg?seed=${r.userId}`,
       englishLevel: r.user.profile?.englishLevel || 'B1',
       score: r.score,
       accuracy: r.accuracy,

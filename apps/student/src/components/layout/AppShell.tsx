@@ -5,6 +5,7 @@ import { useAuth, isProUser } from '../../contexts/AuthContext';
 import { useTranslation } from '../../i18n';
 import { useDynamicDocumentTitle } from '../../hooks/useDynamicDocumentTitle';
 import { ModalPortal } from '../common/ModalPortal';
+import { UserAvatar } from '@vocabflow/shared/src/components/arena/UserAvatar';
 import { SwipeToRefresh } from '../common/SwipeToRefresh';
 import {
   LayoutDashboard,
@@ -87,6 +88,7 @@ export const AppShell: React.FC = () => {
   useDynamicDocumentTitle();
   const { activeLanguage, activeProfile, switchLanguage } = useLearningContext();
   const { user, logout, theme, toggleTheme, promptLogin } = useAuth();
+  const profileAvatarGender = user?.gender ?? (localStorage.getItem(`vocabflow_profile_gender:${user?.id || 'guest'}`) as 'male' | 'female' | null);
   const { isUltraEfficient, togglePerformanceMode } = usePerformance();
   const { t } = useTranslation();
 
@@ -95,6 +97,10 @@ export const AppShell: React.FC = () => {
   const mobileMenuScrollRef = useRef<HTMLDivElement | null>(null);
   const [expandedNavSections, setExpandedNavSections] = useState<Record<string, boolean>>({
     'Học': true,
+    'Tài liệu & tiến độ': true,
+    'Luyện thêm': true,
+    'Khám phá': true,
+    'Tài khoản & hỗ trợ': true,
   });
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [supportModalOpen, setSupportModalOpen] = useState(false);
@@ -1083,15 +1089,7 @@ export const AppShell: React.FC = () => {
               title="Bấm để xem hồ sơ cá nhân & Hướng dẫn sử dụng"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className={`w-7 h-7 rounded-full text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs ${
-                  isPro
-                    ? 'bg-amber-500 text-slate-950 font-black'
-                    : isPlus
-                      ? 'bg-cyan-600'
-                      : 'bg-slate-600'
-                }`}>
-                  {user?.displayName?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || 'U'}
-                </div>
+                <UserAvatar src={user?.avatar} name={user?.displayName || user?.email || 'Học viên'} gender={profileAvatarGender} size="sm" className={isPro ? 'ring-2 ring-amber-400' : isPlus ? 'ring-2 ring-cyan-500' : ''} />
                 <div className="min-w-0 truncate">
                   <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
                     {user?.displayName || user?.email?.split('@')[0] || 'Learner'}
@@ -1210,9 +1208,7 @@ export const AppShell: React.FC = () => {
                   className="flex items-center justify-between cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-full bg-slate-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
-                      {user?.displayName?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || 'U'}
-                    </div>
+                    <UserAvatar src={user?.avatar} name={user?.displayName || user?.email || 'Học viên'} gender={profileAvatarGender} size="sm" />
                     <div className="min-w-0 truncate">
                       <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
                         {user?.displayName || user?.email?.split('@')[0] || 'Learner'}
@@ -1646,9 +1642,7 @@ export const AppShell: React.FC = () => {
           {/* Header */}
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-300 font-bold text-base flex items-center justify-center shadow-xs">
-                {user?.displayName?.[0]?.toUpperCase() || 'U'}
-              </div>
+              <UserAvatar src={user?.avatar} name={user?.displayName || 'Học viên'} gender={profileAvatarGender} size="lg" />
               <div>
                 <h3 className="text-lg font-bold text-slate-900 dark:text-white leading-snug">
                   {user?.displayName}

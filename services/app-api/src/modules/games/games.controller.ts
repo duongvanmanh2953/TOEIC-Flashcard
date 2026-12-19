@@ -74,6 +74,40 @@ export class GamesController {
   }
 
   @Public()
+  @Get('user-overview')
+  @ApiOperation({ summary: 'Get public user Arena profile stats' })
+  async getUserOverview(@Query('userId') userId: string) {
+    if (!userId) return null;
+    const overview = await this.gamesService.getUserArenaOverview(userId);
+    return {
+      userId: overview.userId,
+      displayName: overview.displayName,
+      avatar: overview.avatar,
+      englishLevel: overview.englishLevel,
+      arenaRank: overview.arenaRank,
+      lifetimePoints: overview.lifetimePoints,
+      weeklyPoints: overview.weeklyPoints,
+      seasonPoints: overview.seasonPoints,
+      currentStreak: overview.currentStreak,
+      bestStreak: overview.bestStreak,
+      matchesPlayed: overview.matchesPlayed,
+      topThreeFinishes: overview.topThreeFinishes,
+      bestRank: overview.bestRank,
+      bestScore: overview.bestScore,
+      totalXP: overview.totalXP,
+      badges: overview.badges,
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('my-overview')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get authenticated user Arena overview' })
+  async getMyOverview(@Req() req: any) {
+    return this.gamesService.getUserArenaOverview(req.user?.id);
+  }
+
+  @Public()
   @Get('configs')
   @ApiOperation({ summary: 'Get public game mode configs' })
   async getConfigs() {

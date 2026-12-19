@@ -450,9 +450,10 @@ describe('VocabFlow Arena - 3 Independent Areas & Dynamic Backgrounds', () => {
     expect(queryByText('QuizStar')).toBeNull();
     expect(queryByText('Học viên #4')).toBeNull();
 
-    // The winner illustration is a transparent generated cutout with a raised trophy.
-    expect(screen.getByRole('img', { name: 'Ba nữ người chơi đứng trên bục nhận cúp vàng, bạc và đồng' })).toBeDefined();
-    expect(container.innerHTML).toContain('/assets/games/awards/women-winners-podium.png');
+    // The winner artwork carries the embossed laurel podiums; player details stay dynamic HTML.
+    expect(screen.getByRole('img', { name: /vòng nguyệt quế nổi trên từng bục/i })).toBeDefined();
+    expect(container.innerHTML).toContain('/assets/games/awards/podium-laurel-winners.png');
+    expect(screen.getByText('9,500 XP')).toBeDefined();
   });
 
   it('ArenaCommentPanel Top Comment tab filters and sorts correct comments with crowns', () => {
@@ -731,7 +732,9 @@ describe('VocabFlow Arena - 3 Independent Areas & Dynamic Backgrounds', () => {
     expect(screen.getByRole('heading', { name: 'Bảng Vàng' })).toBeDefined();
     const podium = screen.getByRole('list', { name: 'Top 3 Arena Battle' });
     expect(podium.querySelectorAll(':scope > li')).toHaveLength(3);
-    expect(podium.querySelectorAll('.honors-avatar-frame')).toHaveLength(3);
+    expect(podium.querySelectorAll('.honors-podium-player-avatar')).toHaveLength(3);
+    expect(podium.closest('.honors-podium-stage')?.querySelector('.honors-podium-art')?.getAttribute('src'))
+      .toBe('/assets/games/awards/podium-avatar-slots.png');
     expect(podium.querySelector('[data-place="1"] .honors-name')?.textContent).toBe('Minh');
     expect(podium.querySelector('[data-place="2"] .honors-name')?.textContent).toBe('Minh');
     expect(podium.querySelector('[data-place="3"] .honors-name')?.textContent).toBe('Player 3');

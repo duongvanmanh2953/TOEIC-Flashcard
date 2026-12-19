@@ -6,6 +6,7 @@ interface PodiumPlayer {
   rank: number;
   displayName: string;
   avatar?: string | null;
+  gender?: 'male' | 'female' | null;
 }
 
 const places = [
@@ -25,27 +26,26 @@ export function HonorsPodium<T extends PodiumPlayer>({
 }) {
   return (
     <div className="honors-podium-stage">
-      <img className="honors-podium-art" src="/assets/games/awards/podium-3d.png" alt="" aria-hidden="true" />
+      <img className="honors-podium-art" src="/assets/games/awards/podium-avatar-slots.png" alt="" aria-hidden="true" />
       <ol className="honors-podium" aria-label={label}>
-      {places.map(({ rank, label }) => {
-        const player = players.find(entry => entry.rank === rank);
-        return (
-          <li key={rank} data-place={rank}>
-            {player ? (
-              <>
-                <div className="honors-portrait">
-                  <img className="honors-avatar-frame" src="/assets/games/awards/medal-gold.png" alt="" aria-hidden="true" />
-                  <UserAvatar src={player.avatar} name={player.displayName} size={rank === 1 ? "xl" : "lg"} />
-                  {renderFlag?.(player)}
-                </div>
-                <strong className="honors-name" title={player.displayName}>{player.displayName}</strong>
-                <span className="honors-score">{renderScore ? renderScore(player) : scoreLabel(player)}</span>
-              </>
-            ) : <span className="honors-vacant">Chưa có kết quả</span>}
-            <div className="honors-podium-step" aria-label={`${label}, hạng ${rank}`}><span>{rank}</span></div>
-          </li>
-        );
-      })}
+        {places.map(({ rank, label: placeLabel }) => {
+          const player = players.find(entry => entry.rank === rank);
+          return (
+            <li key={rank} data-place={rank}>
+              {player ? (
+                <>
+                  <div className="honors-podium-player-avatar">
+                    <UserAvatar src={player.avatar} name={player.displayName} gender={player.gender} ageGroup="adult" size="md" />
+                    {renderFlag?.(player)}
+                  </div>
+                  <strong className="honors-name" title={player.displayName}>{player.displayName}</strong>
+                  <span className="honors-score">{renderScore ? renderScore(player) : scoreLabel(player)}</span>
+                </>
+              ) : <span className="honors-vacant">Chưa có kết quả</span>}
+              <div className="honors-podium-step" aria-label={`${placeLabel}, hạng ${rank}`}><span>{rank}</span></div>
+            </li>
+          );
+        })}
       </ol>
     </div>
   );

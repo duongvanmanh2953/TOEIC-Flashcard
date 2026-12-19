@@ -15,6 +15,8 @@ import {
   BrainCircuit,
   Star,
   RefreshCw,
+  Plus,
+  Send,
 } from 'lucide-react';
 import {
   communityKnowledgeService,
@@ -48,6 +50,88 @@ export const AdminCommunityModerationPage: React.FC = () => {
   const [exportingAi, setExportingAi] = useState(false);
   const [exportMinScore, setExportMinScore] = useState(0.8);
   const [exportTopicId, setExportTopicId] = useState('');
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [postLanguage, setPostLanguage] = useState('en');
+  const [postTopic, setPostTopic] = useState('Ngữ pháp căn bản');
+  const [postTitle, setPostTitle] = useState('');
+  const [postContent, setPostContent] = useState('');
+  const [postGeneratedByAi, setPostGeneratedByAi] = useState(false);
+  const [generatingPost, setGeneratingPost] = useState(false);
+  const [publishingPost, setPublishingPost] = useState(false);
+  const [generatingCurricula, setGeneratingCurricula] = useState(false);
+  const [curriculumProgress, setCurriculumProgress] = useState('');
+
+  const languageOptions = [
+    ['en', 'English'], ['de', 'Deutsch'], ['es', 'Español'], ['fr', 'Français'],
+    ['zh', '中文'], ['ja', '日本語'], ['ko', '한국어'], ['th', 'ไทย'], ['vi', 'Tiếng Việt'],
+    ['pt', 'Português'], ['it', 'Italiano'], ['ru', 'Русский'], ['ar', 'العربية'],
+  ];
+
+  const handleGenerateCommunityPost = async () => {
+    if (!postTopic.trim()) return;
+    setGeneratingPost(true);
+    try {
+      const result = await communityKnowledgeService.generateAdminPost(postLanguage, postTopic.trim());
+      setPostTitle(result.title);
+      setPostContent(result.content);
+      setPostGeneratedByAi(true);
+    } catch {
+      window.dispatchEvent(new CustomEvent('VOCABFLOW_TOAST', { detail: {
+        type: 'error', title: 'Chưa tạo được bài viết',
+        message: 'Kiểm tra cấu hình AI hoặc thử lại sau.',
+      } }));
+    } finally {
+      setGeneratingPost(false);
+    }
+  };
+
+  const handlePublishAdminPost = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!postTitle.trim() || !postContent.trim()) return;
+    setPublishingPost(true);
+    try {
+      await communityKnowledgeService.publishAdminPost({
+        title: postTitle.trim(), content: postContent.trim(), language: postLanguage,
+        topicId: selectedTopicId || undefined,
+        tags: ['admin-curated', 'language-learning', ...(postGeneratedByAi ? ['ai-generated'] : [])],
+      });
+      setActiveTab('APPROVED');
+      setComposerOpen(false);
+      loadStatsAndTopics();
+      window.dispatchEvent(new CustomEvent('VOCABFLOW_TOAST', { detail: {
+        type: 'success', title: 'Đã đăng bài cộng đồng', message: 'Bài viết đã được xuất bản và gắn nhãn do Admin biên soạn.',
+      } }));
+    } catch {
+      window.dispatchEvent(new CustomEvent('VOCABFLOW_TOAST', { detail: {
+        type: 'error', title: 'Đăng bài thất bại', message: 'Vui lòng kiểm tra nội dung và thử lại.',
+      } }));
+    } finally {
+      setPublishingPost(false);
+    }
+  };
+
+  const handleGenerateAllCurricula = async () => {
+    setGeneratingCurricula(true);
+    let completed = 0;
+    try {
+      for (const [code, name] of languageOptions) {
+        setCurriculumProgress(`Đang xử lý ${name} (${completed + 1}/${languageOptions.length})`);
+        await communityKnowledgeService.generateGrammarCurriculum(code);
+        completed += 1;
+      }
+      setCurriculumProgress(`Đã xử lý đủ ${completed} ngôn ngữ; khóa học đã có được giữ nguyên.`);
+      window.dispatchEvent(new CustomEvent('VOCABFLOW_TOAST', { detail: {
+        type: 'success', title: 'Đã chuẩn bị lộ trình ngữ pháp', message: `Đã xử lý ${completed} ngôn ngữ.`,
+      } }));
+    } catch {
+      setCurriculumProgress(`Đã xử lý ${completed}/${languageOptions.length}; dừng vì AI hoặc API chưa sẵn sàng. Có thể bấm chạy lại để tiếp tục.`);
+      window.dispatchEvent(new CustomEvent('VOCABFLOW_TOAST', { detail: {
+        type: 'error', title: 'Tạo lộ trình chưa hoàn tất', message: 'Kiểm tra cấu hình AI, sau đó chạy lại để tiếp tục các ngôn ngữ còn thiếu.',
+      } }));
+    } finally {
+      setGeneratingCurricula(false);
+    }
+  };
 
   // 1. Fetch Topics & Pending Count Badge
   const loadStatsAndTopics = async () => {
@@ -281,11 +365,19 @@ export const AdminCommunityModerationPage: React.FC = () => {
           <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-1">
             Kiểm Duyệt Bài Viết & Dữ Liệu Huấn Luyện AI
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Duyệt các bài chia sẻ từ vựng, ngữ pháp tiếng Anh và xuất dữ liệu sạch chuẩn JSONL cho VocabFlow AI.
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Kiểm duyệt và biên soạn bài chia sẻ ngữ pháp, từ vựng cho các ngôn ngữ trong VocabFlow.
           </p>
         </div>
 
+        <div className="flex flex-wrap items-center justify-end gap-2">
+        <button type="button" onClick={handleGenerateAllCurricula} disabled={generatingCurricula} className="btn-glass-secondary btn-glass-sm font-bold">
+          {generatingCurricula ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+          <span>{generatingCurricula ? 'Đang tạo giáo trình…' : 'Tạo giáo trình 13 ngôn ngữ'}</span>
+        </button>
+        <button type="button" onClick={() => setComposerOpen((open) => !open)} className="btn-glass-primary btn-glass-sm font-bold">
+          <Plus className="w-3.5 h-3.5" /><span>{composerOpen ? 'Đóng soạn bài' : 'Soạn bài đa ngôn ngữ'}</span>
+        </button>
         {/* AI Dataset Quick Export Card */}
         <div className="p-3 rounded-2xl bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-pink-500/10 border border-indigo-500/20 flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
@@ -308,7 +400,33 @@ export const AdminCommunityModerationPage: React.FC = () => {
             <span>Xuất JSONL</span>
           </button>
         </div>
+        </div>
+        {curriculumProgress && <p className="w-full text-right text-[11px] text-slate-500">{curriculumProgress}</p>}
       </div>
+
+      {composerOpen && <form onSubmit={handlePublishAdminPost} className="space-y-3 rounded-2xl border border-indigo-200 bg-white p-4 dark:border-indigo-900 dark:bg-slate-900">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className="space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">Ngôn ngữ bài viết
+            <select value={postLanguage} onChange={(e) => setPostLanguage(e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-800">
+              {languageOptions.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+            </select>
+          </label>
+          <label className="space-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300 sm:col-span-2">Chủ điểm cần chia sẻ
+            <div className="flex gap-2"><input value={postTopic} onChange={(e) => setPostTopic(e.target.value)} maxLength={160} className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-800" placeholder="Ví dụ: trật tự từ cơ bản" />
+            <button type="button" onClick={handleGenerateCommunityPost} disabled={generatingPost || !postTopic.trim()} className="btn-glass-secondary btn-glass-sm shrink-0 font-bold">
+              {generatingPost ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}<span>Tạo bài</span>
+            </button></div>
+          </label>
+        </div>
+        <input required maxLength={180} value={postTitle} onChange={(e) => setPostTitle(e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white p-2 text-sm font-bold dark:border-slate-700 dark:bg-slate-800" placeholder="Tiêu đề bài chia sẻ" />
+        <textarea required rows={10} maxLength={12000} value={postContent} onChange={(e) => setPostContent(e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white p-3 text-sm leading-6 dark:border-slate-700 dark:bg-slate-800" placeholder="Tạo bài bằng AI hoặc viết nội dung gốc tại đây. Bài sẽ xuất bản với nhãn Admin biên soạn." />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-slate-500">Bài gốc do AI tạo hoặc Admin tự viết. Nội dung AI sẽ có nhãn riêng; hãy rà soát trước khi xuất bản.</p>
+          <button type="submit" disabled={publishingPost || !postTitle.trim() || !postContent.trim()} className="btn-glass-primary btn-glass-sm font-bold">
+            {publishingPost ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}<span>Xuất bản ngay</span>
+          </button>
+        </div>
+      </form>}
 
       {/* Tabs Bar with Pending Badge */}
       <div className="tab-pill-container self-start overflow-x-auto pb-1 scrollbar-none flex-nowrap max-w-full">

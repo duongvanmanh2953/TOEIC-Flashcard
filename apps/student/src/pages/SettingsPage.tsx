@@ -52,9 +52,11 @@ import {
   Loader2,
 } from 'lucide-react';
 import api from '../lib/api';
+import { updateCurrentUserDisplayName } from '../lib/firebase';
+import { UserAvatar } from '@vocabflow/shared/src/components/arena/UserAvatar';
 
 export const SettingsPage: React.FC = () => {
-  const { user, theme, toggleTheme, logout } = useAuth();
+  const { user, theme, toggleTheme, logout, refreshProfile } = useAuth();
   const { locale, setLocale, t } = useTranslation();
   const {
     activeLanguage,
@@ -68,6 +70,37 @@ export const SettingsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'all' | 'languages' | 'appearance' | 'audio_study' | 'security' | 'data'>('all');
   const [showAddLanguageModal, setShowAddLanguageModal] = useState(false);
   const [showResetLanguageModal, setShowResetLanguageModal] = useState(false);
+  const [profileName, setProfileName] = useState(user?.displayName || '');
+  const [profileGender, setProfileGender] = useState<'male' | 'female'>(() =>
+    (localStorage.getItem(`vocabflow_profile_gender:${user?.id || 'guest'}`) as 'male' | 'female') || 'female'
+  );
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileMessage, setProfileMessage] = useState('');
+
+  useEffect(() => setProfileName(user?.displayName || ''), [user?.displayName]);
+  useEffect(() => {
+    setProfileGender(user?.gender || (localStorage.getItem(`vocabflow_profile_gender:${user?.id || 'guest'}`) as 'male' | 'female') || 'female');
+  }, [user?.id, user?.gender]);
+
+  const saveUserProfile = async () => {
+    if (!profileName.trim()) { setProfileMessage('Vui lòng nhập tên hiển thị.'); return; }
+    setProfileSaving(true);
+    try {
+      if (!user?.isAnonymous && user?.id) {
+        await api.patch('/auth/profile', { displayName: profileName.trim(), gender: profileGender });
+        localStorage.setItem(`vocabflow_profile_gender:${user.id}`, profileGender);
+          if (profileName.trim() !== user?.displayName) {
+          try { await updateCurrentUserDisplayName(profileName.trim()); } catch { /* API profile remains authoritative. */ }
+        }
+        await refreshProfile();
+      } else {
+        localStorage.setItem(`vocabflow_profile_gender:${user?.id || 'guest'}`, profileGender);
+      }
+      setProfileMessage('Đã lưu hồ sơ và lựa chọn avatar.');
+    } catch (error: any) {
+      setProfileMessage(error?.message || 'Không thể lưu hồ sơ. Vui lòng thử lại.');
+    } finally { setProfileSaving(false); }
+  };
 
   // Multi-Language Pronunciation & Script preferences
   const [voiceGender, setVoiceGender] = useState<'female' | 'male'>(() => {
@@ -493,6 +526,26 @@ export const SettingsPage: React.FC = () => {
 
       {/* Responsive 2-Column Grid (Tối ưu diện tích màn hình) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        {(activeTab === 'all' || activeTab === 'security') && (
+        <GlassCard variant="liquid" className="overflow-hidden lg:col-span-2">
+          <div>
+            <div className="space-y-5 p-5 sm:p-7">
+              <div><h2 className="text-2xl font-black text-slate-950 dark:text-white">Hồ sơ cá nhân</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Cập nhật tên hiển thị và giới tính để chọn ảnh đại diện.</p></div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="space-y-1.5 text-sm font-semibold text-slate-700 dark:text-slate-200">Tên hiển thị<input value={profileName} onChange={event => setProfileName(event.target.value)} maxLength={60} className="block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-slate-900 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white" /></label>
+                <label className="space-y-1.5 text-sm font-semibold text-slate-700 dark:text-slate-200">Email<input value={user?.email || 'Tài khoản khách'} readOnly className="block min-h-11 w-full rounded-xl border border-slate-300 bg-slate-100 px-3 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300" /><span className="block text-xs font-normal text-slate-500">Email được quản lý bởi phương thức đăng nhập.</span></label>
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                {[['Điểm kinh nghiệm', `${(user?.xp?.totalXP || 0).toLocaleString('vi-VN')} XP`], ['Chuỗi học', `${user?.streak?.currentStreak || 0} ngày`], ['Cấp độ', `Cấp ${user?.xp?.currentLevel || 1}`]].map(([label, value]) => <div key={label} className="rounded-xl border border-amber-200 bg-amber-50/70 px-2 py-3 dark:border-amber-900 dark:bg-amber-950/40"><span className="block text-xs font-semibold text-slate-600 dark:text-slate-300">{label}</span><strong className="mt-1 block text-base font-black text-amber-900 dark:text-amber-200">{value}</strong></div>)}
+              </div>
+              <div className="grid grid-cols-2 items-start gap-3">
+                <fieldset className="space-y-2"><legend className="text-sm font-semibold text-slate-700 dark:text-slate-200">Giới tính</legend><div className="grid grid-cols-2 gap-2">{([{ value: 'female', label: 'Nữ' }, { value: 'male', label: 'Nam' }] as const).map(option => <button key={option.value} type="button" aria-pressed={profileGender === option.value} onClick={() => setProfileGender(option.value)} className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-3 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${profileGender === option.value ? 'border-indigo-600 bg-indigo-50 text-indigo-900 dark:bg-indigo-950 dark:text-indigo-100' : 'border-slate-300 text-slate-700 dark:border-slate-700 dark:text-slate-200'}`}><UserAvatar name={profileName || option.label} gender={option.value} ageGroup="adult" size="sm" />{option.label}</button>)}</div></fieldset>
+              </div>
+              <div className="flex flex-wrap items-center gap-3"><button type="button" onClick={saveUserProfile} disabled={profileSaving} className="min-h-11 rounded-xl bg-indigo-700 px-5 font-bold text-white hover:bg-indigo-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-60">{profileSaving ? 'Đang lưu…' : 'Lưu hồ sơ'}</button>{profileMessage && <p role="status" className="text-sm text-slate-600 dark:text-slate-300">{profileMessage}</p>}</div>
+            </div>
+          </div>
+        </GlassCard>
+        )}
         {/* ========================================================================= */}
         {/* SECTION 0: KHÔNG GIAN NGÔN NGỮ HỌC TẬP (MULTI-LANGUAGE SPACES)           */}
         {/* ========================================================================= */}

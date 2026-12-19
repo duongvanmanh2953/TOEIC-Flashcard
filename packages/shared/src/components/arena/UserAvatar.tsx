@@ -5,6 +5,8 @@ export type UserAvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 export interface UserAvatarProps {
   src?: string | null;
   name?: string;
+  gender?: 'male' | 'female' | null;
+  ageGroup?: 'child' | 'teen' | 'adult' | null;
   size?: UserAvatarSize;
   className?: string;
   badge?: React.ReactNode;
@@ -28,6 +30,7 @@ const INITIALS_GRADIENTS = [
   'from-[#EC4899] to-[#BE185D]',
   'from-[#8B5CF6] to-[#6D28D9]',
 ];
+const DEFAULT_AVATAR = '/assets/games/awards/player-male-adult-avatar.webp';
 
 function getInitials(name: string): string {
   if (!name) return '?';
@@ -52,6 +55,8 @@ function getGradient(name: string): string {
 export const UserAvatar: React.FC<UserAvatarProps> = ({
   src,
   name = 'Người chơi',
+  gender,
+  ageGroup,
   size = 'md',
   className = '',
   badge,
@@ -62,7 +67,15 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
   const initials = getInitials(name);
   const gradient = getGradient(name);
 
-  const hasValidImage = Boolean(src && src !== failedSource);
+  const fallbackSource = gender
+    ? `/assets/games/awards/player-${gender}-${ageGroup || 'adult'}-avatar.webp`
+    : undefined;
+  const imageSource = fallbackSource && fallbackSource !== failedSource
+    ? fallbackSource
+    : src && src !== failedSource
+      ? src
+      : DEFAULT_AVATAR !== failedSource ? DEFAULT_AVATAR : undefined;
+  const hasValidImage = Boolean(imageSource);
 
   return (
     <div
@@ -88,11 +101,11 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
         </div>
         {hasValidImage && (
           <img
-            src={src || undefined}
+            src={imageSource}
             alt={name}
             className="absolute inset-0 w-full h-full object-cover object-center block aspect-square rounded-full"
             loading="lazy"
-            onError={() => setFailedSource(src || undefined)}
+            onError={() => setFailedSource(imageSource)}
           />
         )}
       </div>

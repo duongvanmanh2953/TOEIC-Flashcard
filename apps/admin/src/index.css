@@ -1246,8 +1246,8 @@ a.card-brand-effect {
 
 /* Custom scrollbars */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 3px;
+  height: 3px;
 }
 
 ::-webkit-scrollbar-track {
@@ -1274,7 +1274,7 @@ a.card-brand-effect {
 }
 
 .chat-scrollbar::-webkit-scrollbar {
-  width: 6px;
+  width: 3px;
 }
 
 .chat-scrollbar::-webkit-scrollbar-track {
@@ -1305,8 +1305,8 @@ a.card-brand-effect {
 
 /* WebKit (Chrome, Edge, Safari, Opera) */
 *::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 3px;
+  height: 3px;
 }
 
 *::-webkit-scrollbar-track {

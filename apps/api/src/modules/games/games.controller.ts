@@ -75,10 +75,28 @@ export class GamesController {
 
   @Public()
   @Get('user-overview')
-  @ApiOperation({ summary: 'Get user Arena overview: rank, lifetime points, streak, badges, match history' })
+  @ApiOperation({ summary: 'Get public user Arena profile stats' })
   async getUserOverview(@Query('userId') userId: string) {
     if (!userId) return null;
-    return this.gamesService.getUserArenaOverview(userId);
+    const overview = await this.gamesService.getUserArenaOverview(userId);
+    return {
+      userId: overview.userId,
+      displayName: overview.displayName,
+      avatar: overview.avatar,
+      englishLevel: overview.englishLevel,
+      arenaRank: overview.arenaRank,
+      lifetimePoints: overview.lifetimePoints,
+      weeklyPoints: overview.weeklyPoints,
+      seasonPoints: overview.seasonPoints,
+      currentStreak: overview.currentStreak,
+      bestStreak: overview.bestStreak,
+      matchesPlayed: overview.matchesPlayed,
+      topThreeFinishes: overview.topThreeFinishes,
+      bestRank: overview.bestRank,
+      bestScore: overview.bestScore,
+      totalXP: overview.totalXP,
+      badges: overview.badges,
+    };
   }
 
   @UseGuards(JwtAuthGuard)

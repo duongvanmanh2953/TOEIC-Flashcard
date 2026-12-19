@@ -55,7 +55,7 @@ export function getSystemPresetRooms(languageId: string = 'en') {
       host: {
         id: `coach_${lang}`,
         displayName: meta.coach,
-        avatar: `https://api.dicebear.com/7.x/bottts/svg?seed=vocabflow_${lang}`,
+        avatar: `https://api.dicebear.com/9.x/avataaars-neutral/svg?seed=vocabflow_${lang}`,
       },
       participants: [],
     },
@@ -79,7 +79,7 @@ export function getSystemPresetRooms(languageId: string = 'en') {
       host: {
         id: `coach_${lang}_survival`,
         displayName: `${meta.name} Arena Master`,
-        avatar: `https://api.dicebear.com/7.x/bottts/svg?seed=survival_${lang}`,
+        avatar: `https://api.dicebear.com/9.x/avataaars-neutral/svg?seed=survival_${lang}`,
       },
       participants: [],
     },
@@ -103,7 +103,7 @@ export function getSystemPresetRooms(languageId: string = 'en') {
       host: {
         id: `coach_${lang}_duel`,
         displayName: `${meta.name} Duel Arbiter`,
-        avatar: `https://api.dicebear.com/7.x/bottts/svg?seed=duel_${lang}`,
+        avatar: `https://api.dicebear.com/9.x/avataaars-neutral/svg?seed=duel_${lang}`,
       },
       participants: [],
     },
@@ -127,7 +127,7 @@ export function getSystemPresetRooms(languageId: string = 'en') {
       host: {
         id: `coach_${lang}_team`,
         displayName: `${meta.name} Commander`,
-        avatar: `https://api.dicebear.com/7.x/bottts/svg?seed=team_${lang}`,
+        avatar: `https://api.dicebear.com/9.x/avataaars-neutral/svg?seed=team_${lang}`,
       },
       participants: [],
     },
@@ -151,7 +151,7 @@ export function getSystemPresetRooms(languageId: string = 'en') {
       host: {
         id: `coach_${lang}_rush`,
         displayName: `${meta.name} Rush Host`,
-        avatar: `https://api.dicebear.com/7.x/bottts/svg?seed=rush_${lang}`,
+        avatar: `https://api.dicebear.com/9.x/avataaars-neutral/svg?seed=rush_${lang}`,
       },
       participants: [],
     },
@@ -175,7 +175,7 @@ export function getSystemPresetRooms(languageId: string = 'en') {
       host: {
         id: `coach_${lang}_boss`,
         displayName: `${meta.name} Grandmaster`,
-        avatar: `https://api.dicebear.com/7.x/bottts/svg?seed=boss_${lang}`,
+        avatar: `https://api.dicebear.com/9.x/avataaars-neutral/svg?seed=boss_${lang}`,
       },
       participants: [],
     },
@@ -199,7 +199,7 @@ export function getSystemPresetRooms(languageId: string = 'en') {
       host: {
         id: `coach_${lang}_final`,
         displayName: `${meta.name} Arena Host`,
-        avatar: `https://api.dicebear.com/7.x/bottts/svg?seed=final_${lang}`,
+        avatar: `https://api.dicebear.com/9.x/avataaars-neutral/svg?seed=final_${lang}`,
       },
       participants: [],
     },

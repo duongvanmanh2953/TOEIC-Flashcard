@@ -24,6 +24,8 @@ import {
   User,
   ShieldCheck,
   ExternalLink,
+  LayoutGrid,
+  List,
 } from 'lucide-react';
 import {
   communityKnowledgeService,
@@ -59,6 +61,7 @@ export const CommunityKnowledgeFeedPage: React.FC = () => {
   const [isLoadingInitial, setIsLoadingInitial] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isError, setIsError] = useState(false);
+  const [feedView, setFeedView] = useState<'grid' | 'list'>('grid');
 
   // Search debounce ref & request sequence to eliminate race conditions
   const searchTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -267,167 +270,7 @@ export const CommunityKnowledgeFeedPage: React.FC = () => {
     } catch (_) {}
   };
 
-  return (
-    <div className="w-full w-full mx-auto space-y-6 animate-fade-in pb-16">
-      {/* Top Banner / Hero Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800/80 pb-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-indigo-500/20 to-purple-500/20 text-indigo-600 dark:text-indigo-400 text-xs font-black uppercase tracking-wider border border-indigo-500/30">
-                Tri thức tiếng Anh
-              </span>
-              <span className="flex items-center gap-1 text-xs text-amber-500 font-bold">
-                <Flame className="w-3.5 h-3.5 fill-current" /> Cộng đồng sôi nổi
-              </span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight mt-1.5">
-              Community Knowledge Hub
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-xl">
-              Nơi giao lưu, giải thích ngữ pháp chuyên sâu, chia sẻ mẹo làm bài thi TOEIC & từ vựng tiếng Anh học thuật được kiểm duyệt.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <button
-              onClick={() => {
-                if (!user) {
-                  promptLogin('Đăng nhập để xem các bài viết bạn đã lưu');
-                  return;
-                }
-                navigate('/community-knowledge/saved');
-              }}
-              className="btn-glass-secondary btn-glass-sm font-bold"
-            >
-              <Bookmark className="w-3.5 h-3.5" />
-              <span>Đã lưu</span>
-            </button>
-
-            <button
-              onClick={() => {
-                if (!user) {
-                  promptLogin('Đăng nhập để xem danh sách bài viết của bạn');
-                  return;
-                }
-                navigate('/community-knowledge/my-posts');
-              }}
-              className="btn-glass-secondary btn-glass-sm font-bold"
-            >
-              <User className="w-3.5 h-3.5" />
-              <span>Bài của tôi</span>
-            </button>
-
-            <button
-              onClick={() => {
-                if (!user) {
-                  promptLogin('Đăng nhập để chia sẻ bài viết kiến thức mới');
-                  return;
-                }
-                navigate('/community-knowledge/new');
-              }}
-              className="btn-glass-primary btn-glass-sm font-bold shadow-md shadow-indigo-500/25"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Đăng bài mới</span>
-            </button>
-          </div>
-        </div>
-      {/* Main Container: Topic Filter Bar & Feed */}
-      <div className="space-y-5">
-        {/* 1. Horizontal Topic Tabs Carousel */}
-        <div className="tab-pill-container self-start overflow-x-auto pb-1 scrollbar-none flex-nowrap max-w-full">
-          <button
-            onClick={() => setSelectedTopicId('')}
-            className={`tab-pill ${!selectedTopicId ? 'tab-pill-active' : ''}`}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Tất cả chủ đề</span>
-          </button>
-
-          {topics.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setSelectedTopicId(t.id)}
-              className={`tab-pill ${selectedTopicId === t.id ? 'tab-pill-active' : ''}`}
-            >
-              <span
-                className="w-2 h-2 rounded-full shrink-0"
-                style={{ backgroundColor: t.color || '#6366f1' }}
-              />
-              <span>{t.name}</span>
-              {t.postCount > 0 && (
-                <span className="tab-pill-badge">
-                  {t.postCount}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-
-        {/* 2. Search & Sort Controls */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
-          {/* Search Box */}
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              placeholder="Tìm kiếm kiến thức, ngữ pháp, TOEIC Part 5, collocations..."
-              className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200 focus:outline-hidden focus:border-indigo-500"
-            />
-            {keyword && (
-              <button
-                onClick={() => setKeyword('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold"
-              >
-                ×
-              </button>
-            )}
-          </div>
-
-          {/* Sort Selector */}
-          <div className="flex items-center gap-2 shrink-0">
-            <FilterSelect
-              value={sortBy}
-              onChange={(val) => setSortBy(val as any)}
-              icon={ArrowUpDown}
-              options={[
-                { value: 'latest', label: 'Mới nhất' },
-                { value: 'popular', label: 'Nhiều lượt thích nhất' },
-                { value: 'trending', label: 'Thịnh hành (Trending)' },
-                { value: 'most_discussed', label: 'Thảo luận nhiều nhất' },
-                { value: 'most_saved', label: 'Lưu nhiều nhất' },
-              ]}
-              size="sm"
-            />
-
-            {selectedTag && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 text-xs font-bold border border-indigo-200 dark:border-indigo-800">
-                #{selectedTag}
-                <button onClick={() => setSelectedTag(null)} className="font-bold ml-1">
-                  ×
-                </button>
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* 3. Virtualized Knowledge Feed (Infinite Scroll + Windowing) */}
-        <div className="flex-1 min-h-[500px]">
-          <VirtualScrollList<CommunityPostItem>
-            items={posts}
-            itemKey={(item) => item.id}
-            estimatedItemHeight={195}
-            hasMore={hasMore}
-            isLoadingInitial={isLoadingInitial}
-            isLoadingMore={isLoadingMore}
-            isError={isError}
-            onLoadMore={handleLoadMore}
-            onRetry={() => fetchFeed(true)}
-            containerClassName="h-[calc(100vh-280px)] px-1"
-            contentClassName="pb-4"
-            renderItem={(item) => (
+  const renderPost = (item: CommunityPostItem) => (
               <article
                 onClick={() => navigate(`/community-knowledge/${item.id}`)}
                 className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800/90 hover:border-indigo-500/50 hover:shadow-lg hover:shadow-indigo-500/5 transition-all duration-200 cursor-pointer space-y-3 mb-3 group"
@@ -573,8 +416,185 @@ export const CommunityKnowledgeFeedPage: React.FC = () => {
                   </div>
                 </div>
               </article>
+  );
+
+  return (
+    <div className="w-full w-full mx-auto space-y-6 animate-fade-in pb-16">
+      {/* Top Banner / Hero Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800/80 pb-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-indigo-500/20 to-purple-500/20 text-indigo-600 dark:text-indigo-400 text-xs font-black uppercase tracking-wider border border-indigo-500/30">
+                Tri thức tiếng Anh
+              </span>
+              <span className="flex items-center gap-1 text-xs text-amber-500 font-bold">
+                <Flame className="w-3.5 h-3.5 fill-current" /> Cộng đồng sôi nổi
+              </span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight mt-1.5">
+              Community Knowledge Hub
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-xl">
+              Nơi giao lưu, giải thích ngữ pháp chuyên sâu, chia sẻ mẹo làm bài thi TOEIC & từ vựng tiếng Anh học thuật được kiểm duyệt.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <button
+              onClick={() => {
+                if (!user) {
+                  promptLogin('Đăng nhập để xem các bài viết bạn đã lưu');
+                  return;
+                }
+                navigate('/community-knowledge/saved');
+              }}
+              className="btn-glass-secondary btn-glass-sm font-bold"
+            >
+              <Bookmark className="w-3.5 h-3.5" />
+              <span>Đã lưu</span>
+            </button>
+
+            <button
+              onClick={() => {
+                if (!user) {
+                  promptLogin('Đăng nhập để xem danh sách bài viết của bạn');
+                  return;
+                }
+                navigate('/community-knowledge/my-posts');
+              }}
+              className="btn-glass-secondary btn-glass-sm font-bold"
+            >
+              <User className="w-3.5 h-3.5" />
+              <span>Bài của tôi</span>
+            </button>
+
+            <button
+              onClick={() => {
+                if (!user) {
+                  promptLogin('Đăng nhập để chia sẻ bài viết kiến thức mới');
+                  return;
+                }
+                navigate('/community-knowledge/new');
+              }}
+              className="btn-glass-primary btn-glass-sm font-bold shadow-md shadow-indigo-500/25"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Đăng bài mới</span>
+            </button>
+          </div>
+        </div>
+      {/* Main Container: Topic Filter Bar & Feed */}
+      <div className="space-y-5">
+        {/* 1. Horizontal Topic Tabs Carousel */}
+        <div className="tab-pill-container self-start overflow-x-auto pb-1 scrollbar-none flex-nowrap max-w-full">
+          <button
+            onClick={() => setSelectedTopicId('')}
+            className={`tab-pill ${!selectedTopicId ? 'tab-pill-active' : ''}`}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Tất cả chủ đề</span>
+          </button>
+
+          {topics.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setSelectedTopicId(t.id)}
+              className={`tab-pill ${selectedTopicId === t.id ? 'tab-pill-active' : ''}`}
+            >
+              <span
+                className="w-2 h-2 rounded-full shrink-0"
+                style={{ backgroundColor: t.color || '#6366f1' }}
+              />
+              <span>{t.name}</span>
+              {t.postCount > 0 && (
+                <span className="tab-pill-badge">
+                  {t.postCount}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        {/* 2. Search & Sort Controls */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+          {/* Search Box */}
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="Tìm kiếm kiến thức, ngữ pháp, TOEIC Part 5, collocations..."
+              className="w-full h-11 pl-9 pr-8 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200 focus:outline-hidden focus:border-indigo-500"
+            />
+            {keyword && (
+              <button
+                onClick={() => setKeyword('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold"
+              >
+                ×
+              </button>
             )}
-          />
+          </div>
+
+          {/* Sort Selector and feed layout */}
+          <div className="flex items-center gap-2 shrink-0">
+            <FilterSelect
+              value={sortBy}
+              onChange={(val) => setSortBy(val as any)}
+              icon={ArrowUpDown}
+              options={[
+                { value: 'latest', label: 'Mới nhất' },
+                { value: 'popular', label: 'Nhiều lượt thích nhất' },
+                { value: 'trending', label: 'Thịnh hành (Trending)' },
+                { value: 'most_discussed', label: 'Thảo luận nhiều nhất' },
+                { value: 'most_saved', label: 'Lưu nhiều nhất' },
+              ]}
+              size="md"
+            />
+            <div className="flex rounded-xl border border-slate-200 dark:border-slate-700 p-0.5" role="group" aria-label="Cách hiển thị bài viết">
+              <button type="button" onClick={() => setFeedView('grid')} aria-pressed={feedView === 'grid'} aria-label="Ô lưới" className={`min-h-11 min-w-11 rounded-lg grid place-items-center ${feedView === 'grid' ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300' : 'text-slate-500'}`}><LayoutGrid size={17} /></button>
+              <button type="button" onClick={() => setFeedView('list')} aria-pressed={feedView === 'list'} aria-label="Danh sách" className={`min-h-11 min-w-11 rounded-lg grid place-items-center ${feedView === 'list' ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300' : 'text-slate-500'}`}><List size={17} /></button>
+            </div>
+
+            {selectedTag && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 text-xs font-bold border border-indigo-200 dark:border-indigo-800">
+                #{selectedTag}
+                <button onClick={() => setSelectedTag(null)} className="font-bold ml-1">
+                  ×
+                </button>
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* 3. Virtualized Knowledge Feed (Infinite Scroll + Windowing) */}
+        <div className="flex-1 min-h-[500px]">
+          {feedView === 'grid' ? (
+            <div className="h-[calc(100vh-280px)] overflow-y-auto overscroll-contain px-1" onScroll={(event) => {
+              const el = event.currentTarget;
+              if (el.scrollHeight - el.scrollTop - el.clientHeight < 350 && hasMore && !isLoadingMore && !isLoadingInitial) handleLoadMore();
+            }}>
+              {isLoadingInitial && posts.length === 0 ? <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">{Array.from({length:6}, (_, i) => <div key={i} className="h-44 animate-pulse rounded-3xl bg-slate-200/60 dark:bg-slate-800/60" />)}</div> :
+                isError && posts.length === 0 ? <div className="p-8 text-center"><p className="text-sm font-bold">Không tải được bảng tin.</p><button onClick={() => fetchFeed(true)} className="mt-3 min-h-11 px-4 rounded-xl bg-indigo-600 text-white">Thử lại</button></div> :
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">{posts.map(post => <div key={post.id}>{renderPost(post)}</div>)}</div>}
+              {isLoadingMore && <p className="py-4 text-center text-sm">Đang tải thêm...</p>}
+              {hasMore && <button type="button" onClick={handleLoadMore} disabled={isLoadingMore} className="my-4 min-h-11 w-full rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold">Tải thêm bài viết</button>}
+            </div>
+          ) : <VirtualScrollList<CommunityPostItem>
+            items={posts}
+            itemKey={(item) => item.id}
+            estimatedItemHeight={195}
+            hasMore={hasMore}
+            isLoadingInitial={isLoadingInitial}
+            isLoadingMore={isLoadingMore}
+            isError={isError}
+            onLoadMore={handleLoadMore}
+            onRetry={() => fetchFeed(true)}
+            containerClassName="h-[calc(100vh-280px)] px-1"
+            contentClassName="pb-4"
+            renderItem={renderPost}
+          />}
         </div>
       </div>
     </div>

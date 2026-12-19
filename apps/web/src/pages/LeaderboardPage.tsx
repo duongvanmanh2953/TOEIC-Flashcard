@@ -28,6 +28,8 @@ interface LeaderboardItem {
   userId: string;
   displayName: string;
   avatar?: string | null;
+  gender?: 'male' | 'female' | null;
+  avatarAge?: 'child' | 'teen' | 'adult' | null;
   englishLevel?: string;
   score?: number;
   bestStreak?: number;
@@ -78,6 +80,7 @@ const categories = [
 
 type Category = typeof categories[number]['id'];
 type Period = 'daily' | 'weekly' | 'all-time';
+type UserBadge = string | { id: string; name: string; unlocked: boolean };
 
 const periods: { id: Period; label: string }[] = [
   { id: 'daily', label: 'Hôm nay' },
@@ -96,7 +99,6 @@ const modes = [
 ];
 
 const formatScore = (value?: number) => value?.toLocaleString('vi-VN') ?? '–';
-
 export const LeaderboardPage: React.FC = () => {
   const { user } = useAuth();
   const userId = user?.id;
@@ -109,9 +111,11 @@ export const LeaderboardPage: React.FC = () => {
   const [livePage, setLivePage] = useState(1);
   const [userOverview, setUserOverview] = useState<any>(null);
   const [showHistory, setShowHistory] = useState(false);
+  const [viewedPlayer, setViewedPlayer] = useState<LeaderboardItem | null>(null);
+  const [viewedOverview, setViewedOverview] = useState<any>(null);
   const [board, setBoard] = useState<{
     key: string; items: LeaderboardItem[]; podium: LeaderboardItem[];
-    rank?: { rank: number; score?: number }; error?: boolean; pageCount?: number;
+    rank?: { rank: number; score?: number }; error?: boolean; pageCount?: number; demo?: boolean;
   }>();
 
   const category = categories.find(entry => entry.id === activeTab)!;
@@ -130,10 +134,20 @@ export const LeaderboardPage: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
+    setViewedOverview(null);
+    if (viewedPlayer) {
+      api.get(`/games/user-overview?${new URLSearchParams({ userId: viewedPlayer.userId })}`)
+        .then(({ data }) => { if (!cancelled) setViewedOverview(data?.data ?? data); })
+        .catch(() => { if (!cancelled) setViewedOverview({ error: true }); });
+    }
+    return () => { cancelled = true; };
+  }, [viewedPlayer?.userId]);
+
+  useEffect(() => {
+    let cancelled = false;
     setUserOverview(null);
     if (userId) {
-      const query = new URLSearchParams({ userId });
-      api.get(`/games/user-overview?${query}`).then(({ data }) => {
+      api.get('/games/my-overview').then(({ data }) => {
         if (!cancelled) setUserOverview(data?.data ?? data);
       }).catch(() => {});
     }
@@ -220,9 +234,6 @@ export const LeaderboardPage: React.FC = () => {
                 onChange={value => changePeriod(value as Period)}
                 options={availablePeriods.map(({ id, label }) => ({ value: id, label }))} size="sm"
                 buttonClassName="honors-select-button" />
-              {availablePeriods.map(({ id, label }) => (
-                <button className="honors-period-button" type="button" key={id} aria-pressed={timeframe === id} onClick={() => changePeriod(id)}>{label}</button>
-              ))}
             </>
           )}
         </div>
@@ -269,12 +280,13 @@ export const LeaderboardPage: React.FC = () => {
                         </td>
                         <th scope="row" className="py-2 pr-2 text-left font-semibold">
                           <div className="flex items-center gap-2">
-                            <UserAvatar src={item.avatar} name={item.displayName} size="md" />
+                            <button type="button" onClick={() => setViewedPlayer(item)} className="min-h-11 min-w-11 shrink-0 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" aria-label={`Xem hồ sơ ${item.displayName}`}>
+                              <UserAvatar src={item.avatar} name={item.displayName} gender={item.gender} ageGroup="adult" size="md" />
+                            </button>
                             <div className="min-w-0">
-                              <span className="flex items-center gap-1.5">
-                                <span className="min-w-0 truncate" title={item.displayName}>{item.displayName}</span>
+                              <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-snug">
+                                <span className="min-w-0 max-w-full truncate" title={item.displayName}>{item.displayName}</span>
                                 {item.countryCode && <CountryFlag countryCode={item.countryCode} size="xs" />}
-                                {isMe && <small className="text-[var(--honors-gold)]">Bạn</small>}
                                 {item.isFairPlayVerified && <ShieldCheck size={14} className="shrink-0 text-emerald-300" aria-label="Fair Play" />}
                               </span>
                               <span className="block break-words text-xs font-normal text-[var(--honors-muted)]">
@@ -331,17 +343,17 @@ export const LeaderboardPage: React.FC = () => {
               {/* Profile summary row */}
               <div className="flex items-center gap-3 py-3">
                 <div className="relative shrink-0">
-                  <UserAvatar src={user?.avatar || userOverview?.avatar} name={user?.displayName || 'Khách'} size="lg" />
+                  <UserAvatar src={user?.avatar || userOverview?.avatar} name={user?.displayName || 'Khách'} gender={user?.gender} ageGroup="adult" size="md" />
                   <span className="absolute -bottom-1 -right-1 px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 font-black text-[9px] shadow">
                     #{userOverview?.arenaRank || '–'}
                   </span>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h3 className="font-black text-sm text-[var(--honors-ink)] truncate">
+                  <h3 className="font-black text-[.9rem] text-[var(--honors-ink)] truncate">
                     {user?.displayName || 'Đấu Sĩ Khách'}
                   </h3>
-                  <div className="flex items-center gap-2 text-xs text-[var(--honors-muted)]">
-                    <span>Hạng Đấu trường <b className="text-[var(--honors-gold)] font-black">#{userOverview?.arenaRank ?? '–'}</b></span>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--honors-muted)] leading-relaxed">
+                    <span className="min-w-0">Hạng Đấu trường <b className="text-[var(--honors-gold)] font-black">#{userOverview?.arenaRank ?? '–'}</b></span>
                   </div>
                 </div>
               </div>
@@ -378,19 +390,27 @@ export const LeaderboardPage: React.FC = () => {
               {/* Badges preview */}
               {userOverview?.badges && userOverview.badges.length > 0 && (
                 <div className="pt-2.5 flex flex-wrap items-center gap-1.5">
-                  {userOverview.badges.slice(0, 3).map((bKey: string) => {
-                    const badge = BADGE_MAP[bKey] || { label: bKey, icon: Star, color: 'bg-slate-800 text-slate-300' };
-                    const IconC = badge.icon;
-                    return (
-                      <span
-                        key={bKey}
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold border ${badge.color}`}
-                      >
-                        <IconC className="w-2.5 h-2.5" />
-                        <span>{badge.label}</span>
-                      </span>
-                    );
-                  })}
+                  {(userOverview.badges as UserBadge[])
+                    .filter(badge => typeof badge === 'string' || badge.unlocked)
+                    .slice(0, 3)
+                    .map(badgeRecord => {
+                      const bKey = typeof badgeRecord === 'string' ? badgeRecord : badgeRecord.id;
+                      const badge = BADGE_MAP[bKey] || {
+                        label: typeof badgeRecord === 'string' ? badgeRecord : badgeRecord.name,
+                        icon: Star,
+                        color: 'bg-slate-800 text-slate-300',
+                      };
+                      const IconC = badge.icon;
+                      return (
+                        <span
+                          key={bKey}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold border ${badge.color}`}
+                        >
+                          <IconC className="w-2.5 h-2.5" />
+                          <span>{badge.label}</span>
+                        </span>
+                      );
+                    })}
                 </div>
               )}
             </div>
@@ -426,6 +446,26 @@ export const LeaderboardPage: React.FC = () => {
             )}
           </div>
         </div>
+      {viewedPlayer && (
+        <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/70 p-4" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setViewedPlayer(null); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="public-profile-title" className="w-full max-w-lg rounded-2xl border border-[var(--honors-line)] bg-[var(--honors-panel)] p-5 shadow-2xl">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3"><UserAvatar src={viewedPlayer.avatar} name={viewedPlayer.displayName} gender={viewedPlayer.gender} ageGroup="adult" size="md" /><div className="min-w-0"><h2 id="public-profile-title" className="truncate text-lg font-bold">{viewedPlayer.displayName}</h2><p className="text-sm text-[var(--honors-muted)]">Hồ sơ thành tích công khai</p></div></div>
+              <button type="button" onClick={() => setViewedPlayer(null)} className="min-h-11 min-w-11 rounded-lg border border-[var(--honors-line)]" aria-label="Đóng hồ sơ">×</button>
+            </div>
+            {viewedOverview?.error ? <p role="alert" className="mt-4">Không tải được hồ sơ.</p> : !viewedOverview ? <p role="status" className="mt-4">Đang tải thông tin…</p> : <div className="mt-5 grid grid-cols-2 gap-3 text-center text-sm">
+              <div className="rounded-xl border border-[var(--honors-line)] p-3"><span className="block text-[var(--honors-muted)]">Điểm Đấu trường</span><b>{formatScore(viewedOverview.lifetimePoints)} XP</b></div>
+              <div className="rounded-xl border border-[var(--honors-line)] p-3"><span className="block text-[var(--honors-muted)]">Điểm học tập</span><b>{formatScore(viewedOverview.totalXP)} XP</b></div>
+              <div className="rounded-xl border border-[var(--honors-line)] p-3"><span className="block text-[var(--honors-muted)]">Chuỗi hiện tại</span><b>{viewedOverview.currentStreak ?? 0} ngày</b></div>
+              <div className="rounded-xl border border-[var(--honors-line)] p-3"><span className="block text-[var(--honors-muted)]">Chuỗi dài nhất</span><b>{viewedOverview.bestStreak ?? 0} ngày</b></div>
+              <div className="rounded-xl border border-[var(--honors-line)] p-3"><span className="block text-[var(--honors-muted)]">Top 3</span><b>{viewedOverview.topThreeFinishes ?? 0} lần</b></div>
+              <div className="rounded-xl border border-[var(--honors-line)] p-3"><span className="block text-[var(--honors-muted)]">Số trận</span><b>{viewedOverview.matchesPlayed ?? 0}</b></div>
+              <div className="rounded-xl border border-[var(--honors-line)] p-3"><span className="block text-[var(--honors-muted)]">Thứ hạng cao nhất</span><b>{viewedOverview.bestRank ? `#${viewedOverview.bestRank}` : '—'}</b></div>
+              <div className="col-span-2 rounded-xl border border-[var(--honors-line)] p-3"><span className="block text-[var(--honors-muted)]">Trình độ CEFR</span><b>{viewedOverview.englishLevel || '—'}</b></div>
+            </div>}
+          </section>
+        </div>
+      )}
       </div>
     </div>
   );

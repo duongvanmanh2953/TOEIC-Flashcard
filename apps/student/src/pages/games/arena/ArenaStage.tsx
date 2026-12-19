@@ -38,6 +38,8 @@ export interface ArenaPlayer {
   displayName: string;
   score: number;
   avatar?: string;
+  gender?: 'male' | 'female' | null;
+  avatarAge?: 'child' | 'teen' | 'adult' | null;
   rank?: number;
   isCurrentUser?: boolean;
   username?: string;
@@ -308,7 +310,7 @@ export function ArenaRanking({
         {(ownPlayer ? [...leaders, ownPlayer] : leaders).map((player, index) => (
           <RankingRow key={player.userId} player={player} rank={player.rank ?? index + 1}>
             <ArenaPlace rank={player.rank ?? index + 1} />
-            <UserAvatar src={player.avatar} name={player.displayName} size="sm" className="tournament-ranking-avatar" />
+            <UserAvatar src={player.avatar} name={player.displayName} gender={player.gender} ageGroup={player.avatarAge} size="sm" className="tournament-ranking-avatar" />
             <span className="arena-player-details">
               <b className="arena-player-name" title={player.displayName}>
                 {player.username ? `@${player.username}` : player.displayName}

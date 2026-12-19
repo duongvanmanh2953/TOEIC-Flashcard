@@ -39,6 +39,8 @@ export interface ArenaBangVangCeremonyProps {
   onNextMatchNow?: () => void;
 }
 
+const CEREMONY_PODIUM_ORDER = [2, 1, 3] as const;
+
 /**
  * Ceremony Avatar: Uses real photo if available; otherwise falls back to a stylish letter initial avatar.
  */
@@ -483,206 +485,43 @@ export const ArenaBangVangCeremony: React.FC<ArenaBangVangCeremonyProps> = ({
       </div>
 
       {/* ======================================================== */}
-      {/* 2. GRAND GOLDEN TROPHY CUP CENTERPIECE                    */}
+      {/* 2. THREE WINNERS ON EMBOSSED LAUREL PODIUMS              */}
       {/* ======================================================== */}
-      <div className="relative z-10 -mt-1 flex flex-col items-center">
-        <img className="ceremony-winner-art" src="/assets/games/awards/women-winners-podium.png" alt="Ba nữ người chơi đứng trên bục nhận cúp vàng, bạc và đồng" />
+      <div className="ceremony-winner-scene relative z-10 -mt-1 mx-auto">
+        <img
+          className="ceremony-winner-art"
+          src="/assets/games/awards/podium-laurel-winners.png"
+          alt="Ba người chiến thắng vui vẻ đứng trên bục, cầm cúp và huy chương; vòng nguyệt quế nổi trên từng bục"
+        />
+        {CEREMONY_PODIUM_ORDER.map((rank) => {
+          const player = rank === 1 ? p1 : rank === 2 ? p2 : p3;
+          return (
+            <div key={rank} className={`ceremony-winner-data ceremony-winner-data--${rank}`}>
+              {player ? (
+                <>
+                  <div className="ceremony-winner-avatar">
+                    <CeremonyAvatar avatar={player.avatar} displayName={player.displayName} />
+                  </div>
+                  <div className="ceremony-winner-caption" title={`${player.displayName} · ${player.score.toLocaleString()} XP`}>
+                    <span className="ceremony-winner-name-row">
+                      {player.countryCode && <CountryFlag countryCode={player.countryCode} size="xs" />}
+                      <span className="ceremony-winner-name">{player.displayName}</span>
+                    </span>
+                    <span className="ceremony-winner-score">{player.score.toLocaleString()} XP</span>
+                  </div>
+                </>
+              ) : (
+                <div className="ceremony-winner-caption ceremony-winner-caption--empty">
+                  <span className="ceremony-winner-name">#{rank} · Đang chờ</span>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
 
       {/* ======================================================== */}
-      {/* 3. PODIUM TOP 3 PLAYERS (RANK 2 - RANK 1 - RANK 3)       */}
-      {/* ======================================================== */}
-      <div className="ceremony-podium relative z-10 w-full max-w-lg mx-auto px-1 sm:px-2 pt-2 sm:pt-4 grid grid-cols-3 gap-1.5 sm:gap-3 items-end">
-        {/* ------------------------------------------------------ */}
-        {/* RANK 2: SILVER PODIUM (LEFT - 2ND HIGHEST)             */}
-        {/* ------------------------------------------------------ */}
-        <div className="ceremony-podium-place flex flex-col items-center text-center" data-rank="2">
-          {p2 ? (
-            <>
-              <div className="relative mb-1 overflow-visible flex flex-col items-center">
-                {/* Silver Laurel / Crown */}
-                <div className="flex items-center justify-center gap-1 absolute -top-3.5 sm:-top-4 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
-                  <Crown className="w-5 h-5 sm:w-6 sm:h-6 text-slate-100 fill-slate-200 drop-shadow-[0_0_8px_rgba(255,255,255,0.9)]" />
-                </div>
-
-                {/* Avatar with Silver Ring */}
-                <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-full border-2 border-slate-200 shadow-[0_0_20px_rgba(226,232,240,0.6)] ring-2 ring-slate-300/40 overflow-hidden bg-slate-800 flex items-center justify-center">
-                  <CeremonyAvatar
-                    avatar={p2.avatar}
-                    displayName={p2.displayName}
-                  />
-                </div>
-
-                {/* Silver Cup Badge Right on Avatar Header */}
-                <span className="absolute -top-1.5 -right-2 z-20">
-                  <img className="ceremony-rank-medal" src="/assets/games/awards/medal-silver.webp" alt="Huy chương bạc hạng nhì" />
-                </span>
-
-                {/* Rank Badge */}
-                <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-slate-300 text-slate-950 font-black text-[9px] sm:text-xs flex items-center justify-center shadow z-20 border border-slate-900">
-                  2
-                </span>
-              </div>
-
-              {/* Name & Score pill */}
-              <div className="w-full py-0.5 sm:py-1 px-1 sm:px-1.5 rounded-xl bg-slate-900/95 border border-slate-300/60 shadow-md">
-                <div className="flex items-center justify-center gap-1">
-                  {p2.countryCode && <CountryFlag countryCode={p2.countryCode} size="xs" />}
-                  <span className="font-bold text-[10px] sm:text-xs text-white truncate max-w-[70px] sm:max-w-[130px]">
-                    {p2.displayName}
-                  </span>
-                </div>
-                <span className="font-mono font-black text-[10px] sm:text-xs text-slate-200 tabular-nums">
-                  {p2.score.toLocaleString()} XP
-                </span>
-              </div>
-            </>
-          ) : (
-            <div className="w-full py-2 px-1 text-center rounded-xl border border-dashed border-slate-600/60 bg-slate-900/40 mb-1">
-              <span className="text-[9px] text-slate-400 block font-bold">2ND • Á QUÂN</span>
-              <span className="text-[8px] text-slate-500 block italic">Đang chờ</span>
-            </div>
-          )}
-
-          {/* Silver Pedestal - Taller than Bronze */}
-          <div className="w-full h-[80px] sm:h-[112px] mt-1 rounded-t-2xl bg-slate-800 border-t-4 border-x border-slate-300/80 shadow-[0_0_20px_rgba(226,232,240,0.35)] flex flex-col items-center justify-center relative overflow-hidden py-1.5 sm:py-2">
-            <span className="font-black font-mono text-lg sm:text-2xl text-slate-200 drop-shadow-[0_2px_8px_rgba(255,255,255,0.5)]">
-              2ND
-            </span>
-            <span className="text-[8px] sm:text-[10px] font-black uppercase tracking-widest text-slate-300 mt-0.5">
-              Á QUÂN
-            </span>
-          </div>
-        </div>
-
-        {/* ------------------------------------------------------ */}
-        {/* RANK 1: LUXURIOUS GOLD PODIUM (CENTER - TALLEST DAIS)  */}
-        {/* ------------------------------------------------------ */}
-        <div className="ceremony-podium-place flex flex-col items-center text-center -mt-6 sm:-mt-8 z-10" data-rank="1">
-          {p1 ? (
-            <>
-              <div className="relative mb-1 overflow-visible flex flex-col items-center">
-                {/* Gold Royal Crown with Gems */}
-                <div className="flex items-center justify-center gap-1 absolute -top-4 sm:-top-5 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
-                  <Crown className="w-7 h-7 sm:w-9 sm:h-9 text-yellow-300 fill-amber-300 animate-bounce drop-shadow-[0_0_15px_rgba(245,158,11,1)]" />
-                </div>
-
-                {/* Avatar with Opulent Golden Double Ring */}
-                <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-full border-2 sm:border-4 border-yellow-300 shadow-[0_0_35px_rgba(245,158,11,0.95)] ring-2 sm:ring-4 ring-amber-400/60 overflow-hidden bg-slate-800 flex items-center justify-center">
-                  <CeremonyAvatar
-                    avatar={p1.avatar}
-                    displayName={p1.displayName}
-                  />
-                </div>
-
-                {/* Gold Cup Badge Right on Avatar Header */}
-                <span className="absolute -top-2 -right-2.5 z-20">
-                  <img className="ceremony-rank-medal" src="/assets/games/awards/medal-gold.png" alt="Huy chương vàng hạng nhất" />
-                </span>
-
-                {/* Rank #1 Badge */}
-                <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-amber-400 text-slate-950 font-black text-[10px] sm:text-sm flex items-center justify-center shadow-lg shadow-amber-500/50 ring-2 ring-yellow-300 z-20 border border-slate-900">
-                  1
-                </span>
-              </div>
-
-              {/* Name & Score pill */}
-              <div className="w-full py-1 px-1 sm:px-2 rounded-xl bg-slate-900/95 border-2 border-amber-400/80 shadow-lg shadow-amber-500/30">
-                <div className="flex items-center justify-center gap-1">
-                  {p1.countryCode && <CountryFlag countryCode={p1.countryCode} size="xs" />}
-                  <span className="font-black text-xs sm:text-sm text-amber-200 truncate max-w-[80px] sm:max-w-[140px]">
-                    {p1.displayName}
-                  </span>
-                </div>
-                <span className="font-mono font-black text-xs sm:text-sm text-yellow-300 flex items-center justify-center gap-0.5">
-                  <Star className="w-3 h-3 text-amber-400 fill-amber-400 shrink-0" />
-                  <span>{p1.score.toLocaleString()} XP</span>
-                </span>
-              </div>
-            </>
-          ) : (
-            <div className="w-full py-2 px-1 text-center rounded-xl border border-dashed border-amber-500/60 bg-amber-950/20 mb-1">
-              <span className="text-[10px] sm:text-xs text-amber-300 font-bold block">1ST • VÔ ĐỊCH</span>
-              <span className="text-[8px] sm:text-[9px] text-amber-500/80 block italic">Đang chờ</span>
-            </div>
-          )}
-
-          {/* Luxurious Gold Pedestal - Tallest Dais */}
-          <div className="w-full h-[108px] sm:h-[152px] mt-1 rounded-t-2xl bg-amber-950 border-t-4 border-x border-amber-400 shadow-[0_0_35px_rgba(245,158,11,0.65)] flex flex-col items-center justify-center relative overflow-hidden py-1.5 sm:py-2">
-            <span className="font-black font-mono text-2xl sm:text-4xl text-amber-300 drop-shadow-[0_2px_14px_rgba(245,158,11,0.9)]">
-              1ST
-            </span>
-            <span className="text-[9px] sm:text-xs font-black uppercase tracking-widest text-amber-300 mt-0.5 drop-shadow">
-              VÔ ĐỊCH
-            </span>
-          </div>
-        </div>
-
-        {/* ------------------------------------------------------ */}
-        {/* RANK 3: BRONZE PODIUM (RIGHT)                          */}
-        {/* ------------------------------------------------------ */}
-        <div className="ceremony-podium-place flex flex-col items-center text-center" data-rank="3">
-          {p3 ? (
-            <>
-              <div className="relative mb-1 overflow-visible flex flex-col items-center">
-                {/* Bronze Laurel / Crown */}
-                <div className="flex items-center justify-center gap-1 absolute -top-3 sm:-top-3.5 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
-                  <Crown className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 fill-amber-500 drop-shadow-[0_0_6px_rgba(217,119,6,0.8)]" />
-                </div>
-
-                {/* Avatar with Bronze Ring */}
-                <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-full border-2 border-amber-600 shadow-[0_0_18px_rgba(217,119,6,0.45)] ring-2 ring-amber-700/40 overflow-hidden bg-slate-800 flex items-center justify-center">
-                  <CeremonyAvatar
-                    avatar={p3.avatar}
-                    displayName={p3.displayName}
-                  />
-                </div>
-
-                {/* Bronze Cup Badge Right on Avatar Header */}
-                <span className="absolute -top-1.5 -right-2 z-20">
-                  <img className="ceremony-rank-medal" src="/assets/games/awards/medal-bronze.webp" alt="Huy chương đồng hạng ba" />
-                </span>
-
-                {/* Rank Badge */}
-                <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-amber-800 text-white font-black text-[9px] sm:text-xs flex items-center justify-center shadow z-20 border border-slate-900">
-                  3
-                </span>
-              </div>
-
-              {/* Name & Score pill */}
-              <div className="w-full py-0.5 sm:py-1 px-1 sm:px-1.5 rounded-xl bg-slate-900/95 border border-amber-700/60 shadow-md">
-                <div className="flex items-center justify-center gap-1">
-                  {p3.countryCode && <CountryFlag countryCode={p3.countryCode} size="xs" />}
-                  <span className="font-bold text-[10px] sm:text-xs text-white truncate max-w-[70px] sm:max-w-[130px]">
-                    {p3.displayName}
-                  </span>
-                </div>
-                <span className="font-mono font-black text-[10px] sm:text-xs text-amber-400 tabular-nums">
-                  {p3.score.toLocaleString()} XP
-                </span>
-              </div>
-            </>
-          ) : (
-            <div className="w-full py-2 px-1 text-center rounded-xl border border-dashed border-amber-700/60 bg-amber-950/20 mb-1">
-              <span className="text-[9px] text-amber-400 font-bold block">3RD • HẠNG 3</span>
-              <span className="text-[8px] text-slate-500 block italic">Đang chờ</span>
-            </div>
-          )}
-
-          {/* Bronze Pedestal - Shortest Dais */}
-          <div className="w-full h-[56px] sm:h-[80px] mt-1 rounded-t-2xl bg-[#271207] border-t-4 border-x border-amber-600/80 shadow-[0_0_20px_rgba(217,119,6,0.4)] flex flex-col items-center justify-center relative overflow-hidden py-1.5 sm:py-2">
-            <span className="font-black font-mono text-lg sm:text-2xl text-amber-400 drop-shadow-[0_2px_8px_rgba(217,119,6,0.7)]">
-              3RD
-            </span>
-            <span className="text-[8px] sm:text-[10px] font-black uppercase tracking-widest text-amber-400 mt-0.5">
-              HẠNG 3
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* ======================================================== */}
-      {/* 4. SEPARATE SECTION: TOP 3 TIKTOK COMMENTERS (IF ANY)    */}
+      {/* 3. SEPARATE SECTION: TOP 3 TIKTOK COMMENTERS (IF ANY)    */}
       {/* ======================================================== */}
       {sortedCommenters.length > 0 && (
         <div className="relative z-10 w-full max-w-lg mx-auto px-1 sm:px-2 mt-2.5">

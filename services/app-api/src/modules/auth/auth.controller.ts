@@ -2,6 +2,7 @@ import {
   Controller,
   Post,
   Get,
+  Patch,
   Body,
   UseGuards,
   HttpCode,
@@ -194,6 +195,17 @@ export class AuthController {
   @ApiOperation({ summary: 'Get current user profile with streak and level' })
   getProfile(@CurrentUser('id') userId: string) {
     return this.authService.getProfile(userId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('profile')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update current user display name and avatar gender' })
+  updateProfile(
+    @CurrentUser('id') userId: string,
+    @Body() body: { displayName?: string; gender?: 'male' | 'female'; avatarAge?: 'child' | 'teen' | 'adult' },
+  ) {
+    return this.authService.updateProfile(userId, body);
   }
 
   @AuthRateLimit(

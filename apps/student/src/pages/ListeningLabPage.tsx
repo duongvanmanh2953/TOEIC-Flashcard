@@ -354,19 +354,7 @@ export const ListeningLabPage: React.FC = () => {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.rate = playbackSpeed;
-    if (activeLanguage.id === 'zh') {
-      utterance.lang = 'zh-CN';
-    } else if (activeLanguage.id === 'ja') {
-      utterance.lang = 'ja-JP';
-    } else if (activeLanguage.id === 'ko') {
-      utterance.lang = 'ko-KR';
-    } else if (activeLanguage.id === 'fr') {
-      utterance.lang = 'fr-FR';
-    } else if (activeLanguage.id === 'de') {
-      utterance.lang = 'de-DE';
-    } else {
-      utterance.lang = 'en-US';
-    }
+    utterance.lang = activeLanguage.speechLocale || 'en-US';
 
     utterance.onstart = () => setIsSpeakingTts(true);
     utterance.onend = () => setIsSpeakingTts(false);
@@ -797,7 +785,7 @@ export const ListeningLabPage: React.FC = () => {
                               ? isLooping
                                 ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 ring-2 ring-amber-400/40'
                                 : 'border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 ring-2 ring-emerald-700/25'
-                              : 'border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-850/70 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-white/70 dark:hover:bg-slate-800/70 transition'
+                              : 'border-slate-200/90 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition'
                           }`}
                         >
                           {/* Left Accent Bar for Active Sentence */}

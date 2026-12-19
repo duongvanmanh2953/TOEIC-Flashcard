@@ -296,7 +296,7 @@ export function ArenaBattleView({
           {myPlayer && (
             <ArenaPanel className="arena-personal" aria-label="Kết quả của bạn">
               <div className="astral-combat-heading">
-                <UserAvatar name={myPlayer.displayName} src={myPlayer.avatar} size="sm" />
+                <UserAvatar name={myPlayer.displayName} src={myPlayer.avatar} gender={myPlayer.gender} ageGroup={myPlayer.avatarAge} size="sm" />
                 <b className="astral-combat-name" title={myPlayer.displayName}>
                   {myPlayer.displayName}
                 </b>
@@ -340,7 +340,7 @@ export function ArenaBattleView({
                 <h2>Người chơi ({players.length})</h2>
                 <ul className="arena-list">{players.map(player => (
                   <li key={player.userId} className="quiz-roster-row">
-                    <UserAvatar name={player.displayName} src={player.avatar} size="sm" />
+                    <UserAvatar name={player.displayName} src={player.avatar} gender={player.gender} ageGroup={player.avatarAge} size="sm" />
                     <span>{player.displayName}</span>
                   </li>
                 ))}</ul>

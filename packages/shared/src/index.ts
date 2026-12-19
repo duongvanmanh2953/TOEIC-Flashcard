@@ -79,6 +79,8 @@ export interface ChampionshipPlayer {
   userId: string;
   displayName: string;
   avatar?: string;
+  gender?: 'male' | 'female' | null;
+  avatarAge?: 'child' | 'teen' | 'adult' | null;
   rank: number;
   score: number;
   correctCount?: number;

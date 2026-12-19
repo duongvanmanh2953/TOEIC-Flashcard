@@ -79,6 +79,8 @@ export class AIController {
           de: 'de-DE-KatjaNeural', es: 'es-ES-ElviraNeural', fr: 'fr-FR-DeniseNeural',
           zh: 'zh-CN-XiaoxiaoNeural', ja: 'ja-JP-NanamiNeural', ko: 'ko-KR-SunHiNeural',
           th: 'th-TH-PremwadeeNeural', vi: 'vi-VN-NamMinhNeural',
+          pt: 'pt-BR-FranciscaNeural', it: 'it-IT-IsabellaNeural',
+          ru: 'ru-RU-SvetlanaNeural', ar: 'ar-SA-ZariyahNeural',
         };
         const selectedVoice = voice === 'namminh'
           ? 'vi-VN-NamMinhNeural'
@@ -97,7 +99,7 @@ export class AIController {
       }
 
       // 2. Fallback to Google TTS (Free & Fast)
-      const supportedTtsLanguages = new Set(['en', 'de', 'es', 'fr', 'zh', 'ja', 'ko', 'th', 'vi']);
+      const supportedTtsLanguages = new Set(['en', 'de', 'es', 'fr', 'zh', 'ja', 'ko', 'th', 'vi', 'pt', 'it', 'ru', 'ar']);
       const requestedLang = lang.toLowerCase().split('-')[0];
       const targetLang = supportedTtsLanguages.has(requestedLang) ? requestedLang : 'en';
       const googleUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(clean)}&tl=${targetLang}&client=tw-ob`;

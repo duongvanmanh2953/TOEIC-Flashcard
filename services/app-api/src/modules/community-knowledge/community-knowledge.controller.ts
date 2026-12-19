@@ -26,6 +26,7 @@ import {
   UpdateTrainingStatusDto,
   CreateTopicDto,
   UpdateTopicDto,
+  GenerateAdminCommunityPostDto,
 } from './dto/community-post.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -87,6 +88,22 @@ export class CommunityKnowledgeController {
     @Body() dto: CreateCommunityPostDto,
   ) {
     return this.communityService.createPost(userId, dto);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN, Role.SUPER_ADMIN)
+  @ApiBearerAuth()
+  @Post('admin/generate-post')
+  generateAdminPost(@Body() dto: GenerateAdminCommunityPostDto) {
+    return this.communityService.generateAdminPost(dto);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN, Role.SUPER_ADMIN)
+  @ApiBearerAuth()
+  @Post('admin/posts')
+  publishAdminPost(@CurrentUser('id') userId: string, @Body() dto: CreateCommunityPostDto) {
+    return this.communityService.publishAdminPost(userId, dto);
   }
 
   @UseGuards(JwtAuthGuard)

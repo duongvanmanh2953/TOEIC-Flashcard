@@ -4,8 +4,11 @@ import {
   ForbiddenException,
   BadRequestException,
   Logger,
+  Optional,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AIService } from '../ai/ai.service';
 import { RedisCacheService } from '../../common/cache/redis-cache.service';
 import { ContentSanitizer } from '../../common/utils/sanitizer.util';
 import {
@@ -20,6 +23,7 @@ import {
   RejectPostDto,
   CreateTopicDto,
   UpdateTopicDto,
+  GenerateAdminCommunityPostDto,
 } from './dto/community-post.dto';
 import {
   Prisma,
@@ -36,7 +40,69 @@ export class CommunityKnowledgeService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly cache: RedisCacheService,
+    @Optional() private readonly ai?: AIService,
   ) {}
+
+  async generateAdminPost(dto: GenerateAdminCommunityPostDto) {
+    const language = dto.language.trim().toLowerCase();
+    const languageNames: Record<string, string> = {
+      en: 'English', de: 'German', es: 'Spanish', fr: 'French', zh: 'Chinese',
+      ja: 'Japanese', ko: 'Korean', th: 'Thai', vi: 'Vietnamese', pt: 'Portuguese',
+      it: 'Italian', ru: 'Russian', ar: 'Arabic',
+    };
+    const languageName = languageNames[language];
+    if (!languageName) throw new BadRequestException('Unsupported learning language');
+
+    const prompt =
+      `Write one original, practical community learning article about "${dto.topic.trim()}" for learners of ${languageName}. Write in Vietnamese so VocabFlow learners can understand it. Include an accurate ${languageName} example with Vietnamese translation, a short explanation, one common mistake, and a 3-step practice exercise. Use Markdown. Do not invent citations or claim the text comes from a real community member. Return JSON only: {"title":"...","content":"..."}.`;
+    if (!this.ai) throw new ServiceUnavailableException('AI content generation is unavailable.');
+    const result = await this.ai.callGemini(prompt, { jsonMode: true, temperature: 0.35 })
+      || await this.ai.callOpenAI(prompt, { jsonMode: true, temperature: 0.35 });
+    if (!result?.text) {
+      throw new ServiceUnavailableException('AI content generation is unavailable; check the configured AI provider.');
+    }
+
+    try {
+      const generated = JSON.parse(result.text);
+      if (typeof generated.title !== 'string' || typeof generated.content !== 'string' || !generated.title.trim() || !generated.content.trim()) {
+        throw new Error('invalid response');
+      }
+      return { title: generated.title.slice(0, 180), content: generated.content.slice(0, 12000), language };
+    } catch {
+      throw new ServiceUnavailableException('AI returned an invalid article format. Please try again.');
+    }
+  }
+
+  async publishAdminPost(authorId: string, dto: CreateCommunityPostDto) {
+    const language = (dto.language || 'en').trim().toLowerCase();
+    if (dto.topicId) {
+      const topic = await this.prisma.communityTopic.findUnique({ where: { id: dto.topicId } });
+      if (!topic) throw new BadRequestException('Invalid topic specified');
+    }
+    const content = ContentSanitizer.sanitizeHtml(dto.content);
+    const post = await this.prisma.communityPost.create({
+      data: {
+        authorId,
+        title: dto.title.trim(),
+        content,
+        summary: ContentSanitizer.createPlainTextPreview(content, 240),
+        topicId: dto.topicId || null,
+        tags: ContentSanitizer.normalizeTags(dto.tags),
+        language,
+        status: CommunityPostStatus.APPROVED,
+        moderatedById: authorId,
+        moderatedAt: new Date(),
+        isTrainingEligible: false,
+        qualityScore: 1,
+      },
+      include: {
+        topic: true,
+        author: { select: { id: true, displayName: true, avatar: true } },
+      },
+    });
+    await this.cache.del('admin:community:pending-count');
+    return post;
+  }
 
   // ===========================================================================
   // TOPICS

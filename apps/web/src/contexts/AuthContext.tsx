@@ -21,6 +21,8 @@ export interface User {
   email: string | null;
   displayName: string;
   avatar?: string;
+  gender?: 'male' | 'female' | null;
+  avatarAge?: 'child' | 'teen' | 'adult' | null;
   role: string;
   isAnonymous?: boolean;
   tier?: 'FREE' | 'PLUS' | 'PRO';

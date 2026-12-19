@@ -507,6 +507,8 @@ export class GamesService implements OnModuleInit {
             displayName: true,
             email: true,
             avatar: true,
+            gender: true,
+            avatarAge: true,
             profile: { select: { englishLevel: true } },
           },
         },
@@ -519,7 +521,9 @@ export class GamesService implements OnModuleInit {
       rank: idx + 1,
       userId: r.userId,
       displayName: r.user.displayName || r.user.email.split('@')[0],
-      avatar: r.user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${r.userId}`,
+      avatar: r.user.avatar || `https://api.dicebear.com/9.x/avataaars-neutral/svg?seed=${r.userId}`,
+      gender: r.user.gender,
+      avatarAge: r.user.avatarAge,
       englishLevel: r.user.profile?.englishLevel || 'B1',
       score: r.score,
       accuracy: r.accuracy,
@@ -683,7 +687,7 @@ export class GamesService implements OnModuleInit {
    * Comprehensive User Overview: Rank, Lifetime Arena Points, Streak, Matches, Badges, History
    */
   async getUserArenaOverview(userId: string) {
-    const [user, userStreak, userXP, gameResults] = await Promise.all([
+    const [user, userStreak, userXP, gameResults, matchCount, totalScore, topThreeFinishes] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
         include: {
@@ -697,14 +701,17 @@ export class GamesService implements OnModuleInit {
         orderBy: { createdAt: 'desc' },
         take: 30,
       }),
+      this.prisma.gameResult.count({ where: { userId } }),
+      this.prisma.gameResult.aggregate({ where: { userId }, _sum: { score: true } }),
+      this.prisma.gameResult.count({ where: { userId, rank: { lte: 3 } } }),
     ]);
 
     if (!user) {
       throw new NotFoundException('User not found');
     }
 
-    const matchesPlayed = gameResults.length;
-    const lifetimePoints = gameResults.reduce((acc, r) => acc + (r.score || 0), 0);
+    const matchesPlayed = matchCount;
+    const lifetimePoints = totalScore._sum.score || 0;
 
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
@@ -777,7 +784,7 @@ export class GamesService implements OnModuleInit {
     return {
       userId: user.id,
       displayName: user.displayName || user.email.split('@')[0],
-      avatar: user.avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.id}`,
+      avatar: user.avatar || `https://api.dicebear.com/9.x/avataaars-neutral/svg?seed=${user.id}`,
       englishLevel: user.profile?.englishLevel || 'B1',
       arenaRank,
       lifetimePoints,
@@ -786,6 +793,7 @@ export class GamesService implements OnModuleInit {
       currentStreak: userStreak?.currentStreak || 0,
       bestStreak: userStreak?.longestStreak || 0,
       matchesPlayed,
+      topThreeFinishes,
       bestRank: bestRank === 999 ? 0 : bestRank,
       bestScore,
       totalXP: userXP?.totalXP || 0,

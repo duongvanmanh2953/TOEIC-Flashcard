@@ -242,7 +242,7 @@ export class GameRoomManager {
       player = {
         userId,
         displayName: displayName || `User_${userId.slice(0, 4)}`,
-        avatar: avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${userId}`,
+        avatar: avatar || `https://api.dicebear.com/9.x/avataaars-neutral/svg?seed=${userId}`,
         socketId,
         score: 0,
         roundScore: 0,

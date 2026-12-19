@@ -9,6 +9,7 @@ import {
   IsEnum,
   IsNotEmpty,
   IsNumber,
+  MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -45,6 +46,20 @@ export class CreateCommunityPostDto {
   @IsOptional()
   @IsBoolean()
   isDraft?: boolean = false;
+}
+
+export class GenerateAdminCommunityPostDto {
+  @ApiProperty({ description: 'ISO language code used for the community post' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(8)
+  language: string;
+
+  @ApiProperty({ description: 'Knowledge topic, such as beginner grammar or pronunciation' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(160)
+  topic: string;
 }
 
 export class UpdateCommunityPostDto {

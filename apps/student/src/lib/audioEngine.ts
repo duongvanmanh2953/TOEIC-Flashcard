@@ -644,6 +644,10 @@ class AudioEngine {
     else if (lang === 'fr' || lang.startsWith('fr-')) targetLocale = 'fr-FR';
     else if (lang === 'de' || lang.startsWith('de-')) targetLocale = 'de-DE';
     else if (lang === 'es' || lang.startsWith('es-')) targetLocale = 'es-ES';
+    else if (lang === 'pt' || lang.startsWith('pt-')) targetLocale = 'pt-BR';
+    else if (lang === 'it' || lang.startsWith('it-')) targetLocale = 'it-IT';
+    else if (lang === 'ru' || lang.startsWith('ru-')) targetLocale = 'ru-RU';
+    else if (lang === 'ar' || lang.startsWith('ar-')) targetLocale = 'ar-SA';
     else if (lang.includes('-')) targetLocale = lang;
 
     this.playMultilingualMaleTTS(
