@@ -29,15 +29,26 @@ export class GrammarService {
     const existing = await this.prisma.grammarCategory.findMany({ where: { languageId: language }, select: { id: true } });
     if (existing.length) return { languageId, alreadyExists: true, categoryCount: existing.length };
 
-    const generated = await this.ai.callGemini(
-      `Create a compact, accurate beginner grammar curriculum for ${languageName} for Vietnamese learners. Return JSON only in this shape: {"categories":[{"code":"FOUNDATIONS","title":"...","titleVi":"...","description":"...","topics":[{"title":"...","titleVi":"...","summary":"...","cefrLevel":"A1","rules":[{"title":"...","explanationMd":"...","structuresJson":["..."],"commonMistakes":["..."],"examples":[{"sentence":"...","translation":"Vietnamese translation","breakdownMd":"..."}]}],"exercises":[{"questionText":"...","questionType":"MULTIPLE_CHOICE","options":["...","...","...","..."],"correctAnswer":"...","acceptedAnswers":["..."],"explanation":"...","difficulty":1.5}]}]}]}. Produce 4 ordered categories with 2 topics each, one rule and two authentic target-language examples per topic, plus 3 exercises. Include Vietnamese explanations and translations. Keep levels A1 or A2. Questions and answers must be grammatical and unambiguous. Do not fabricate citations.`,
-      { jsonMode: true, temperature: 0.25 },
-    );
-    if (!generated?.text) throw new ServiceUnavailableException('AI curriculum generation is unavailable.');
+    const requiredLevels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+    const categories: any[] = [];
+    for (const level of requiredLevels) {
+      const generated = await this.ai.callGemini(
+        `Create one broad, accurate ${level} grammar curriculum category for ${languageName} learners whose support language is Vietnamese. Return JSON only: {"categories":[{"code":"${level}_FOUNDATIONS","title":"...","titleVi":"...","description":"...","topics":[{"title":"...","titleVi":"...","summary":"...","cefrLevel":"${level}","rules":[{"title":"...","explanationMd":"...","structuresJson":["..."],"commonMistakes":["..."],"examples":[{"sentence":"...","translation":"Vietnamese translation","breakdownMd":"..."}]}],"exercises":[{"questionText":"...","questionType":"MULTIPLE_CHOICE","options":["...","...","...","..."],"correctAnswer":"...","acceptedAnswers":["..."],"explanation":"...","difficulty":1.5}]}]}]}. Return exactly one category with 4 distinct topics, each tagged ${level}. Each topic needs 2 detailed rules, 3 authentic target-language examples per rule, and 4 varied exercises with clear Vietnamese explanations. ${level === 'A1' || level === 'A2' ? 'Cover core forms, sentence building, and high-frequency use.' : 'Cover nuanced grammar, register, discourse, and language-specific constructions appropriate to this level.'} Respect grammar specific to ${languageName}; never translate English structures mechanically. Include Vietnamese explanations, accurate translations, common learner mistakes, and unambiguous questions. Do not fabricate citations.`,
+        { jsonMode: true, temperature: 0.25 },
+      );
+      if (!generated?.text) throw new ServiceUnavailableException(`AI curriculum generation failed at ${level}.`);
+      let levelData: any;
+      try { levelData = JSON.parse(generated.text); } catch { throw new ServiceUnavailableException(`AI returned invalid curriculum JSON at ${level}.`); }
+      if (!Array.isArray(levelData.categories) || levelData.categories.length !== 1) {
+        throw new ServiceUnavailableException(`AI returned an invalid category at ${level}.`);
+      }
+      categories.push(levelData.categories[0]);
+    }
 
-    let curriculum: any;
-    try { curriculum = JSON.parse(generated.text); } catch { throw new ServiceUnavailableException('AI returned an invalid curriculum format.'); }
-    if (!Array.isArray(curriculum.categories) || curriculum.categories.length < 1 || curriculum.categories.length > 8) {
+    const curriculum = { categories };
+    if (!Array.isArray(curriculum.categories) || curriculum.categories.length !== requiredLevels.length ||
+      requiredLevels.some((level, index) => curriculum.categories[index]?.topics?.length < 4 ||
+        curriculum.categories[index]?.topics?.some((topic: any) => topic.cefrLevel !== level))) {
       throw new ServiceUnavailableException('AI returned an invalid curriculum structure.');
     }
 
@@ -45,15 +56,16 @@ export class GrammarService {
     const created = await this.prisma.$transaction(async (tx) => {
       const records = [];
       for (const [categoryIndex, category] of curriculum.categories.entries()) {
-        if (typeof category.title !== 'string' || !category.title.trim() || !Array.isArray(category.topics) || category.topics.length < 1 || category.topics.length > 8) {
+        if (typeof category.title !== 'string' || !category.title.trim() || !Array.isArray(category.topics) || category.topics.length < 4 || category.topics.length > 8) {
           throw new ServiceUnavailableException('AI returned an invalid topic list.');
         }
         for (const topic of category.topics) {
-          if (typeof topic.title !== 'string' || !topic.title.trim() || !Array.isArray(topic.rules) || !topic.rules.length || !Array.isArray(topic.exercises) || !topic.exercises.length) {
+          if (typeof topic.title !== 'string' || !topic.title.trim() || !Array.isArray(topic.rules) || topic.rules.length < 2 ||
+            !Array.isArray(topic.exercises) || topic.exercises.length < 4) {
             throw new ServiceUnavailableException('AI returned an incomplete grammar lesson.');
           }
           for (const rule of topic.rules) {
-            if (!Array.isArray(rule.examples) || !rule.examples.length || rule.examples.some((example: any) =>
+            if (!Array.isArray(rule.examples) || rule.examples.length < 3 || rule.examples.some((example: any) =>
               typeof example.sentence !== 'string' || !example.sentence.trim() || typeof example.translation !== 'string' || !example.translation.trim())) {
               throw new ServiceUnavailableException('AI returned a grammar rule without translated examples.');
             }

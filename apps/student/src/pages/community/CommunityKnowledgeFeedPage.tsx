@@ -24,6 +24,8 @@ import {
   User,
   ShieldCheck,
   ExternalLink,
+  LayoutGrid,
+  List,
 } from 'lucide-react';
 import {
   communityKnowledgeService,
@@ -51,6 +53,14 @@ export const CommunityKnowledgeFeedPage: React.FC = () => {
   const [sortBy, setSortBy] = useState<'latest' | 'popular' | 'trending' | 'most_discussed' | 'most_saved'>(
     (searchParams.get('sort') as any) || 'latest',
   );
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
+  const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
+
+  useEffect(() => {
+    const updateViewportWidth = () => setViewportWidth(window.innerWidth);
+    window.addEventListener('resize', updateViewportWidth, { passive: true });
+    return () => window.removeEventListener('resize', updateViewportWidth);
+  }, []);
 
   // State: Feed Posts & Cursor Pagination
   const [posts, setPosts] = useState<CommunityPostItem[]>([]);
@@ -374,7 +384,7 @@ export const CommunityKnowledgeFeedPage: React.FC = () => {
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               placeholder="Tìm kiếm kiến thức, ngữ pháp, TOEIC Part 5, collocations..."
-              className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200 focus:outline-hidden focus:border-indigo-500"
+              className="h-10 w-full pl-9 pr-8 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200 focus:outline-hidden focus:border-indigo-500"
             />
             {keyword && (
               <button
@@ -386,12 +396,17 @@ export const CommunityKnowledgeFeedPage: React.FC = () => {
             )}
           </div>
 
-          {/* Sort Selector */}
+          {/* Sort and view controls */}
           <div className="flex items-center gap-2 shrink-0">
+            <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800" role="group" aria-label="Kiểu hiển thị">
+              <button type="button" onClick={() => setViewMode('list')} aria-label="Xem dạng danh sách" aria-pressed={viewMode === 'list'} className={`p-2 rounded-lg transition ${viewMode === 'list' ? 'bg-white dark:bg-slate-700 text-indigo-600 shadow-sm' : 'text-slate-500'}`}><List className="w-4 h-4" /></button>
+              <button type="button" onClick={() => setViewMode('grid')} aria-label="Xem dạng lưới" aria-pressed={viewMode === 'grid'} className={`p-2 rounded-lg transition ${viewMode === 'grid' ? 'bg-white dark:bg-slate-700 text-indigo-600 shadow-sm' : 'text-slate-500'}`}><LayoutGrid className="w-4 h-4" /></button>
+            </div>
             <FilterSelect
               value={sortBy}
               onChange={(val) => setSortBy(val as any)}
               icon={ArrowUpDown}
+              className="h-10"
               options={[
                 { value: 'latest', label: 'Mới nhất' },
                 { value: 'popular', label: 'Nhiều lượt thích nhất' },
@@ -414,23 +429,25 @@ export const CommunityKnowledgeFeedPage: React.FC = () => {
         </div>
 
         {/* 3. Virtualized Knowledge Feed (Infinite Scroll + Windowing) */}
-        <div className="flex-1 min-h-[500px]">
+        <div className="min-h-[500px]">
           <VirtualScrollList<CommunityPostItem>
             items={posts}
             itemKey={(item) => item.id}
-            estimatedItemHeight={195}
+            estimatedItemHeight={viewMode === 'grid' ? 330 : 250}
+            scrollMode="window"
+            columns={viewMode === 'grid' ? (viewportWidth >= 1280 ? 3 : viewportWidth >= 768 ? 2 : 1) : 1}
             hasMore={hasMore}
             isLoadingInitial={isLoadingInitial}
             isLoadingMore={isLoadingMore}
             isError={isError}
             onLoadMore={handleLoadMore}
             onRetry={() => fetchFeed(true)}
-            containerClassName="h-[calc(100vh-280px)] px-1"
+            containerClassName="px-1"
             contentClassName="pb-4"
             renderItem={(item) => (
               <article
                 onClick={() => navigate(`/community-knowledge/${item.id}`)}
-                className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800/90 hover:border-indigo-500/50 hover:shadow-lg hover:shadow-indigo-500/5 transition-all duration-200 cursor-pointer space-y-3 mb-3 group"
+                className={`p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800/90 hover:border-indigo-500/50 hover:shadow-lg hover:shadow-indigo-500/5 transition-all duration-200 cursor-pointer space-y-3 mb-3 group ${viewMode === 'grid' ? 'h-[318px] flex flex-col overflow-hidden' : ''}`}
               >
                 {/* Card Header: Author & Topic */}
                 <div className="flex items-center justify-between gap-3">
@@ -506,7 +523,7 @@ export const CommunityKnowledgeFeedPage: React.FC = () => {
                 )}
 
                 {/* Card Footer: Reaction Bar, Comments, Share, Save */}
-                <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+                <div className={`pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400 ${viewMode === 'grid' ? 'mt-auto' : ''}`}>
                   <div className="flex items-center gap-3">
                     {/* Like Button */}
                     <button

@@ -474,7 +474,7 @@ export const DashboardPage: React.FC = () => {
             </div>
           </div>
           <div className="mt-3">
-            <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div className="h-2 rounded-full bg-slate-200/80 dark:bg-slate-700/60 overflow-hidden">
               <div
                 className="h-full bg-emerald-800 rounded-full transition-colors duration-200"
                 style={{ width: `${goalPercent}%` }}
@@ -729,7 +729,7 @@ export const DashboardPage: React.FC = () => {
                     </span>
                     <span className="text-slate-600 dark:text-slate-400">{item.percent}% thành thạo</span>
                   </div>
-                  <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                  <div className="w-full h-2 rounded-full bg-slate-200/80 dark:bg-slate-700/60 overflow-hidden">
                     <div
                       className={`h-full ${item.color} rounded-full transition-colors duration-200`}
                       style={{ width: `${item.percent}%` }}

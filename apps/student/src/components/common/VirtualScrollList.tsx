@@ -18,6 +18,8 @@ export interface VirtualScrollListProps<T> {
   initialSkeleton?: React.ReactNode;
   containerClassName?: string;
   contentClassName?: string;
+  scrollMode?: 'container' | 'window';
+  columns?: number;
 }
 
 export function VirtualScrollList<T>({
@@ -37,6 +39,8 @@ export function VirtualScrollList<T>({
   initialSkeleton,
   containerClassName = '',
   contentClassName = '',
+  scrollMode = 'container',
+  columns = 1,
 }: VirtualScrollListProps<T>) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
@@ -49,6 +53,7 @@ export function VirtualScrollList<T>({
 
   // Update container height on resize
   useEffect(() => {
+    if (scrollMode === 'window') return;
     const el = containerRef.current;
     if (!el) return;
 
@@ -64,7 +69,26 @@ export function VirtualScrollList<T>({
     setContainerHeight(el.clientHeight || 600);
 
     return () => ro.disconnect();
-  }, []);
+  }, [scrollMode]);
+
+  useEffect(() => {
+    if (scrollMode !== 'window') return;
+    const update = () => {
+      const el = containerRef.current;
+      if (!el) return;
+      setScrollTop(Math.max(0, window.scrollY - (el.getBoundingClientRect().top + window.scrollY)));
+      setContainerHeight(window.innerHeight);
+      const distanceToBottom = document.documentElement.scrollHeight - window.scrollY - window.innerHeight;
+      if (distanceToBottom < 500 && hasMore && !isLoadingMore && !isLoadingInitial && !isError) onLoadMore?.();
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [scrollMode, hasMore, isLoadingMore, isLoadingInitial, isError, onLoadMore]);
 
   // Recalculate item positions based on recorded or estimated heights
   const totalContentHeight = useMemo(() => {
@@ -86,6 +110,19 @@ export function VirtualScrollList<T>({
   const { startIndex, endIndex } = useMemo(() => {
     const count = items.length;
     if (count === 0) return { startIndex: 0, endIndex: 0 };
+
+    if (scrollMode === 'window') {
+      const rowHeight = Math.max(1, estimatedItemHeight);
+      const startRow = Math.max(0, Math.floor(scrollTop / rowHeight) - bufferSize);
+      const endRow = Math.min(
+        Math.ceil(count / columns) - 1,
+        Math.ceil((scrollTop + containerHeight) / rowHeight) + bufferSize,
+      );
+      return {
+        startIndex: startRow * columns,
+        endIndex: Math.min(count - 1, (endRow + 1) * columns - 1),
+      };
+    }
 
     const viewportTop = scrollTop;
     const viewportBottom = scrollTop + containerHeight;
@@ -121,7 +158,7 @@ export function VirtualScrollList<T>({
     const boundedEnd = Math.min(count - 1, end + bufferSize);
 
     return { startIndex: boundedStart, endIndex: boundedEnd };
-  }, [scrollTop, containerHeight, items.length, bufferSize]);
+  }, [scrollTop, containerHeight, items.length, bufferSize, scrollMode, columns, estimatedItemHeight]);
 
   // Scroll handler with throttle and load more trigger
   const handleScroll = useCallback(() => {
@@ -140,14 +177,14 @@ export function VirtualScrollList<T>({
   // Measure dynamic element height when rendered
   const measureElement = useCallback(
     (key: string | number, node: HTMLDivElement | null) => {
-      if (!node) return;
+      if (!node || scrollMode === 'window') return;
       const height = node.getBoundingClientRect().height;
       if (height > 0 && itemHeights.current.get(key) !== height) {
         itemHeights.current.set(key, height);
         setMeasurementVersion((version) => version + 1);
       }
     },
-    [],
+    [scrollMode],
   );
 
   // Render initial loading skeleton
@@ -228,28 +265,31 @@ export function VirtualScrollList<T>({
     <div
       ref={containerRef}
       onScroll={handleScroll}
-      className={`relative overflow-y-auto overscroll-contain will-change-scroll ${containerClassName}`}
+      className={`relative ${scrollMode === 'container' ? 'overflow-y-auto overscroll-contain will-change-scroll' : ''} ${containerClassName}`}
       style={{ WebkitOverflowScrolling: 'touch' }}
     >
       {/* Phantom Scroll Track to simulate full virtual height */}
       <div
         className="w-full relative pointer-events-none"
-        style={{ height: `${totalContentHeight}px` }}
+        style={{ height: `${scrollMode === 'window' ? Math.ceil(items.length / columns) * estimatedItemHeight : totalContentHeight}px`, display: columns > 1 ? 'grid' : undefined, gridTemplateColumns: columns > 1 ? `repeat(${columns}, minmax(0, 1fr))` : undefined, gridAutoRows: columns > 1 ? `${estimatedItemHeight}px` : undefined }}
       >
         {/* Render ONLY items within visible range positioned absolutely */}
         {visibleSlice.map((item, sliceIdx) => {
           const actualIndex = startIndex + sliceIdx;
           const key = itemKey(item, actualIndex);
           const pos = itemPositions.current[actualIndex];
-          const top = pos?.top ?? actualIndex * estimatedItemHeight;
+          const top = scrollMode === 'window' ? Math.floor(actualIndex / columns) * estimatedItemHeight : pos?.top ?? actualIndex * estimatedItemHeight;
 
           return (
             <div
               key={key}
               ref={(node) => measureElement(key, node)}
-              className={`absolute left-0 right-0 w-full pointer-events-auto ${contentClassName}`}
+              className={`absolute pointer-events-auto ${contentClassName}`}
               style={{
                 top: `${top}px`,
+                left: columns > 1 ? `${(actualIndex % columns) * 100 / columns}%` : 0,
+                right: columns > 1 ? undefined : 0,
+                width: columns > 1 ? `calc(${100 / columns}% - 8px)` : '100%',
                 transform: 'translateZ(0)', // GPU layer promotion for silky 60fps scrolling
               }}
             >

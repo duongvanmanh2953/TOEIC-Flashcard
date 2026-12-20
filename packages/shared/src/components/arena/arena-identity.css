@@ -17,6 +17,7 @@
   --feature-position: center 54%;
   --feature-padding: clamp(18px, 2.6vw, 32px);
 }
+
 .dark :is(.quiz-discovery, .honors-standings, .tournament-room) {
   --arena-paper: #130f23;
   --arena-panel: rgb(27 22 43 / 92%);
@@ -26,14 +27,24 @@
   --arena-accent: #f0ca78;
   --arena-selected: rgb(240 202 120 / 12%);
 }
-.quiz-discovery, .honors-standings, .tournament-room { width: 100%; }
-.quiz-discovery { padding-inline: clamp(0px, 1.3vw, 20px); }
+
+.quiz-discovery,
+.honors-standings,
+.tournament-room {
+  width: 100%;
+}
+
+.quiz-discovery {
+  padding-inline: clamp(0px, 1.3vw, 20px);
+}
+
 .learning-feature.arena-feature--discovery {
   background:
     linear-gradient(90deg, rgb(19 14 34 / 94%) 0%, rgb(19 14 34 / 73%) 34%, rgb(19 14 34 / 12%) 78%),
     var(--arena-stadium-art) 64% center / cover no-repeat,
     #151025;
 }
+
 .arena-feature--discovery {
   border-color: rgb(218 176 101 / 42%);
   background-image:
@@ -42,9 +53,11 @@
     #151025;
   box-shadow: inset 0 0 60px rgb(10 8 22 / 55%);
 }
+
 .arena-feature-copy {
   align-self: center;
 }
+
 .arena-feature-copy :is(h1, h2) {
   margin: 0;
   font-size: clamp(24px, 2.7vw, 32px);
@@ -53,6 +66,7 @@
   letter-spacing: -.035em;
   text-wrap: balance;
 }
+
 .arena-feature-copy p {
   max-width: 40ch;
   margin: 10px 0 0;
@@ -60,6 +74,7 @@
   font-size: 15px;
   line-height: 1.5;
 }
+
 .arena-feature-copy .arena-feature-context {
   display: flex;
   align-items: center;
@@ -69,6 +84,7 @@
   font-size: 13px;
   font-weight: 650;
 }
+
 .arena-feature-copy .arena-feature-status {
   display: flex;
   align-items: center;
@@ -76,6 +92,7 @@
   color: var(--arena-muted);
   font-weight: 650;
 }
+
 .arena-feature-status::before {
   content: '';
   width: 7px;
@@ -83,9 +100,23 @@
   border-radius: 50%;
   background: currentColor;
 }
-.arena-feature-copy .arena-feature-status[data-open='true'] { color: var(--arena-open-ink, #166534); }
-.dark :is(.arena-feature, .tournament-room) { --arena-open-ink: #86efac; }
-.arena-feature-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
+
+.arena-feature-copy .arena-feature-status[data-open='true'] {
+  color: var(--arena-open-ink, #166534);
+}
+
+.dark :is(.arena-feature, .tournament-room) {
+  --arena-open-ink: #86efac;
+}
+
+.arena-feature-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+
 .arena-action,
 .arena-room-link {
   display: inline-flex;
@@ -101,27 +132,61 @@
   text-decoration: none;
   transition: background-color 150ms ease, border-color 150ms ease;
 }
-.arena-action { background: var(--learning-action); color: var(--learning-action-ink); }
-.arena-action:not(:disabled):hover { background: var(--learning-action-hover); }
+
+.arena-action {
+  background: var(--learning-action);
+  color: var(--learning-action-ink);
+}
+
+.arena-action:not(:disabled):hover {
+  background: var(--learning-action-hover);
+}
+
 .arena-action--secondary,
 .arena-room-link {
   color: var(--arena-accent);
   background: var(--arena-panel);
   border-color: var(--arena-stroke);
 }
+
 .arena-action--secondary:not(:disabled):hover,
-.arena-room-link:not(:disabled):hover { background: var(--arena-selected); border-color: var(--arena-accent); }
+.arena-room-link:not(:disabled):hover {
+  background: var(--arena-selected);
+  border-color: var(--arena-accent);
+}
+
 :is(.arena-feature, .quiz-discovery, .honors-standings, .tournament-room) :is(a, button, input, select):focus-visible {
   outline: 2px solid var(--arena-accent);
   outline-offset: 2px;
 }
 
-.dashboard-study-plan { --feature-mobile-art-space: 54px; }
-.dashboard-study-plan button { min-height: 44px; }
-.dashboard-loading { padding: 16px 0; color: var(--color-text-muted); font-size: 14px; }
-.arena-feature--discovery { --feature-height: clamp(210px, 22vw, 258px); --feature-mobile-height: 230px; }
-.arena-feature--overview { --feature-height: 172px; --feature-padding: 20px 28px; }
-.arena-feature--overview .arena-feature-copy :is(h1, h2) { font-size: clamp(23px, 2.2vw, 30px); }
+.dashboard-study-plan {
+  --feature-mobile-art-space: 54px;
+}
+
+.dashboard-study-plan button {
+  min-height: 44px;
+}
+
+.dashboard-loading {
+  padding: 16px 0;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.arena-feature--discovery {
+  --feature-height: clamp(210px, 22vw, 258px);
+  --feature-mobile-height: 230px;
+}
+
+.arena-feature--overview {
+  --feature-height: 172px;
+  --feature-padding: 20px 28px;
+}
+
+.arena-feature--overview .arena-feature-copy :is(h1, h2) {
+  font-size: clamp(23px, 2.2vw, 30px);
+}
 
 .arena-room-entry,
 .arena-room-directory,
@@ -132,65 +197,244 @@
   background: var(--arena-panel);
   color: var(--arena-ink);
 }
+
 .dark :is(.arena-room-entry, .arena-room-directory, .arena-schedule,
   .honors-podium-panel, .honors-personal-panel, .honors-ranking-panel) {
   background-color: rgb(23 18 38 / 91%);
   border-color: rgb(206 170 107 / 24%) !important;
   box-shadow: 0 14px 36px rgb(4 3 12 / 16%);
 }
+
 .dark .quiz-room-card {
   background: linear-gradient(145deg, rgb(37 29 55 / 97%), rgb(22 20 37 / 97%));
   border-color: rgb(206 170 107 / 24%) !important;
 }
-.dark .quiz-room-card:hover { border-color: rgb(240 202 120 / 66%) !important; }
+
+.dark .quiz-room-card:hover {
+  border-color: rgb(240 202 120 / 66%) !important;
+}
+
 .arena-live-standings {
-  display: grid; gap: 14px; padding: clamp(16px, 2vw, 24px);
-  border: 1px solid var(--arena-stroke); border-radius: 14px;
+  display: grid;
+  gap: 14px;
+  padding: clamp(16px, 2vw, 24px);
+  border: 1px solid var(--arena-stroke);
+  border-radius: 14px;
   background: linear-gradient(135deg, rgb(240 202 120 / 7%), transparent 45%), var(--arena-panel);
 }
-.arena-live-standings-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; }
-.arena-live-standings-heading > div { display:grid; grid-template-columns:auto 1fr; align-items:center; column-gap:8px; }
-.arena-live-standings-heading h2 { margin:0; font-size:18px; color:var(--arena-ink); }
-.arena-live-standings-heading p { grid-column:2; margin:3px 0 0; color:var(--arena-muted); font-size:13px; }
-.arena-live-count { color:var(--arena-accent); font-size:13px; font-weight:700; }
-.arena-live-dot { width:9px;height:9px;border-radius:50%;background:#f06d68;box-shadow:0 0 14px #f06d68; }
-.arena-live-standings ol { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;list-style:none;padding:0;margin:0; }
-.arena-live-standings li { display:grid;grid-template-columns:22px 34px minmax(0,1fr) auto 34px;align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid var(--arena-stroke);border-radius:10px;background:rgb(12 10 22 / 45%); }
-.arena-live-rank { color:var(--arena-accent);font-size:13px;font-weight:800; }
-.arena-live-avatar { display:grid;place-items:center;width:34px;height:34px;overflow:hidden;border-radius:50%;background:var(--arena-selected);color:var(--arena-accent);font-weight:800; }
-.arena-live-avatar img { width:100%;height:100%;object-fit:cover; }
-.arena-live-player { display:grid;min-width:0; }
-.arena-live-player strong,.arena-live-player small { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
-.arena-live-player strong { font-size:12px;color:var(--arena-ink); }
-.arena-live-player small,.arena-live-score small { color:var(--arena-muted);font-size:10px; }
-.arena-live-score { white-space:nowrap;color:var(--arena-accent);font-size:12px;font-weight:800; }
-.arena-live-standings li > a { display:grid;place-items:center;min-width:34px;min-height:34px;border-radius:8px;color:var(--arena-accent);background:var(--arena-selected); }
-.arena-live-empty { margin:0;padding:16px;border:1px dashed var(--arena-stroke);border-radius:10px;color:var(--arena-muted);font-size:13px; }
-.dark .tournament-room[data-arena-mode] :is(.qa-lobby, .tournament-lobby, .qa-exam-screen, .hof.honors-room, .arena-shell.tournament-gameplay:is(.arena-live, .arena-battle)) { background: transparent; }
+
+.arena-live-standings-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.arena-live-standings-heading>div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 8px;
+}
+
+.arena-live-standings-heading h2 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--arena-ink);
+}
+
+.arena-live-standings-heading p {
+  grid-column: 2;
+  margin: 3px 0 0;
+  color: var(--arena-muted);
+  font-size: 13px;
+}
+
+.arena-live-count {
+  color: var(--arena-accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.arena-live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f06d68;
+  box-shadow: 0 0 14px #f06d68;
+}
+
+.arena-live-standings ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.arena-live-standings li {
+  display: grid;
+  grid-template-columns: 22px 34px minmax(0, 1fr) auto 34px;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--arena-stroke);
+  border-radius: 10px;
+  background: rgb(12 10 22 / 45%);
+}
+
+.arena-live-rank {
+  color: var(--arena-accent);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.arena-live-avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--arena-selected);
+  color: var(--arena-accent);
+  font-weight: 800;
+}
+
+.arena-live-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.arena-live-player {
+  display: grid;
+  min-width: 0;
+}
+
+.arena-live-player strong,
+.arena-live-player small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arena-live-player strong {
+  font-size: 12px;
+  color: var(--arena-ink);
+}
+
+.arena-live-player small,
+.arena-live-score small {
+  color: var(--arena-muted);
+  font-size: 10px;
+}
+
+.arena-live-score {
+  white-space: nowrap;
+  color: var(--arena-accent);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.arena-live-standings li>a {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 8px;
+  color: var(--arena-accent);
+  background: var(--arena-selected);
+}
+
+.arena-live-empty {
+  margin: 0;
+  padding: 16px;
+  border: 1px dashed var(--arena-stroke);
+  border-radius: 10px;
+  color: var(--arena-muted);
+  font-size: 13px;
+}
+
+.dark .tournament-room[data-arena-mode] :is(.qa-lobby, .tournament-lobby, .qa-exam-screen, .hof.honors-room, .arena-shell.tournament-gameplay:is(.arena-live, .arena-battle)) {
+  background: transparent;
+}
+
 .dark .tournament-room[data-arena-mode] .arena-shell.tournament-gameplay:is(.arena-live, .arena-battle) .arena-stage {
   background:
     linear-gradient(180deg, rgb(18 14 31 / 84%), rgb(18 14 31 / 34%) 48%, rgb(18 14 31 / 90%)),
     url('/assets/games/arena-game-frame.webp') center / cover no-repeat,
     #100d1d;
 }
+
 .dark .tournament-room[data-arena-mode]:not([data-gameplay='true']),
 .dark .tournament-room[data-arena-mode] .tournament-countdown {
   background: linear-gradient(180deg, rgb(15 11 27 / 54%), rgb(15 11 27 / 90%)), url('/assets/games/arena-game-frame.webp') center / cover no-repeat, var(--learning-canvas);
 }
-.arena-room-entry { margin-top: 14px !important; }
-.arena-room-entry-layout { display: flex; flex-direction: column; gap: 12px; }
-.arena-room-entry-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-@media (min-width: 1024px) {
-  .arena-room-entry-layout { flex-direction: row; align-items: center; justify-content: space-between; }
+
+.arena-room-entry {
+  margin-top: 14px !important;
 }
-.quiz-discovery > :is(.arena-room-directory, .arena-schedule) { margin-top: 16px; }
-.arena-room-directory { scroll-margin-top: 20px; }
-.arena-directory-description { color: var(--arena-muted); font-size: 13px; }
-.arena-room-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
-.arena-room-list .arena-room-row-actions { border-color: var(--arena-stroke); font-variant-numeric: tabular-nums; }
-.quiz-discovery .arena-control:not(.arena-action) { border-color: var(--arena-stroke); }
-.quiz-discovery .arena-control:not(.arena-action):hover { background: var(--arena-selected); }
-.quiz-discovery :is(.arena-room-directory, .arena-schedule) h2 svg { color: var(--arena-accent); }
+
+.arena-room-entry-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.arena-room-entry-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (min-width: 1024px) {
+  .arena-room-entry-layout {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.quiz-discovery> :is(.arena-room-directory, .arena-schedule) {
+  margin-top: 16px;
+}
+
+.arena-room-directory {
+  scroll-margin-top: 20px;
+}
+
+.arena-directory-description {
+  color: var(--arena-muted);
+  font-size: 13px;
+}
+
+.arena-room-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.arena-room-list .arena-room-row-actions {
+  border-color: var(--arena-stroke);
+  font-variant-numeric: tabular-nums;
+}
+
+.quiz-discovery .arena-control:not(.arena-action) {
+  border-color: var(--arena-stroke);
+}
+
+.quiz-discovery .arena-control:not(.arena-action):hover {
+  background: var(--arena-selected);
+}
+
+.quiz-discovery :is(.arena-room-directory, .arena-schedule) h2 svg {
+  color: var(--arena-accent);
+}
+
 .arena-room-toolbar,
 .arena-schedule-heading {
   display: flex;
@@ -199,12 +443,14 @@
   gap: 8px 16px;
   flex-wrap: wrap;
 }
+
 .arena-room-tabs {
   display: flex;
   gap: 3px;
   max-width: 100%;
   overflow-x: auto;
 }
+
 .arena-room-tabs button {
   min-height: 44px;
   flex-shrink: 0;
@@ -216,29 +462,72 @@
   box-shadow: none;
   font-size: 13px;
 }
-.arena-room-tabs button[aria-pressed='true'] { border-color: var(--arena-accent); color: var(--arena-accent); }
-.arena-room-tabs button:focus-visible { outline-offset: -3px; }
-.arena-room-tabs button span + span { background: var(--arena-selected); color: var(--arena-ink); }
-.arena-room-layout-switch { display: flex; gap: 3px; }
-.arena-room-layout-switch button { min-width: 44px; min-height: 44px; color: var(--arena-muted); box-shadow: none; }
-.arena-room-layout-switch button[aria-pressed='true'] { color: var(--arena-accent); background: var(--arena-selected); }
-.arena-room-filters { border-block: 1px solid var(--arena-stroke); padding-block: 10px; }
-.arena-room-filters :is(input, button) { min-height: 44px; }
+
+.arena-room-tabs button[aria-pressed='true'] {
+  border-color: var(--arena-accent);
+  color: var(--arena-accent);
+}
+
+.arena-room-tabs button:focus-visible {
+  outline-offset: -3px;
+}
+
+.arena-room-tabs button span+span {
+  background: var(--arena-selected);
+  color: var(--arena-ink);
+}
+
+.arena-room-layout-switch {
+  display: flex;
+  gap: 3px;
+}
+
+.arena-room-layout-switch button {
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--arena-muted);
+  box-shadow: none;
+}
+
+.arena-room-layout-switch button[aria-pressed='true'] {
+  color: var(--arena-accent);
+  background: var(--arena-selected);
+}
+
+.arena-room-filters {
+  border-block: 1px solid var(--arena-stroke);
+  padding-block: 10px;
+}
+
+.arena-room-filters :is(input, button) {
+  min-height: 44px;
+}
+
 .quiz-discovery :is(.arena-room-row, .arena-room-empty, .quiz-room-card-grid, .arena-scheduled-match) {
   background: var(--arena-panel);
   border-color: var(--arena-stroke);
   box-shadow: none;
   color: var(--arena-ink);
 }
-.quiz-discovery :is(.arena-room-row, .quiz-room-card-grid) { border-inline-start: 3px solid var(--arena-accent); }
+
+.quiz-discovery :is(.arena-room-row, .quiz-room-card-grid) {
+  border-inline-start: 3px solid var(--arena-accent);
+}
+
 .quiz-discovery .quiz-room-card:is(.arena-room-row, .quiz-room-card-grid)[data-live='true'] {
   border-inline-start-color: #28778c;
 }
-.quiz-discovery :is(.arena-room-row, .quiz-room-card-grid) h3 { color: var(--arena-ink); font-size: 15px; }
+
+.quiz-discovery :is(.arena-room-row, .quiz-room-card-grid) h3 {
+  color: var(--arena-ink);
+  font-size: 15px;
+}
+
 .quiz-discovery :is(.arena-room-row, .quiz-room-card-grid, .arena-scheduled-match) :is(p, .text-slate-500) {
   color: var(--arena-muted);
   font-size: 12px;
 }
+
 .quiz-discovery :is(.arena-room-row, .quiz-room-card-grid) .arena-room-code {
   background: var(--arena-selected);
   border-color: var(--arena-stroke);
@@ -246,8 +535,15 @@
   font-family: inherit;
   font-variant-numeric: tabular-nums;
 }
-.quiz-discovery :is(.arena-room-row, .quiz-room-card-grid) button[title] { min-width: 44px; min-height: 44px; }
-.quiz-discovery :is(.arena-room-empty, .arena-scheduled-match) button:disabled { color: var(--arena-muted); }
+
+.quiz-discovery :is(.arena-room-row, .quiz-room-card-grid) button[title] {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.quiz-discovery :is(.arena-room-empty, .arena-scheduled-match) button:disabled {
+  color: var(--arena-muted);
+}
 
 .honors-standings {
   --honors-ink: var(--arena-ink);
@@ -256,20 +552,23 @@
   --honors-accent: var(--arena-accent);
   --honors-panel: var(--arena-panel);
 }
-.honors-room.honors-standings > div { padding: 0; }
-.honors-room.honors-standings > div > .arena-feature--honors {
+
+.honors-room.honors-standings>div {
+  padding: 0;
+}
+
+.honors-room.honors-standings>div>.arena-feature--honors {
   --feature-height: clamp(196px, 19vw, 248px);
   --feature-copy-width: 100%;
   position: relative;
   isolation: isolate;
   margin-bottom: 16px;
   padding: 0;
-  border: 1px solid var(--arena-stroke);
   border-radius: 16px;
-  background: radial-gradient(ellipse at 78% 68%, rgb(229 177 87 / 35%), transparent 58%), var(--learning-canvas);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+
 .arena-feature--honors::after {
   content: '';
   position: absolute;
@@ -280,6 +579,7 @@
   filter: drop-shadow(0 8px 14px rgb(101 68 26 / 20%));
   pointer-events: none;
 }
+
 .honors-standings .honors-category-scroll {
   flex-wrap: nowrap;
   overflow-x: auto;
@@ -288,7 +588,11 @@
   max-width: 100%;
   scrollbar-width: none;
 }
-.honors-standings .honors-category-scroll::-webkit-scrollbar { display: none; }
+
+.honors-standings .honors-category-scroll::-webkit-scrollbar {
+  display: none;
+}
+
 .honors-standings .honors-category-scroll button {
   flex: none;
   color: var(--arena-ink);
@@ -297,35 +601,73 @@
   border-bottom: 2px solid transparent;
   border-radius: 0;
 }
+
 .honors-standings .honors-category-scroll button[aria-pressed='true'] {
   color: var(--arena-accent);
   background: none;
   border-color: var(--arena-accent);
 }
-.honors-standings .honors-category-scroll button { white-space: nowrap; }
-.honors-standings .honors-category-scroll button:focus-visible { outline-offset: -3px; }
+
+.honors-standings .honors-category-scroll button {
+  white-space: nowrap;
+}
+
+.honors-standings .honors-category-scroll button:focus-visible {
+  outline-offset: -3px;
+}
+
 .honors-standings .honors-filters :is(button, select) {
   min-height: 44px;
   background: var(--arena-panel);
   color: var(--arena-ink);
 }
-.honors-standings .honors-filters button[aria-pressed='true'] { background: var(--arena-selected); color: var(--arena-accent); }
+
+.honors-standings .honors-filters button[aria-pressed='true'] {
+  background: var(--arena-selected);
+  color: var(--arena-accent);
+}
+
 .honors-standings :is(.honors-podium-panel, .honors-personal-panel, .honors-ranking-panel) {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   background: var(--arena-panel);
 }
+
 .honors-standings .honors-podium-panel {
   padding-inline: clamp(14px, 2vw, 26px);
   background: radial-gradient(ellipse at center 78%, rgb(229 177 87 / 16%), transparent 65%), var(--arena-panel);
 }
-.honors-standings .honors-trophy { width:clamp(96px,12vw,148px); }
-.honors-standings .honors-trophy .honors-cup-overlay { width:42px;height:42px; }
-.honors-standings .honors-podium-panel h2 { color: var(--arena-ink); }
-.honors-standings .honors-trophy { width: clamp(72px, 10vw, 124px); }
-.honors-standings .honors-plinth { background: var(--placement); color: #2d2012; border-color: transparent; }
-.honors-standings .honors-board-layout .honors-ranking-panel[data-empty="true"] { align-self: start; }
-.honors-standings .honors-standings-scroll thead { background: var(--arena-panel); }
+
+.honors-standings .honors-trophy {
+  width: clamp(96px, 12vw, 148px);
+}
+
+.honors-standings .honors-trophy .honors-cup-overlay {
+  width: 42px;
+  height: 42px;
+}
+
+.honors-standings .honors-podium-panel h2 {
+  color: var(--arena-ink);
+}
+
+.honors-standings .honors-trophy {
+  width: clamp(72px, 10vw, 124px);
+}
+
+.honors-standings .honors-plinth {
+  background: var(--placement);
+  color: #2d2012;
+  border-color: transparent;
+}
+
+.honors-standings .honors-board-layout .honors-ranking-panel[data-empty="true"] {
+  align-self: start;
+}
+
+.honors-standings .honors-standings-scroll thead {
+  background: var(--arena-panel);
+}
 
 .tournament-room[data-arena-mode] {
   --room-art: var(--arena-stadium-art);
@@ -340,11 +682,15 @@
   background: var(--learning-canvas);
   color: var(--quiz-ink);
 }
+
 .dark .tournament-room[data-arena-mode] {
   --room-art-wash: rgb(28 36 57 / 46%);
   --room-art-floor: rgb(28 36 57 / 96%);
 }
-.tournament-room[data-arena-mode='live'] { --room-art: var(--arena-live-art); }
+
+.tournament-room[data-arena-mode='live'] {
+  --room-art: var(--arena-live-art);
+}
 
 .tournament-room[data-arena-mode] :is(.qa-lobby, .tournament-lobby, .qa-exam-screen, .hof.honors-room, .arena-shell.tournament-gameplay:is(.arena-live, .arena-battle)) {
   background: transparent;
@@ -364,20 +710,36 @@
     var(--room-art) 68% 48% / cover no-repeat,
     var(--learning-canvas);
 }
-.tournament-room[data-arena-mode] .tournament-countdown { color: var(--arena-ink); }
-.tournament-room .tournament-countdown .qa-arena-backdrop { display: none; }
+
+.tournament-room[data-arena-mode] .tournament-countdown {
+  color: var(--arena-ink);
+}
+
+.tournament-room .tournament-countdown .qa-arena-backdrop {
+  display: none;
+}
+
 .tournament-room .tournament-lobby .tournament-waiting {
   max-width: 640px;
   padding: 16px 0;
 }
+
 .tournament-room .tournament-lobby .tournament-connector {
   background: var(--arena-panel);
   border-color: var(--arena-stroke);
   backdrop-filter: none;
 }
+
 .tournament-room .qa-lobby .qa-header,
-.tournament-room .tournament-lobby .tournament-bar { backdrop-filter: none; box-shadow: none; }
-.tournament-room .qa-lobby .qa-header :is(.qa-brand, .qa-room > span, .qa-header-meta button) { color: var(--arena-ink); }
+.tournament-room .tournament-lobby .tournament-bar {
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.tournament-room .qa-lobby .qa-header :is(.qa-brand, .qa-room > span, .qa-header-meta button) {
+  color: var(--arena-ink);
+}
+
 .tournament-room .qa-lobby .qa-header .qa-mode {
   color: var(--arena-accent);
   background: var(--arena-selected);
@@ -386,15 +748,22 @@
   font-size: 12px;
   letter-spacing: 0;
 }
+
 .tournament-room .qa-lobby .qa-header-meta button {
   width: 44px;
   height: 44px;
   border-radius: 8px;
   box-shadow: none;
 }
-.tournament-room .qa-lobby .qa-header-meta button:hover { background: var(--arena-selected); }
 
-.tournament-room .qa-lobby .qa-waiting { padding: clamp(16px, 4vw, 54px) 16px; }
+.tournament-room .qa-lobby .qa-header-meta button:hover {
+  background: var(--arena-selected);
+}
+
+.tournament-room .qa-lobby .qa-waiting {
+  padding: clamp(16px, 4vw, 54px) 16px;
+}
+
 .tournament-room .qa-lobby .qa-waiting-card {
   width: min(100%, 680px);
   padding: clamp(18px, 3vw, 32px);
@@ -402,32 +771,78 @@
   backdrop-filter: none;
   box-shadow: none;
 }
-.tournament-room .qa-lobby :is(.qa-lobby-title, .qa-lobby-metric-val) { text-wrap: balance; }
-.tournament-room .qa-lobby .qa-room-code-wrap { background: var(--arena-paper); box-shadow: none; }
-.tournament-room .qa-lobby .qa-lobby-metric-card { background: var(--arena-paper); box-shadow: none; }
-.tournament-room .qa-lobby .qa-lobby-metric-label { color: var(--arena-muted); font-size: 12px; letter-spacing: 0; text-transform: none; }
-.tournament-room .qa-lobby .qa-lobby-metric-val { font-variant-numeric: tabular-nums; }
-.tournament-room .qa-lobby :is(.qa-lobby-metric-val small, .qa-room-code-label, .qa-header-meta > span, .qa-host-name) { color: var(--arena-muted); }
-.tournament-room .qa-lobby .qa-lobby-roster { grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); }
-.tournament-room .qa-lobby .qa-lobby-roster .text-emerald-400 { color: var(--arena-open-ink, #166534); }
-.tournament-room .qa-lobby .qa-waiting-status-banner { font-size: 13px; color: var(--arena-muted); background: transparent; box-shadow: none; }
-.tournament-room .qa-lobby .qa-code-copy-btn { min-height: 44px; font-size: 12px; color: var(--arena-accent); background: var(--arena-panel); box-shadow: none; }
+
+.tournament-room .qa-lobby :is(.qa-lobby-title, .qa-lobby-metric-val) {
+  text-wrap: balance;
+}
+
+.tournament-room .qa-lobby .qa-room-code-wrap {
+  background: var(--arena-paper);
+  box-shadow: none;
+}
+
+.tournament-room .qa-lobby .qa-lobby-metric-card {
+  background: var(--arena-paper);
+  box-shadow: none;
+}
+
+.tournament-room .qa-lobby .qa-lobby-metric-label {
+  color: var(--arena-muted);
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.tournament-room .qa-lobby .qa-lobby-metric-val {
+  font-variant-numeric: tabular-nums;
+}
+
+.tournament-room .qa-lobby :is(.qa-lobby-metric-val small, .qa-room-code-label, .qa-header-meta > span, .qa-host-name) {
+  color: var(--arena-muted);
+}
+
+.tournament-room .qa-lobby .qa-lobby-roster {
+  grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
+}
+
+.tournament-room .qa-lobby .qa-lobby-roster .text-emerald-400 {
+  color: var(--arena-open-ink, #166534);
+}
+
+.tournament-room .qa-lobby .qa-waiting-status-banner {
+  font-size: 13px;
+  color: var(--arena-muted);
+  background: transparent;
+  box-shadow: none;
+}
+
+.tournament-room .qa-lobby .qa-code-copy-btn {
+  min-height: 44px;
+  font-size: 12px;
+  color: var(--arena-accent);
+  background: var(--arena-panel);
+  box-shadow: none;
+}
+
 .tournament-room :is(.qa-lobby .qa-btn-primary, .tournament-lobby .tournament-primary) {
   color: var(--learning-action-ink);
   background: var(--learning-action);
   border-color: var(--learning-action);
   box-shadow: none;
 }
+
 .tournament-room :is(.qa-lobby .qa-btn-primary, .tournament-lobby .tournament-primary):not(:disabled):hover {
   color: var(--learning-action-ink);
   background: var(--learning-action-hover);
 }
+
 .tournament-room .tournament-lobby .tournament-identity {
   background: color-mix(in srgb, var(--arena-panel) 95%, transparent);
   border: 1px solid var(--arena-stroke);
   padding: clamp(18px, 3vw, 32px);
   border-radius: 14px;
 }
+
 /* Match results share the standings palette, including a completed Live room. */
 .tournament-room .hof.honors-room {
   --color-background: var(--arena-paper);
@@ -439,22 +854,38 @@
   --hof-current: var(--arena-accent);
   --hof-bright: var(--arena-accent);
 }
+
 .dark .tournament-room .hof .hof-podium {
-  background:linear-gradient(180deg,transparent 35%,rgb(19 14 31 / 45%)),url('/assets/games/honors-room.webp') center 48% / cover no-repeat;
-  border:1px solid rgb(218 176 101 / 45%);border-radius:16px;padding:clamp(12px,3vw,30px);box-shadow:inset 0 -80px 100px rgb(10 7 20 / 76%),0 18px 45px rgb(0 0 0 / 24%);
+  background: linear-gradient(180deg, transparent 35%, rgb(19 14 31 / 45%)), url('/assets/games/honors-room.webp') center 48% / cover no-repeat;
+  border: 1px solid rgb(218 176 101 / 45%);
+  border-radius: 16px;
+  padding: clamp(12px, 3vw, 30px);
+  box-shadow: inset 0 -80px 100px rgb(10 7 20 / 76%), 0 18px 45px rgb(0 0 0 / 24%);
 }
+
 .dark .honors-standings .honors-podium-panel {
-  background:linear-gradient(180deg,rgb(16 12 28 / 14%),rgb(16 12 28 / 38%)),url('/assets/games/honors-room.webp') center 58% / cover no-repeat,var(--arena-panel);
+  background: linear-gradient(180deg, rgb(16 12 28 / 14%), rgb(16 12 28 / 38%)), url('/assets/games/honors-room.webp') center 58% / cover no-repeat, var(--arena-panel);
 }
+
 .honors-standings .honors-podium-panel {
   border-color: rgb(178 126 42 / 62%) !important;
   background:
     radial-gradient(ellipse at 50% -15%, rgb(227 177 75 / 22%), transparent 62%),
     linear-gradient(160deg, #fffaf0, #f4ead7 58%, #e9dcc2);
 }
-.honors-standings .honors-podium-panel > h2 { color: #6b4715; }
-.dark .honors-standings .honors-podium-panel > h2 { color: #ffe4a0; }
-.dark .honors-podium .honors-trophy img { filter:drop-shadow(0 9px 12px rgb(0 0 0 / 65%)); }
+
+.honors-standings .honors-podium-panel>h2 {
+  color: #6b4715;
+}
+
+.dark .honors-standings .honors-podium-panel>h2 {
+  color: #ffe4a0;
+}
+
+.dark .honors-podium .honors-trophy img {
+  filter: drop-shadow(0 9px 12px rgb(0 0 0 / 65%));
+}
+
 .honors-standings .arena-feature--honors {
   position: relative;
   isolation: isolate;
@@ -463,6 +894,7 @@
   border: 0;
   background: transparent;
 }
+
 .honors-standings .arena-feature--honors::before {
   content: "";
   position: absolute;
@@ -474,7 +906,11 @@
   background: url(/assets/games/awards/honors-plaque.webp) center / contain no-repeat;
   filter: drop-shadow(0 14px 18px rgb(15 8 3 / 34%));
 }
-.honors-standings .arena-feature--honors::after { content:none; }
+
+.honors-standings .arena-feature--honors::after {
+  content: none;
+}
+
 .honors-standings .arena-feature-copy {
   position: relative;
   z-index: 1;
@@ -485,6 +921,7 @@
   flex-direction: column;
   align-items: center;
 }
+
 .honors-standings .honors-title {
   color: #ffe6a1;
   font-family: Georgia, 'Times New Roman', serif;
@@ -494,51 +931,255 @@
   line-height: 1.1;
   text-shadow: 0 2px 1px #4d270a, 0 4px 12px rgb(0 0 0 / 78%), 0 0 18px rgb(246 195 83 / 38%);
 }
-.honors-standings .arena-feature-copy p { max-width:52ch;color: #f0dfc3; text-shadow: 0 2px 4px #1d0d05; }
-.honors-standings .arena-feature-actions { justify-content: flex-start; }
-.honors-standings .honors-medal { display:block; width:clamp(48px, 7vw, 78px); height:auto; object-fit:contain; filter:drop-shadow(0 8px 10px rgb(0 0 0 / 45%)); }
-.honors-rank-cup { display:grid;place-items:center;min-height:58px; }
-.honors-standings .honors-trophy { width:clamp(82px, 11vw, 136px); }
+
+.honors-standings .arena-feature-copy p {
+  max-width: 52ch;
+  color: #f0dfc3;
+  text-shadow: 0 2px 4px #1d0d05;
+}
+
+.honors-standings .arena-feature-actions {
+  justify-content: flex-start;
+}
+
+.honors-standings .honors-medal {
+  display: block;
+  width: clamp(48px, 7vw, 78px);
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 10px rgb(0 0 0 / 45%));
+}
+
+.honors-rank-cup {
+  display: grid;
+  place-items: center;
+  min-height: 58px;
+}
+
+.honors-standings .honors-trophy {
+  width: clamp(82px, 11vw, 136px);
+}
+
 .ceremony-honor-plaque {
   border: 1px solid rgb(255 222 155 / 72%);
   border-radius: 0;
   background: url('/assets/games/awards/honors-plaque.webp') center / 100% 100% no-repeat;
   filter: drop-shadow(0 0 1px #fff0c2) drop-shadow(0 8px 12px rgb(0 0 0 / 48%));
 }
-.ceremony-honor-plaque h2 { color:#ffe6a1; font-family:Georgia,'Times New Roman',serif; letter-spacing:.1em; text-shadow:0 2px 2px #351807,0 0 12px rgb(245 190 80 / 55%); }
-.ceremony-honor-plaque { min-height:clamp(56px,7vw,82px);padding-inline:clamp(28px,6vw,82px); }
-.ceremony-honor-plaque h2 { font-size:clamp(18px,2.5vw,34px);letter-spacing:.02em; }
-.ceremony-golden-trophy { display:block; width:clamp(76px, 12vw, 132px); height:clamp(76px, 12vw, 132px); object-fit:contain; filter:drop-shadow(0 10px 12px rgb(0 0 0 / 48%)); }
-.ceremony-winner-scene { position:relative;width:min(100%,720px);line-height:0; }
-.ceremony-winner-art { display:block;width:100%;height:auto;object-fit:contain;filter:drop-shadow(0 12px 18px rgb(0 0 0 / 45%)); }
-.ceremony-winner-data { position:absolute;inset:0;width:100%;height:100%;display:block;line-height:1.15;text-align:center; }
-.ceremony-winner-avatar { position:absolute;left:50%;top:50%;width:9.5%;aspect-ratio:1;height:auto;transform:translate(-50%,-50%);border:0;border-radius:50%;overflow:hidden;background:#111827;box-shadow:none; }
-.ceremony-winner-data--2 .ceremony-winner-avatar { left:19.9%;top:73.8%;width:11.5%; }
-.ceremony-winner-data--1 .ceremony-winner-avatar { left:50%;top:69.5%;width:11.5%; }
-.ceremony-winner-data--3 .ceremony-winner-avatar { left:81%;top:74.3%;width:11.5%; }
-.ceremony-winner-data--2 .ceremony-winner-avatar { border-color:#e2e8f0; }
-.ceremony-winner-data--3 .ceremony-winner-avatar { border-color:#eab080; }
-.ceremony-winner-caption { position:absolute;left:50%;top:90.1%;width:24%;min-height:7%;transform:translate(-50%,-50%);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;padding:1px 5px;color:#fff8e6;line-height:1.1;text-shadow:0 1px 3px #000;overflow:hidden; }
-.ceremony-winner-data--2 .ceremony-winner-caption { left:19.9%;width:24%; }
-.ceremony-winner-data--1 .ceremony-winner-caption { left:50%;width:27%; }
-.ceremony-winner-data--3 .ceremony-winner-caption { left:81%;width:24%; }
-.ceremony-winner-name-row { display:flex;max-width:100%;align-items:center;justify-content:center;gap:2px;overflow:hidden; }
-.ceremony-winner-name,.ceremony-winner-score { display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(8px,1.15vw,14px);font-weight:900; }
-.ceremony-winner-score { color:#ffe08b;font-variant-numeric:tabular-nums; }
-.ceremony-winner-data--2 .ceremony-winner-score { color:#e2e8f0; }
-.ceremony-winner-data--3 .ceremony-winner-score { color:#ffd0a8; }
-.ceremony-winner-caption--empty { min-height:clamp(11px,2.5vw,28px); }
-.ceremony-rank-medal { display:block; width:clamp(32px, 5vw, 52px); height:clamp(38px, 6vw, 58px); object-fit:contain; filter:drop-shadow(0 5px 7px rgb(0 0 0 / 42%)); }
-.ceremony-podium-place[data-rank="1"] > div:last-child { background:linear-gradient(180deg,#68470e,#24190d)!important;border-color:#f4cf75!important;box-shadow:inset 0 3px #ffe6a1,0 12px 22px rgb(0 0 0 / 30%)!important; }
-.ceremony-podium-place[data-rank="2"] > div:last-child { background:linear-gradient(180deg,#536174,#202938)!important;border-color:#dce5f1!important;box-shadow:inset 0 3px #f8fafc,0 10px 18px rgb(0 0 0 / 27%)!important; }
-.ceremony-podium-place[data-rank="3"] > div:last-child { background:linear-gradient(180deg,#704329,#2a1a14)!important;border-color:#d99a68!important;box-shadow:inset 0 3px #f2c49a,0 10px 18px rgb(0 0 0 / 27%)!important; }
-@media (max-width:639px) {
-  .honors-room.honors-standings > div > .arena-feature--honors { min-height:190px; }
-  .honors-standings .arena-feature-copy { width:100%;padding:24px 18px; }
-  .honors-standings .honors-title { font-size:clamp(24px, 6vw, 30px); letter-spacing:0; }
-  .honors-standings .arena-feature-copy p { max-width:27ch;margin:8px 0 0;font-size:13px; }
-  .honors-standings .arena-feature-actions { display:none; }
+
+.ceremony-honor-plaque h2 {
+  color: #ffe6a1;
+  font-family: Georgia, 'Times New Roman', serif;
+  letter-spacing: .1em;
+  text-shadow: 0 2px 2px #351807, 0 0 12px rgb(245 190 80 / 55%);
 }
+
+.ceremony-honor-plaque {
+  min-height: clamp(56px, 7vw, 82px);
+  padding-inline: clamp(28px, 6vw, 82px);
+}
+
+.ceremony-honor-plaque h2 {
+  font-size: clamp(18px, 2.5vw, 34px);
+  letter-spacing: .02em;
+}
+
+.ceremony-golden-trophy {
+  display: block;
+  width: clamp(76px, 12vw, 132px);
+  height: clamp(76px, 12vw, 132px);
+  object-fit: contain;
+  filter: drop-shadow(0 10px 12px rgb(0 0 0 / 48%));
+}
+
+.ceremony-winner-scene {
+  position: relative;
+  width: min(100%, 720px);
+  line-height: 0;
+}
+
+.ceremony-winner-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 18px rgb(0 0 0 / 45%));
+}
+
+.ceremony-winner-data {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.ceremony-winner-avatar {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9.5%;
+  aspect-ratio: 1;
+  height: auto;
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #111827;
+  box-shadow: none;
+}
+
+.ceremony-winner-data--2 .ceremony-winner-avatar {
+  left: 19.9%;
+  top: 73.8%;
+  width: 11.5%;
+}
+
+.ceremony-winner-data--1 .ceremony-winner-avatar {
+  left: 50%;
+  top: 69.5%;
+  width: 11.5%;
+}
+
+.ceremony-winner-data--3 .ceremony-winner-avatar {
+  left: 81%;
+  top: 74.3%;
+  width: 11.5%;
+}
+
+.ceremony-winner-data--2 .ceremony-winner-avatar {
+  border-color: #e2e8f0;
+}
+
+.ceremony-winner-data--3 .ceremony-winner-avatar {
+  border-color: #eab080;
+}
+
+.ceremony-winner-caption {
+  position: absolute;
+  left: 50%;
+  top: 90.1%;
+  width: 24%;
+  min-height: 7%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 1px;
+  padding: 1px 5px;
+  color: #fff8e6;
+  line-height: 1.1;
+  text-shadow: 0 1px 3px #000;
+  overflow: hidden;
+}
+
+.ceremony-winner-data--2 .ceremony-winner-caption {
+  left: 19.9%;
+  width: 24%;
+}
+
+.ceremony-winner-data--1 .ceremony-winner-caption {
+  left: 50%;
+  width: 27%;
+}
+
+.ceremony-winner-data--3 .ceremony-winner-caption {
+  left: 81%;
+  width: 24%;
+}
+
+.ceremony-winner-name-row {
+  display: flex;
+  max-width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.ceremony-winner-name,
+.ceremony-winner-score {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(8px, 1.15vw, 14px);
+  font-weight: 900;
+}
+
+.ceremony-winner-score {
+  color: #ffe08b;
+  font-variant-numeric: tabular-nums;
+}
+
+.ceremony-winner-data--2 .ceremony-winner-score {
+  color: #e2e8f0;
+}
+
+.ceremony-winner-data--3 .ceremony-winner-score {
+  color: #ffd0a8;
+}
+
+.ceremony-winner-caption--empty {
+  min-height: clamp(11px, 2.5vw, 28px);
+}
+
+.ceremony-rank-medal {
+  display: block;
+  width: clamp(32px, 5vw, 52px);
+  height: clamp(38px, 6vw, 58px);
+  object-fit: contain;
+  filter: drop-shadow(0 5px 7px rgb(0 0 0 / 42%));
+}
+
+.ceremony-podium-place[data-rank="1"]>div:last-child {
+  background: linear-gradient(180deg, #68470e, #24190d) !important;
+  border-color: #f4cf75 !important;
+  box-shadow: inset 0 3px #ffe6a1, 0 12px 22px rgb(0 0 0 / 30%) !important;
+}
+
+.ceremony-podium-place[data-rank="2"]>div:last-child {
+  background: linear-gradient(180deg, #536174, #202938) !important;
+  border-color: #dce5f1 !important;
+  box-shadow: inset 0 3px #f8fafc, 0 10px 18px rgb(0 0 0 / 27%) !important;
+}
+
+.ceremony-podium-place[data-rank="3"]>div:last-child {
+  background: linear-gradient(180deg, #704329, #2a1a14) !important;
+  border-color: #d99a68 !important;
+  box-shadow: inset 0 3px #f2c49a, 0 10px 18px rgb(0 0 0 / 27%) !important;
+}
+
+@media (max-width:639px) {
+  .honors-room.honors-standings>div>.arena-feature--honors {
+    min-height: 190px;
+  }
+
+  .honors-standings .arena-feature-copy {
+    width: 100%;
+    padding: 24px 18px;
+  }
+
+  .honors-standings .honors-title {
+    font-size: clamp(24px, 6vw, 30px);
+    letter-spacing: 0;
+  }
+
+  .honors-standings .arena-feature-copy p {
+    max-width: 27ch;
+    margin: 8px 0 0;
+    font-size: 13px;
+  }
+
+  .honors-standings .arena-feature-actions {
+    display: none;
+  }
+}
+
 .tournament-room .hof .hof-title {
   border: 1px solid var(--arena-stroke);
   border-radius: 12px;
@@ -551,6 +1192,7 @@
   overflow: hidden;
   background: radial-gradient(ellipse at 65% 80%, rgb(229 177 87 / 22%), transparent 70%), var(--learning-canvas);
 }
+
 .tournament-room .hof .hof-title h1 {
   color: var(--arena-ink);
   padding: 14px clamp(16px, 4vw, 52px);
@@ -570,59 +1212,159 @@
   background: var(--arena-panel);
   color: var(--arena-ink);
 }
-.arena-room-notice h1 { font-size: clamp(22px, 3vw, 30px); font-weight: 750; line-height: 1.2; }
-.arena-room-notice p { color: var(--arena-muted); font-size: 15px; }
-.arena-room-notice > a { justify-self: start; }
-.arena-room-notice .arena-feature-actions { margin-top: 0; }
 
-.tournament-countdown-card { position:relative; overflow:hidden; width:min(100%, 580px); }
+.arena-room-notice h1 {
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.arena-room-notice p {
+  color: var(--arena-muted);
+  font-size: 15px;
+}
+
+.arena-room-notice>a {
+  justify-self: start;
+}
+
+.arena-room-notice .arena-feature-actions {
+  margin-top: 0;
+}
+
+.tournament-countdown-card {
+  position: relative;
+  overflow: hidden;
+  width: min(100%, 580px);
+}
+
 .tournament-countdown-card::before {
-  content:"";
-  position:absolute;
-  inset:0 0 auto;
-  height:3px;
-  background:linear-gradient(90deg,transparent,#ffe39a,#fff4cf,#d49b37,transparent);
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #ffe39a, #fff4cf, #d49b37, transparent);
 }
-.tournament-countdown-cup { width:104px; height:104px; border-color:rgb(255 219 139 / 48%); box-shadow:0 0 32px rgb(245 190 80 / 18%), inset 0 0 24px rgb(245 190 80 / 14%); }
-.tournament-countdown-cup img { width:74px; height:74px; object-fit:contain; filter:drop-shadow(0 8px 10px rgb(0 0 0 / 42%)); }
-.tournament-countdown-card > :is(.tournament-countdown-kicker, h1, .tournament-countdown-ready) { text-align:center; }
-.tournament-countdown-ready { color:#e1d8c5; }
-.tournament-countdown-number { margin-top:14px; }
+
+.tournament-countdown-cup {
+  width: 104px;
+  height: 104px;
+  border-color: rgb(255 219 139 / 48%);
+  box-shadow: 0 0 32px rgb(245 190 80 / 18%), inset 0 0 24px rgb(245 190 80 / 14%);
+}
+
+.tournament-countdown-cup img {
+  width: 74px;
+  height: 74px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 10px rgb(0 0 0 / 42%));
+}
+
+.tournament-countdown-card> :is(.tournament-countdown-kicker, h1, .tournament-countdown-ready) {
+  text-align: center;
+}
+
+.tournament-countdown-ready {
+  color: #e1d8c5;
+}
+
+.tournament-countdown-number {
+  margin-top: 14px;
+}
+
 .honors-standings .honors-plinth {
-  background:linear-gradient(180deg,color-mix(in srgb,var(--placement) 72%,white 18%),color-mix(in srgb,var(--placement) 58%,#302014) 48%,#17151c 100%);
-  border-color:color-mix(in srgb,var(--placement) 78%,#fff 12%);
-  box-shadow:inset 0 2px rgb(255 255 255 / 48%), inset 0 -8px 12px rgb(0 0 0 / 28%),0 9px 15px rgb(0 0 0 / 28%);
-  transform:perspective(420px) rotateX(3deg);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--placement) 72%, white 18%), color-mix(in srgb, var(--placement) 58%, #302014) 48%, #17151c 100%);
+  border-color: color-mix(in srgb, var(--placement) 78%, #fff 12%);
+  box-shadow: inset 0 2px rgb(255 255 255 / 48%), inset 0 -8px 12px rgb(0 0 0 / 28%), 0 9px 15px rgb(0 0 0 / 28%);
+  transform: perspective(420px) rotateX(3deg);
 }
+
 @media (max-width: 639px) {
-  .tournament-countdown-card { padding:22px 18px 18px; border-radius:22px; }
-  .tournament-countdown-cup { width:86px; height:86px; }
-  .tournament-countdown-cup img { width:62px; height:62px; }
-  .arena-live-standings ol { grid-template-columns:1fr; }
-  .arena-live-standings-heading { align-items:flex-start; }
-  .dashboard-study-plan .dashboard-quick-win { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-  .dashboard-quick-win > :first-child { grid-column: 1 / -1; }
-  .dashboard-quick-win > button { padding-inline: 3px; }
-  .arena-feature-copy :is(h1, h2) { font-size: 24px; }
-  .arena-feature-copy p { font-size: 14px; }
-  .arena-feature-actions { margin-top: 12px; }
-  .honors-room.honors-standings > div > .arena-feature--honors {
+  .tournament-countdown-card {
+    padding: 22px 18px 18px;
+    border-radius: 22px;
+  }
+
+  .tournament-countdown-cup {
+    width: 86px;
+    height: 86px;
+  }
+
+  .tournament-countdown-cup img {
+    width: 62px;
+    height: 62px;
+  }
+
+  .arena-live-standings ol {
+    grid-template-columns: 1fr;
+  }
+
+  .arena-live-standings-heading {
+    align-items: flex-start;
+  }
+
+  .dashboard-study-plan .dashboard-quick-win {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .dashboard-quick-win> :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .dashboard-quick-win>button {
+    padding-inline: 3px;
+  }
+
+  .arena-feature-copy :is(h1, h2) {
+    font-size: 24px;
+  }
+
+  .arena-feature-copy p {
+    font-size: 14px;
+  }
+
+  .arena-feature-actions {
+    margin-top: 12px;
+  }
+
+  .honors-room.honors-standings>div>.arena-feature--honors {
     align-items: center;
     min-height: 190px;
   }
-  .learning-feature.arena-feature--honors > :first-child {
+
+  .learning-feature.arena-feature--honors> :first-child {
     width: 100%;
     padding: 24px 18px;
   }
+
   .arena-feature--honors::after {
     inset-inline-end: 0;
     width: 34%;
   }
-  .honors-standings .honors-category-scroll { margin-inline: 0; }
-  .tournament-room .qa-lobby .qa-lobby-metrics-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
-  .tournament-room .qa-lobby .qa-lobby-metric-card { padding: 7px 4px; }
-  .tournament-room .qa-lobby .qa-lobby-metric-val { font-size: 13px; }
-  .tournament-room .qa-lobby .qa-waiting-card { padding: 16px; }
+
+  .honors-standings .honors-category-scroll {
+    margin-inline: 0;
+  }
+
+  .tournament-room .qa-lobby .qa-lobby-metrics-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .tournament-room .qa-lobby .qa-lobby-metric-card {
+    padding: 7px 4px;
+  }
+
+  .tournament-room .qa-lobby .qa-lobby-metric-val {
+    font-size: 13px;
+  }
+
+  .tournament-room .qa-lobby .qa-waiting-card {
+    padding: 16px;
+  }
+
   .tournament-room .qa-lobby .qa-room-code-wrap {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -630,30 +1372,95 @@
     row-gap: 2px;
     text-align: start;
   }
-  .tournament-room .qa-lobby .qa-room-code { grid-column: 1; overflow-wrap: anywhere; }
-  .tournament-room .qa-lobby .qa-code-copy-btn { grid-column: 2; grid-row: 1 / 3; }
 
-  .arena-room-toolbar { display: grid; grid-template-columns: minmax(0, 1fr); }
-  .arena-room-entry-layout { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  .arena-room-entry-actions { display: contents; }
-  .arena-room-entry-description { display: none; }
-  .arena-room-entry-layout form { grid-column: 1 / -1; grid-row: 2; }
-  .arena-room-entry-actions > button { grid-column: 2; grid-row: 1; }
-  .arena-room-row-actions { flex-wrap: wrap; }
-  .arena-room-row h3 { white-space: normal; }
-  .arena-room-filters input { width: 100%; }
-  .arena-room-filters .arena-room-layout-switch { margin-inline-start: auto; }
-  .arena-room-entry form { width: 100%; }
-  .arena-room-entry form > div { flex: 1; }
-  .arena-room-link { font-size: 13px; }
+  .tournament-room .qa-lobby .qa-room-code {
+    grid-column: 1;
+    overflow-wrap: anywhere;
+  }
+
+  .tournament-room .qa-lobby .qa-code-copy-btn {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+
+  .arena-room-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .arena-room-entry-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .arena-room-entry-actions {
+    display: contents;
+  }
+
+  .arena-room-entry-description {
+    display: none;
+  }
+
+  .arena-room-entry-layout form {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .arena-room-entry-actions>button {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .arena-room-row-actions {
+    flex-wrap: wrap;
+  }
+
+  .arena-room-row h3 {
+    white-space: normal;
+  }
+
+  .arena-room-filters input {
+    width: 100%;
+  }
+
+  .arena-room-filters .arena-room-layout-switch {
+    margin-inline-start: auto;
+  }
+
+  .arena-room-entry form {
+    width: 100%;
+  }
+
+  .arena-room-entry form>div {
+    flex: 1;
+  }
+
+  .arena-room-link {
+    font-size: 13px;
+  }
 }
+
 @media (prefers-reduced-motion: reduce) {
+
   .arena-action,
-  .arena-room-link { transition: none; }
+  .arena-room-link {
+    transition: none;
+  }
 }
 
-.arena-latency { color: var(--arena-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.tournament-room[data-arena-mode] .arena-shell.tournament-gameplay { --t-raised: var(--arena-selected); }
+.arena-latency {
+  color: var(--arena-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tournament-room[data-arena-mode] .arena-shell.tournament-gameplay {
+  --t-raised: var(--arena-selected);
+}
+
 @media (max-width: 639px) {
-  .tournament-room .qa-lobby .qa-waiting-card .qa-lobby-title { font-size: clamp(18px, 4.65vw, 22px); }
+  .tournament-room .qa-lobby .qa-waiting-card .qa-lobby-title {
+    font-size: clamp(18px, 4.65vw, 22px);
+  }
 }
