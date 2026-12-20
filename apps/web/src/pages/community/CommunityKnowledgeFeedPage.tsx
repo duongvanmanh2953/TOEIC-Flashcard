@@ -540,6 +540,7 @@ export const CommunityKnowledgeFeedPage: React.FC = () => {
           {/* Sort Selector and feed layout */}
           <div className="flex items-center gap-2 shrink-0">
             <FilterSelect
+              className="h-12 min-w-[150px] shrink-0"
               value={sortBy}
               onChange={(val) => setSortBy(val as any)}
               icon={ArrowUpDown}
@@ -552,9 +553,9 @@ export const CommunityKnowledgeFeedPage: React.FC = () => {
               ]}
               size="md"
             />
-            <div className="flex rounded-xl border border-slate-200 dark:border-slate-700 p-0.5" role="group" aria-label="Cách hiển thị bài viết">
-              <button type="button" onClick={() => setFeedView('grid')} aria-pressed={feedView === 'grid'} aria-label="Ô lưới" className={`min-h-11 min-w-11 rounded-lg grid place-items-center ${feedView === 'grid' ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300' : 'text-slate-500'}`}><LayoutGrid size={17} /></button>
-              <button type="button" onClick={() => setFeedView('list')} aria-pressed={feedView === 'list'} aria-label="Danh sách" className={`min-h-11 min-w-11 rounded-lg grid place-items-center ${feedView === 'list' ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300' : 'text-slate-500'}`}><List size={17} /></button>
+            <div className="flex h-12 items-center rounded-xl border border-slate-200 dark:border-slate-700 p-1" role="group" aria-label="Cách hiển thị bài viết">
+              <button type="button" onClick={() => setFeedView('grid')} aria-pressed={feedView === 'grid'} className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition ${feedView === 'grid' ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}><LayoutGrid size={16} /><span>Lưới</span></button>
+              <button type="button" onClick={() => setFeedView('list')} aria-pressed={feedView === 'list'} className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition ${feedView === 'list' ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}><List size={16} /><span>Danh sách</span></button>
             </div>
 
             {selectedTag && (

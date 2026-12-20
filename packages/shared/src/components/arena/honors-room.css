@@ -188,6 +188,9 @@
     overflow-x: auto;
     margin-inline: -4px;
     padding: 4px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
     scrollbar-width: thin;
     scrollbar-color: var(--honors-line) transparent;
   }
@@ -222,7 +225,19 @@
 .honors-standings > div > header {padding:12px 15px;margin-bottom:14px;}
 .honors-standings > div {padding-top:15px;}
 .honors-standings .honors-board-layout > .honors-ranking-panel {align-self:stretch;}
+.honors-standings .honors-category-scroll {border:0;background:transparent;box-shadow:none;}
 @media(max-width:639px) {
+  .honors-standings > div { min-width:0; padding-inline:12px; }
+  .honors-standings .honors-board-layout,
+  .honors-standings .honors-ranking-panel,
+  .honors-standings .honors-podium-panel,
+  .honors-standings .honors-personal-panel { min-width:0; max-width:100%; }
+  .honors-standings .honors-standings-scroll { min-height:0; }
+  .honors-standings .honors-ranking-panel table { min-width:0; }
+  .honors-standings .honors-ranking-panel th,
+  .honors-standings .honors-ranking-panel td { padding-inline:6px; }
+  .honors-standings .honors-ranking-panel th:first-child { width:44px; }
+  .honors-standings .honors-ranking-panel th:last-child { width:25%; }
   .honors-podium-stage {--podium-art-height:190px;height:300px;}
   .honors-podium .honors-portrait {width:clamp(58px,18vw,78px);}
   .honors-podium .honors-name {font-size:12px;}

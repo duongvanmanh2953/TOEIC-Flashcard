@@ -322,7 +322,7 @@ export const LeaderboardPage: React.FC = () => {
             )}
             {myRank && activeTab === 'games' && (
               <div className="flex flex-wrap justify-between gap-2 border-t border-[var(--honors-line)] p-3 text-sm">
-                <span>Vị trí của bạn <strong className="text-[var(--honors-gold)]">#{myRank.rank}</strong></span>
+                <span>Hạng cá nhân <strong className="text-[var(--honors-gold)]">#{myRank.rank}</strong></span>
                 <span className="font-semibold text-[var(--honors-gold)]">{formatScore(myRank.score)} điểm</span>
               </div>
             )}
