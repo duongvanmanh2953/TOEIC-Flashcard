@@ -39,9 +39,13 @@ services:
     image: rabbitmq:3.13-management-alpine
     container_name: vocabflow-rabbitmq
     restart: always
+    cpus: 0.75
+    mem_limit: 512m
+    memswap_limit: 512m
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?Set RABBITMQ_USER in .env}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:?Set RABBITMQ_PASS in .env}
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "+S 2:2"
     ports:
       - '127.0.0.1:5672:5672'
       - '127.0.0.1:15672:15672'
