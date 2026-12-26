@@ -11,19 +11,22 @@ import { kidsAudioManager } from '../services/audio/KidsAudioManager';
 import { getKidsProgress, updateKidsProgress } from '../curriculum/curriculumProgress';
 import {
   KIDS_GAMES_REGISTRY,
+  KIDS_GAME_WORLDS,
   GameId,
-  GameDefinition,
 } from '../data/games/gamesRegistry';
 import { GameCard } from '../components/GameCard';
 import { GameErrorBoundary } from '../components/kid-game';
 import {
   ListenFindGame,
+  ListenCatchGame,
   MemoryFlipGame,
   WordPopGame,
   SortMatchGame,
   AnimalHuntGame,
   PhonicsMonsterGame,
   TreasureMapGame,
+  MountainClimbGame,
+  MagicCastleGame,
   RocketWordsGame,
   SpeakUnlockGame,
   SimonSaysGame,
@@ -36,7 +39,7 @@ import {
   BossChallengeGame,
   AnimalRescueGame,
 } from '../games';
-import { Star, Flame, Play, Sparkles } from 'lucide-react';
+import { Star, Flame, Play, Sparkles, Compass, ChevronRight, MapPin, ArrowUpRight } from 'lucide-react';
 
 type GameCategoryFilter = 'all' | 'vocabulary' | 'memory' | 'listening' | 'reflex' | 'challenge';
 
@@ -54,6 +57,15 @@ const CATEGORIES: CategoryTab[] = [
   { id: 'challenge', label: 'Thử Thách' },
 ];
 
+const WORLD_PIN_POSITIONS: Record<string, { left: string; top: string }> = {
+  nature: { left: '14%', top: '25%' },
+  adventure: { left: '48%', top: '20%' },
+  magic: { left: '82%', top: '23%' },
+  starter: { left: '17%', top: '68%' },
+  creativity: { left: '51%', top: '69%' },
+  mastery: { left: '82%', top: '68%' },
+};
+
 export const KidsGamesPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialGameParam = searchParams.get('game') as GameId | null;
@@ -61,6 +73,7 @@ export const KidsGamesPage: React.FC = () => {
   // Active game state
   const [activeGameId, setActiveGameId] = useState<GameId | null>(initialGameParam || null);
   const [selectedCategory, setSelectedCategory] = useState<GameCategoryFilter>('all');
+  const [selectedWorldId, setSelectedWorldId] = useState(KIDS_GAME_WORLDS[0].id);
 
   // Kids progress
   const [progress, setProgress] = useState(() => getKidsProgress());
@@ -107,39 +120,10 @@ export const KidsGamesPage: React.FC = () => {
 
   // Next game sequence
   const getNextGameId = (currentId: GameId): GameId => {
-    const sequence: GameId[] = [
-      'memory_flip',
-      'listen_find',
-      'word_pop',
-      'sort_match',
-      'animal_hunt',
-      'phonics_monster',
-      'treasure_hunt',
-      'rocket_words',
-      'speak_unlock',
-      'simon_says',
-      'build_sentence',
-      'story_quest',
-      'dress_character',
-      'cooking_time',
-      'word_builder',
-      'word_catcher',
-      'boss_challenge',
-    ];
+    const sequence = KIDS_GAMES_REGISTRY.map((game) => game.id);
     const idx = sequence.indexOf(currentId);
-    if (idx >= 0 && idx < sequence.length - 1) {
-      return sequence[idx + 1];
-    }
-    return 'memory_flip';
+    return sequence[(idx + 1 + sequence.length) % sequence.length] || sequence[0] || 'memory_flip';
   };
-
-  // Featured Game: Memory Match (Card Stack & Swipe Game)
-  const featuredGame: GameDefinition = useMemo(() => {
-    return (
-      KIDS_GAMES_REGISTRY.find((g) => g.id === 'memory_flip') ||
-      KIDS_GAMES_REGISTRY[0]
-    );
-  }, []);
 
   // Filtered Games by Category
   const filteredGames = useMemo(() => {
@@ -164,6 +148,9 @@ export const KidsGamesPage: React.FC = () => {
     return KIDS_GAMES_REGISTRY;
   }, [selectedCategory]);
 
+  const selectedWorld = KIDS_GAME_WORLDS.find((world) => world.id === selectedWorldId) || KIDS_GAME_WORLDS[0];
+  const selectedWorldGames = filteredGames.filter((game) => selectedWorld.gameIds.includes(game.id));
+
   // Render the selected active game component
   const renderActiveGame = () => {
     if (!activeGameId) return null;
@@ -177,6 +164,8 @@ export const KidsGamesPage: React.FC = () => {
     switch (activeGameId) {
       case 'listen_find':
         return <ListenFindGame {...commonProps} />;
+      case 'listen_catch':
+        return <ListenCatchGame {...commonProps} />;
       case 'memory_flip':
       case 'match_cards':
         return <MemoryFlipGame {...commonProps} />;
@@ -192,8 +181,11 @@ export const KidsGamesPage: React.FC = () => {
         return <PhonicsMonsterGame {...commonProps} />;
       case 'treasure_hunt':
       case 'treasure_island':
-      case 'mountain_climb':
         return <TreasureMapGame {...commonProps} />;
+      case 'mountain_climb':
+        return <MountainClimbGame {...commonProps} />;
+      case 'magic_castle':
+        return <MagicCastleGame {...commonProps} />;
       case 'rocket_words':
       case 'sky_words':
       case 'space_rescue':
@@ -234,129 +226,52 @@ export const KidsGamesPage: React.FC = () => {
     );
   }
 
-  // Otherwise: Render the BRIGHT GAME LIBRARY
+  // The map is the game library: select a region to reveal only its activities.
   return (
-    <div className="w-full max-w-[1240px] mx-auto flex flex-col space-y-5 sm:space-y-7 select-none animate-fadeIn pb-16 px-2 sm:px-6">
-      {/* ================================================================ */}
-      {/* 1. HEADER (CLEAN, COMPACT, NOT OVERSIZED)                        */}
-      {/* ================================================================ */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 pt-1 sm:pt-2 border-b border-slate-200/60 pb-3 sm:pb-4">
+    <main className="mx-auto flex w-full max-w-[1380px] flex-col gap-6 px-3 pb-16 pt-3 sm:gap-8 sm:px-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Thư Viện Trò Chơi
-          </h1>
-          <p className="text-xs sm:text-sm font-semibold text-slate-500 mt-0.5">
-            Chọn trò chơi yêu thích và bắt đầu rèn luyện từ vựng mỗi ngày
-          </p>
+          <div className="mb-1 inline-flex items-center gap-2 text-sm font-black text-teal-800"><Compass className="h-4 w-4" /> VIVI'S WORLD</div>
+          <h1 className="text-3xl font-black tracking-tight text-[#17345B] sm:text-5xl">Bản đồ phiêu lưu</h1>
+          <p className="mt-1 text-sm font-semibold text-slate-600 sm:text-base">Chạm vào một vùng đất để chọn nhiệm vụ của con.</p>
         </div>
-
-        {/* Player Stats Pills */}
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-900 font-black text-xs shadow-2xs">
-            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
-            <span>{progress?.totalStars || 0} Sao</span>
-          </div>
-          <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-rose-50 border border-rose-200/80 text-rose-800 font-black text-xs shadow-2xs">
-            <Flame className="w-3.5 h-3.5 fill-rose-500 text-rose-600" />
-            <span>{progress?.streakDays || 1} Ngày</span>
-          </div>
+        <div className="flex gap-2">
+          <div className="inline-flex items-center gap-2 rounded-2xl border-2 border-amber-200 bg-amber-50 px-3 py-2 font-black text-amber-950"><Star className="h-4 w-4 fill-amber-400 text-amber-500" />{progress?.totalStars || 0}</div>
+          <div className="inline-flex items-center gap-2 rounded-2xl border-2 border-rose-200 bg-rose-50 px-3 py-2 font-black text-rose-900"><Flame className="h-4 w-4 fill-rose-500 text-rose-600" />{progress?.streakDays || 1} ngày</div>
         </div>
       </header>
 
-      {/* ================================================================ */}
-      {/* 2. FEATURED GAME (SINGLE VISUAL ANCHOR WITH BIG ARTWORK)         */}
-      {/* ================================================================ */}
-      <section className="relative overflow-hidden rounded-2xl sm:rounded-[28px] bg-gradient-to-br from-[#FFF8EE] via-[#FFF3DF] to-[#FFEBD0] border border-amber-200/80 p-4 sm:p-8 lg:p-10 shadow-[0_12px_32px_-6px_rgba(230,160,80,0.14)]">
-        {/* Soft Ambient Radiance */}
-        <div className="absolute top-0 right-1/4 w-72 h-72 bg-white/60 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-5 sm:gap-8">
-          <div className="max-w-xl space-y-2.5 sm:space-y-3.5 text-center md:text-left">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-amber-300/80 text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-amber-800 shadow-2xs">
-              <Sparkles className="w-3 sm:w-3.5 h-3 sm:h-3.5 text-amber-600" />
-              <span>⭐ Trò Chơi Nổi Bật</span>
-            </div>
-
-            <h2 className="text-xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight leading-snug">
-              Memory Match — Rút Thẻ Trí Nhớ
-            </h2>
-
-            <p className="text-xs sm:text-base font-semibold text-slate-600 max-w-lg leading-relaxed">
-              Trải nghiệm bộ bài thật nằm trên bàn học! Kéo lá bài trên cùng xuống để khám phá từ vựng, hình minh hoạ sinh động và ghi nhớ tự nhiên.
-            </p>
-
-            <div className="pt-1.5 sm:pt-2 flex flex-wrap items-center justify-center md:justify-start gap-2.5 sm:gap-4">
-              <button
-                type="button"
-                onClick={() => handleSelectGame('memory_flip')}
-                className="px-5 sm:px-8 py-2.5 sm:py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs sm:text-base shadow-sm hover:shadow-md flex items-center gap-2 cursor-pointer active:scale-95 transition-all"
-              >
-                <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current" />
-                <span>Chơi Ngay →</span>
-              </button>
-
-              <span className="text-[11px] sm:text-xs font-bold text-amber-900 bg-white/70 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg border border-amber-200">
-                ⭐ +{featuredGame.starsAwarded} Sao Vàng
-              </span>
-            </div>
-          </div>
-
-          {/* BIG ARTWORK (HERO ANCHOR) */}
-          <div className="relative w-full max-w-[240px] sm:w-64 sm:h-52 md:w-80 md:h-60 h-36 flex items-center justify-center shrink-0">
-            <div className="w-full h-full rounded-2xl sm:rounded-[20px] overflow-hidden border border-amber-200/90 shadow-[0_12px_28px_rgba(150,110,60,0.15)] bg-white p-1.5 sm:p-2">
-              <img
-                src="/assets/games/memory-match/cover.webp"
-                alt="Memory Match Deck Cover"
-                className="w-full h-full object-cover rounded-xl sm:rounded-[14px]"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ================================================================ */}
-      {/* 3. CATEGORY PILLS (HORIZONTAL SCROLL ON MOBILE, CLEAN)           */}
-      {/* ================================================================ */}
-      <section className="space-y-3 sm:space-y-4">
-        <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none pb-1 -mx-2 px-2 sm:mx-0 sm:px-0 flex-nowrap">
-          {CATEGORIES.map((cat) => {
-            const isSelected = selectedCategory === cat.id;
-
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => {
-                  soundManager.playPop();
-                  setSelectedCategory(cat.id);
-                }}
-                className={`px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-xl font-black text-xs sm:text-sm cursor-pointer select-none transition-all duration-180 active:scale-95 border whitespace-nowrap shrink-0 ${
-                  isSelected
-                    ? 'bg-amber-400 text-amber-950 border-amber-400 shadow-sm'
-                    : 'bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-50 border-slate-200/80 shadow-2xs'
-                }`}
-              >
-                <span>{cat.label}</span>
-              </button>
-            );
+      <section aria-label="Bản đồ sáu thế giới của Vivi" className="relative overflow-hidden rounded-[28px] border-[5px] border-white bg-sky-200 shadow-[0_12px_0_rgba(27,65,91,0.14)] ring-1 ring-sky-200">
+        <img src="/assets/kid/worlds/vivi-six-world-map.webp" alt="Bản đồ đảo với sáu vùng đất nối bằng con đường chấm trắng" className="block aspect-[3/2] w-full object-cover" fetchPriority="high" />
+        <div className="absolute inset-0 hidden md:block">
+          {KIDS_GAME_WORLDS.map((world, index) => {
+            const active = selectedWorldId === world.id;
+            const position = WORLD_PIN_POSITIONS[world.id];
+            return <button key={world.id} type="button" onClick={() => setSelectedWorldId(world.id)} style={{ left: position.left, top: position.top }} aria-pressed={active} className={`absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-2xl border-2 px-3 py-2 text-left shadow-lg transition-all hover:-translate-y-[55%] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white ${active ? 'z-10 scale-110 border-amber-300 bg-[#17345B] text-white ring-4 ring-amber-300/60' : 'border-white/90 bg-white/95 text-[#17345B] hover:scale-105'}`}>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-xl">{world.icon}</span>
+              <span className="min-w-0"><span className="block whitespace-nowrap text-[10px] font-black uppercase tracking-wide opacity-75">Vùng {index + 1}</span><span className="block max-w-40 truncate text-xs font-black">{world.nameVi}</span></span>
+              <MapPin className={`h-4 w-4 shrink-0 ${active ? 'text-amber-300' : 'text-teal-700'}`} />
+            </button>;
           })}
         </div>
-
-        {/* ============================================================== */}
-        {/* 4. GAME TILES GRID (2 COLS MOBILE, 3-4 COLS DESKTOP, GAP 18-24)*/}
-        {/* ============================================================== */}
-        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-5 lg:gap-6 items-stretch pt-1">
-          {filteredGames.map((game) => (
-            <GameCard
-              key={game.id}
-              game={game}
-              onSelect={handleSelectGame}
-              chapterNumber={game.gameNumber}
-            />
-          ))}
-        </div>
+        <div className="absolute bottom-2 left-2 rounded-xl border border-white/60 bg-[#17345B]/85 px-3 py-1.5 text-xs font-black text-white shadow-lg sm:bottom-4 sm:left-4 sm:text-sm"><span className="mr-1.5">🧭</span>Chọn một vùng để xem nhiệm vụ</div>
       </section>
-    </div>
+
+      <nav className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:hidden" aria-label="Chọn thế giới">
+        {KIDS_GAME_WORLDS.map((world, index) => <button key={world.id} type="button" aria-pressed={selectedWorldId === world.id} onClick={() => setSelectedWorldId(world.id)} className={`flex min-h-14 items-center gap-2 rounded-2xl border-2 px-3 py-2 text-left font-black transition ${selectedWorldId === world.id ? 'border-teal-700 bg-teal-800 text-white shadow-[0_4px_0_#0E3645]' : 'border-slate-200 bg-white text-[#17345B]'}`}><span className="text-xl">{world.icon}</span><span className="min-w-0 flex-1 truncate text-xs">{index + 1}. {world.nameVi}</span><ChevronRight className="h-4 w-4 shrink-0" /></button>)}
+      </nav>
+
+      <section className="overflow-hidden rounded-[26px] border-2 border-slate-200 bg-[#FFFEFB] p-4 shadow-[0_6px_0_rgba(23,52,91,0.08)] sm:p-6" aria-labelledby="selected-world-title">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${selectedWorld.gradient} text-3xl shadow-md`}>{selectedWorld.icon}</div>
+            <div><div className="text-[11px] font-black uppercase tracking-[.14em] text-teal-800">Khu vực đang khám phá</div><h2 id="selected-world-title" className="text-xl font-black text-[#17345B] sm:text-3xl">{selectedWorld.nameVi}</h2><p className="mt-1 max-w-2xl text-sm font-semibold text-slate-600">{selectedWorld.descriptionVi}</p></div>
+          </div>
+          <div className="flex max-w-full flex-wrap gap-2 sm:justify-end" aria-label="Lọc trò chơi theo kỹ năng">{CATEGORIES.map((cat) => <button key={cat.id} type="button" aria-pressed={selectedCategory === cat.id} onClick={() => { soundManager.playPop(); setSelectedCategory(cat.id); }} className={`min-h-10 rounded-full border-2 px-3.5 text-xs font-black transition ${selectedCategory === cat.id ? 'border-[#17345B] bg-[#17345B] text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-teal-500'}`}>{cat.label}</button>)}</div>
+        </div>
+        {selectedWorldGames.length > 0 ? <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{selectedWorldGames.map((game) => <GameCard key={game.id} game={game} onSelect={handleSelectGame} />)}</div> : <div className="mt-5 rounded-2xl border-2 border-dashed border-slate-300 p-7 text-center font-bold text-slate-700">Chặng này chưa có trò chơi phù hợp với bộ lọc. Chọn “Tất Cả” để xem lại nhé.</div>}
+      </section>
+    </main>
   );
 };
 

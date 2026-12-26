@@ -54,7 +54,6 @@ export const CookingTimeGame: React.FC<CookingTimeGameProps> = ({
   // Initialize round
   const initRound = useCallback((roundNum: number) => {
     setIsBakingComplete(false);
-    setAddedIngredients([]);
     setIsReadyToContinue(false);
 
     const target = RECIPE_STEPS[(roundNum - 1) % RECIPE_STEPS.length];
@@ -64,6 +63,11 @@ export const CookingTimeGame: React.FC<CookingTimeGameProps> = ({
   useEffect(() => {
     initRound(1);
   }, [initRound]);
+
+  useEffect(() => {
+    const promptTimer = window.setTimeout(() => voiceService.speakEnglish(currentStep.verbEn), 300);
+    return () => window.clearTimeout(promptTimer);
+  }, [currentRound, currentStep]);
 
   const handleSelectIngredient = (step: CookingStep) => {
     if (isBakingComplete || isReadyToContinue) return;
@@ -120,7 +124,7 @@ export const CookingTimeGame: React.FC<CookingTimeGameProps> = ({
       starsEarned={starsEarned}
       worldTheme="kitchen"
       instructionEn={currentStep.verbEn}
-      instructionVi={currentStep.verbVi}
+      instructionVi="Nghe đầu bếp rồi chọn nguyên liệu cần thêm vào công thức nhé!"
       isReadyToContinue={isReadyToContinue}
       onContinueRound={handleAdvanceRound}
       praiseVi={praiseVi}
@@ -150,7 +154,7 @@ export const CookingTimeGame: React.FC<CookingTimeGameProps> = ({
         <div className="relative z-20 flex flex-col items-center text-center space-y-1">
           <div className="px-5 py-2 sm:px-6 sm:py-2.5 rounded-full bg-white/95 text-rose-950 font-black text-xs sm:text-sm border-2 border-rose-300 shadow-md flex items-center gap-2">
             <ChefHat className="w-4 h-4 text-rose-500" />
-            <span>CÔNG THỨC: "{currentStep.verbEn.toUpperCase()}"</span>
+            <span>MÓN ĂN {currentRound}/{TOTAL_ROUNDS}: NGHE VÀ CHỌN NGUYÊN LIỆU</span>
           </div>
           <span className="text-xs font-bold text-rose-800">
             {currentStep.verbVi} vào âu trộn bột nhé!
@@ -181,7 +185,7 @@ export const CookingTimeGame: React.FC<CookingTimeGameProps> = ({
               )}
             </div>
 
-            {isBakingComplete && (
+            {isBakingComplete && currentRound === TOTAL_ROUNDS && (
               <span className="text-3xl sm:text-4xl -mt-2 animate-pulse">
                 ✨ 🎂 ✨
               </span>
@@ -189,7 +193,7 @@ export const CookingTimeGame: React.FC<CookingTimeGameProps> = ({
           </div>
 
           <span className="mt-2 text-xs font-bold text-rose-900 bg-white/90 px-3 py-0.5 rounded-full shadow-xs">
-            {isBakingComplete ? 'Bánh chín thơm lừng! Yummy! 🎂' : 'Chọn đúng nguyên liệu bỏ vào âu nào!'}
+            {isBakingComplete ? currentRound === TOTAL_ROUNDS ? 'Món ngon đã sẵn sàng! 🎂' : 'Đúng nguyên liệu rồi, công thức đang tiến triển!' : 'Chọn nguyên liệu cần cho bước này nhé!'}
           </span>
         </div>
 

@@ -41,8 +41,8 @@ export class LiveIntegrationService {
    */
   async connectRoomLive(
     roomCode: string,
-    provider: LiveProviderType = 'MOCK',
-    channelOrUsername: string = 'demo_host',
+    provider: LiveProviderType = 'TIKTOK_LIVE',
+    channelOrUsername: string = '',
     config?: { roomId?: string; sessionToken?: string },
   ): Promise<LiveConnectionResult> {
     const code = roomCode.toUpperCase();
@@ -82,7 +82,7 @@ export class LiveIntegrationService {
    */
   getLiveStatus(roomCode: string): { status: LiveConnectionStatus; provider: LiveProviderType; channelOrUsername?: string; roomId?: string; message?: string } {
     const code = roomCode.toUpperCase();
-    const provider = this.activeRoomProviders.get(code) || 'MOCK';
+    const provider = this.activeRoomProviders.get(code) || 'TIKTOK_LIVE';
     const status =
       provider === 'MOCK'
         ? this.mockAdapter.getStatus(code)

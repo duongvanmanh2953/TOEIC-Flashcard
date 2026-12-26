@@ -10,7 +10,9 @@ import {
   UseGuards,
   Request,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
+import { Role } from '@prisma/client';
 import { CustomRoomsService } from './custom-rooms.service';
 import { CreateCustomRoomDto, VerifyRoomPasswordDto, InviteRoomPlayerDto, UpdateCustomRoomDto, UpdateQuizRoomDto } from './dto/custom-room.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -24,6 +26,9 @@ export class CustomRoomsController {
   @UseGuards(JwtAuthGuard)
   async createRoom(@Request() req: any, @Body() dto: CreateCustomRoomDto) {
     const userId = req.user?.id || req.user?.sub;
+    if (dto.isLiveMode && req.user?.role !== Role.ADMIN && req.user?.role !== Role.SUPER_ADMIN) {
+      throw new ForbiddenException('Chỉ quản trị viên mới được tạo phòng kiểm tra TikTok Live.');
+    }
     const room = await this.customRoomsService.createRoom(userId, dto);
     return {
       success: true,
@@ -170,8 +175,8 @@ export class CustomRoomsController {
     await this.customRoomsService.assertLiveHost(roomCode, req.user?.id);
     const result = await this.customRoomsService.connectLive(
       roomCode,
-      body.provider || 'MOCK',
-      body.channelName || 'demo_stream',
+      body.provider || 'TIKTOK_LIVE',
+      body.channelName || '',
     );
     return {
       success: result.success,

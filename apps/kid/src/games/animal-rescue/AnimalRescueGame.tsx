@@ -86,11 +86,13 @@ export const RESCUE_ANIMALS: AnimalScenario[] = [
 interface AnimalRescueGameProps {
   onExit: () => void;
   onStarsAwarded?: (stars: number) => void;
+  onNextGame?: () => void;
 }
 
 export const AnimalRescueGame: React.FC<AnimalRescueGameProps> = ({
   onExit,
   onStarsAwarded,
+  onNextGame,
 }) => {
   const [scenarioIndex, setScenarioIndex] = useState(0);
   const currentAnimal = RESCUE_ANIMALS[scenarioIndex];
@@ -99,12 +101,21 @@ export const AnimalRescueGame: React.FC<AnimalRescueGameProps> = ({
   const [severedChains, setSeveredChains] = useState<boolean[]>([false, false, false]);
   const [isFreed, setIsFreed] = useState(false);
   const [starsEarned, setStarsEarned] = useState(0);
-  const [activeUnlockIndex, setActiveUnlockIndex] = useState<number | null>(null);
+  const [pendingChainIndex, setPendingChainIndex] = useState<number | null>(null);
+  const [isExpeditionComplete, setIsExpeditionComplete] = useState(false);
+  const [wordChoices, setWordChoices] = useState<AnimalScenario[]>([]);
 
   // Initial greeting audio
   useEffect(() => {
     setSeveredChains([false, false, false]);
     setIsFreed(false);
+    setPendingChainIndex(null);
+    const choices = [currentAnimal, ...RESCUE_ANIMALS.filter((animal) => animal.id !== currentAnimal.id).slice(0, 2)];
+    for (let i = choices.length - 1; i > 0; i -= 1) {
+      const randomIndex = Math.floor(Math.random() * (i + 1));
+      [choices[i], choices[randomIndex]] = [choices[randomIndex], choices[i]];
+    }
+    setWordChoices(choices);
   }, [scenarioIndex]);
 
   // Pronounce target animal
@@ -113,11 +124,25 @@ export const AnimalRescueGame: React.FC<AnimalRescueGameProps> = ({
     voiceService.speakWord(currentAnimal.animalName);
   }, [currentAnimal]);
 
-  // Handle unlocking each chain
   const handleUnlockChain = (chainIndex: number) => {
     if (severedChains[chainIndex] || isFreed) return;
+    setPendingChainIndex(chainIndex);
+    soundManager.play('pop');
+  };
 
-    setActiveUnlockIndex(chainIndex);
+  // Each lock asks for a quick vocabulary recall before it opens.
+  const handleChooseAnimalWord = (answer: AnimalScenario) => {
+    if (pendingChainIndex === null) return;
+    if (answer.id !== currentAnimal.id) {
+      soundManager.play('wrong');
+      voiceService.speakVietnamese('Chưa đúng rồi. Nghe lại tên bạn thú nhé!');
+      return;
+    }
+
+    const chainIndex = pendingChainIndex;
+    setPendingChainIndex(null);
+    if (severedChains[chainIndex] || isFreed) return;
+
     soundManager.play('cut_vine');
     setTimeout(() => soundManager.play('unlock'), 150);
 
@@ -149,7 +174,12 @@ export const AnimalRescueGame: React.FC<AnimalRescueGameProps> = ({
   // Next Animal Round
   const handleNextAnimal = () => {
     soundManager.play('whoosh');
-    setScenarioIndex((prev) => (prev + 1) % RESCUE_ANIMALS.length);
+    if (scenarioIndex >= RESCUE_ANIMALS.length - 1) {
+      setIsExpeditionComplete(true);
+      soundManager.play('celebration');
+      return;
+    }
+    setScenarioIndex((prev) => prev + 1);
   };
 
   // Reset Current Round
@@ -157,6 +187,7 @@ export const AnimalRescueGame: React.FC<AnimalRescueGameProps> = ({
     soundManager.play('pop');
     setSeveredChains([false, false, false]);
     setIsFreed(false);
+    setPendingChainIndex(null);
   };
 
   const remainingChains = severedChains.filter((c) => !c).length;
@@ -188,24 +219,21 @@ export const AnimalRescueGame: React.FC<AnimalRescueGameProps> = ({
           </div>
         </div>
 
-        {/* Current Animal Pronunciation Badge */}
+        {/* Audio clue: keep the target word spoken, not printed on the challenge screen. */}
         <div className="flex items-center gap-3">
           <button
             onClick={speakAnimal}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-950 active:scale-95 cursor-pointer transition-colors shadow-xs"
-            title="Nghe phát âm tiếng Anh"
+            type="button"
+            aria-label="Nghe tên tiếng Anh của bạn thú"
+            className="min-h-11 flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-300 text-emerald-950 active:scale-95 cursor-pointer transition-colors shadow-xs focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300"
+            title="Nghe tên tiếng Anh"
           >
             <span className="text-lg">{currentAnimal.emoji}</span>
-            <div className="text-left">
-              <div className="text-sm font-black flex items-center gap-1">
-                <span>{currentAnimal.animalName}</span>
-                <Volume2 className="w-3.5 h-3.5 text-emerald-700 animate-pulse" />
-              </div>
-              <div className="text-[10px] text-emerald-700 font-semibold leading-none">
-                {currentAnimal.phonetic}
-              </div>
-            </div>
+            <span className="text-sm font-black">Nghe tên bạn thú</span>
+            <Volume2 className="w-4 h-4 text-emerald-700" />
           </button>
+
+          <span className="hidden sm:inline-flex px-3 py-2 rounded-xl bg-sky-50 border border-sky-200 text-sky-950 text-xs font-black">Bạn thú {scenarioIndex + 1}/{RESCUE_ANIMALS.length}</span>
 
           <RewardCount stars={starsEarned} size="md" showStarLabel={true} />
 
@@ -310,12 +338,10 @@ export const AnimalRescueGame: React.FC<AnimalRescueGameProps> = ({
               <p className="text-xs sm:text-sm font-black text-slate-900">
                 {isFreed
                   ? `Bé giỏi quá! Bạn ${currentAnimal.animalVi} (${currentAnimal.animalName}) đã được tự do!`
-                  : `Chạm vào 3 ổ khóa vàng để tháo xích cứu bạn ${currentAnimal.animalVi}! (Còn ${remainingChains}/3 dải xích)`}
+                  : `Chạm một ổ khóa, nghe tên tiếng Anh rồi chọn đúng để tháo xích. Còn ${remainingChains} ổ khóa!`}
               </p>
               <p className="text-[10px] sm:text-xs font-semibold text-slate-500">
-                {isFreed
-                  ? currentAnimal.rescuePraiseEn
-                  : 'Tap the glowing golden padlocks to snap the iron chains!'}
+                {isFreed ? currentAnimal.rescuePraiseEn : 'Nghe lại bao nhiêu lần cũng được. Trả lời sai thì thử lại nhé!'}
               </p>
             </div>
           </div>
@@ -323,14 +349,51 @@ export const AnimalRescueGame: React.FC<AnimalRescueGameProps> = ({
           {isFreed && (
             <button
               onClick={handleNextAnimal}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-600 hover:to-green-700 text-white font-black text-xs sm:text-sm shadow-md flex items-center gap-1 cursor-pointer active:scale-95 transition-all animate-pulse"
+              type="button"
+              className="min-h-11 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs sm:text-sm shadow-md flex items-center gap-1 cursor-pointer active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300"
             >
-              <span>Cứu Bạn Tiếp Theo</span>
+              <span>{scenarioIndex === RESCUE_ANIMALS.length - 1 ? 'Hoàn thành hành trình' : 'Cứu bạn tiếp theo'}</span>
               <ChevronRight className="w-4 h-4" />
             </button>
           )}
         </div>
       </div>
+
+      {pendingChainIndex !== null && (
+        <div className="fixed inset-0 z-[140] flex items-center justify-center bg-[#123348]/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="rescue-question-title">
+          <div className="w-full max-w-lg rounded-[28px] border-4 border-emerald-300 bg-[#FFFDF7] p-5 sm:p-7 text-center shadow-2xl">
+            <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-4xl">{currentAnimal.emoji}</div>
+            <p className="text-xs font-black uppercase tracking-wide text-emerald-800">Mở ổ khóa {pendingChainIndex + 1}</p>
+            <h3 id="rescue-question-title" className="mt-1 text-xl sm:text-2xl font-black text-[#17345B]">Tên tiếng Anh của bạn thú là gì?</h3>
+            <button type="button" onClick={speakAnimal} className="mx-auto mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-sky-100 px-4 font-black text-sky-950 hover:bg-sky-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300">
+              <Volume2 className="h-5 w-5" /> Nghe lại
+            </button>
+            <div className="mt-5 grid grid-cols-3 gap-2.5">
+              {wordChoices.map((choice) => (
+                <button key={choice.id} type="button" onClick={() => handleChooseAnimalWord(choice)} className="flex min-h-20 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-slate-200 bg-white px-2 py-3 font-black text-slate-900 shadow-[0_3px_0_rgba(23,52,91,0.1)] transition hover:border-emerald-500 hover:bg-emerald-50 active:translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300">
+                  <span className="text-2xl" aria-hidden="true">{choice.emoji}</span>
+                  <span className="text-sm">{choice.animalName}</span>
+                </button>
+              ))}
+            </div>
+            <button type="button" onClick={() => setPendingChainIndex(null)} className="mt-4 min-h-11 px-4 font-bold text-slate-700 hover:text-slate-950">Quay lại khu cứu hộ</button>
+          </div>
+        </div>
+      )}
+
+      {isExpeditionComplete && (
+        <div className="fixed inset-0 z-[150] flex items-center justify-center bg-[#123348]/75 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="rescue-finish-title">
+          <div className="w-full max-w-md rounded-[30px] border-4 border-amber-300 bg-[#FFFDF7] p-6 text-center shadow-2xl">
+            <Trophy className="mx-auto h-14 w-14 text-amber-500" />
+            <h3 id="rescue-finish-title" className="mt-3 text-2xl font-black text-[#17345B]">Cả khu rừng đã an toàn!</h3>
+            <p className="mt-2 text-sm font-bold text-slate-700">Con đã giúp {RESCUE_ANIMALS.length} bạn thú và luyện thêm từ vựng tiếng Anh.</p>
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <button type="button" onClick={() => { setScenarioIndex(0); setIsExpeditionComplete(false); setStarsEarned(0); }} className="min-h-12 rounded-2xl bg-amber-100 px-4 font-black text-amber-950 hover:bg-amber-200">Chơi lại</button>
+              <button type="button" onClick={onNextGame || onExit} className="min-h-12 rounded-2xl bg-emerald-700 px-4 font-black text-white hover:bg-emerald-800">Game tiếp theo</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

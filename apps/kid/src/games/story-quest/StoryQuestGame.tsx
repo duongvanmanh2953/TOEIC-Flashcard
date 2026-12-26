@@ -17,6 +17,7 @@ interface StoryPage {
   storyVi: string;
   questionEn: string;
   questionVi: string;
+  hintVi: string;
   targetItem: { id: string; nameEn: string; nameVi: string; icon: string };
   distractors: { id: string; nameEn: string; nameVi: string; icon: string }[];
 }
@@ -24,10 +25,11 @@ interface StoryPage {
 const STORY_PAGES: StoryPage[] = [
   {
     pageNumber: 1,
-    storyEn: 'Little Bear walks into the green forest. He hears a sound: "Hop hop!"',
-    storyVi: 'Chú Gấu con bước vào khu rừng xanh biếc. Chú nghe tiếng: "Nhảy tung tăng!"',
+    storyEn: 'Little Bear walks into the green forest. Something nearby makes a soft hopping sound.',
+    storyVi: 'Gấu con bước vào rừng xanh. Gần đó có tiếng động nhỏ như đang nhảy.',
     questionEn: 'Where is the fluffy rabbit?',
     questionVi: 'Chú thỏ trắng đang ở đâu nhỉ?',
+    hintVi: 'Con vật ấy tạo tiếng động nhỏ và thích nhảy trong rừng.',
     targetItem: { id: 'rabbit', nameEn: 'Rabbit', nameVi: 'Thỏ trắng', icon: '🐰' },
     distractors: [
       { id: 'mushroom', nameEn: 'Mushroom', nameVi: 'Cây nấm', icon: '🍄' },
@@ -36,10 +38,11 @@ const STORY_PAGES: StoryPage[] = [
   },
   {
     pageNumber: 2,
-    storyEn: 'Rabbit says: "I found sweet apples on the tree! Let us pick them!"',
-    storyVi: 'Bạn Thỏ reo lên: "Tớ tìm thấy những quả táo ngọt lịm! Chúng mình cùng hái nhé!"',
+    storyEn: 'Rabbit says: "I found a crunchy snack growing on that tree! Let us pick it!"',
+    storyVi: 'Thỏ reo lên: "Tớ tìm thấy một món ăn giòn mọc trên cây! Cùng hái nhé!"',
     questionEn: 'Touch the red apple!',
     questionVi: 'Chạm vào quả táo đỏ thơm ngon nào!',
+    hintVi: 'Thỏ tìm thấy món ăn giòn đang mọc trên cây.',
     targetItem: { id: 'apple', nameEn: 'Apple', nameVi: 'Quả táo', icon: '🍎' },
     distractors: [
       { id: 'flower', nameEn: 'Flower', nameVi: 'Bông hoa', icon: '🌸' },
@@ -48,10 +51,11 @@ const STORY_PAGES: StoryPage[] = [
   },
   {
     pageNumber: 3,
-    storyEn: 'Bear and Rabbit sit under the rainbow and enjoy fresh sweet fruit together.',
-    storyVi: 'Gấu và Thỏ ngồi dưới cầu vồng, cùng thưởng thức trái cây ngọt ngào và ca hát vui vẻ!',
+    storyEn: 'Bear and Rabbit look up at the colorful sky after the rain.',
+    storyVi: 'Gấu và Thỏ ngước nhìn bầu trời rực rỡ sau cơn mưa.',
     questionEn: 'Where is the colorful rainbow?',
     questionVi: 'Cầu vồng bảy sắc lung linh ở đâu bé ơi?',
+    hintVi: 'Dải màu xuất hiện trên bầu trời sau cơn mưa.',
     targetItem: { id: 'rainbow', nameEn: 'Rainbow', nameVi: 'Cầu vồng', icon: '🌈' },
     distractors: [
       { id: 'sun', nameEn: 'Sun', nameVi: 'Mặt trời', icon: '☀️' },
@@ -80,6 +84,7 @@ export const StoryQuestGame: React.FC<StoryQuestGameProps> = ({
 
   const [options, setOptions] = useState<{ id: string; nameEn: string; nameVi: string; icon: string }[]>([]);
   const [isAnswered, setIsAnswered] = useState(false);
+  const [showHint, setShowHint] = useState(false);
   const [isGameComplete, setIsGameComplete] = useState(false);
   const [isReadyToContinue, setIsReadyToContinue] = useState(false);
   const [praiseVi, setPraiseVi] = useState('Bé nghe truyện giỏi quá!');
@@ -87,6 +92,7 @@ export const StoryQuestGame: React.FC<StoryQuestGameProps> = ({
   // Initialize story page
   const initPage = useCallback((pageIdx: number) => {
     setIsAnswered(false);
+    setShowHint(false);
     setIsReadyToContinue(false);
     const page = STORY_PAGES[pageIdx];
 
@@ -143,7 +149,8 @@ export const StoryQuestGame: React.FC<StoryQuestGameProps> = ({
     } else {
       // WRONG
       soundManager.play('pop');
-      voiceService.speakVietnamese(`Chưa phải rồi, bé hãy tìm: ${currentPage.targetItem.nameVi} nhé!`);
+      setShowHint(true);
+      voiceService.speakVietnamese('Chưa đúng rồi. Bé nghe lại manh mối trong câu chuyện nhé!');
     }
   };
 
@@ -193,7 +200,7 @@ export const StoryQuestGame: React.FC<StoryQuestGameProps> = ({
         <div className="text-center">
           <span className="text-xs sm:text-sm font-black text-rose-700 bg-rose-100 border border-rose-300 px-4 py-1.5 rounded-full inline-flex items-center gap-1.5 animate-bounce">
             <span>✨</span>
-            <span>{currentPage.questionEn} ({currentPage.questionVi})</span>
+            <span>{currentPage.questionVi}</span>
           </span>
         </div>
 
@@ -206,6 +213,8 @@ export const StoryQuestGame: React.FC<StoryQuestGameProps> = ({
             return (
               <button
                 key={opt.id}
+                type="button"
+                aria-label={`Chọn hình ${opt.nameVi}`}
                 onClick={() => handleChooseItem(opt)}
                 disabled={isAnswered}
                 className={`p-4 rounded-3xl bg-white border-3 shadow-md flex flex-col items-center justify-center gap-2 cursor-pointer transition-all duration-300 hover:scale-105 active:scale-95 ${
@@ -215,16 +224,16 @@ export const StoryQuestGame: React.FC<StoryQuestGameProps> = ({
                 }`}
               >
                 <span className="text-5xl sm:text-6xl">{opt.icon}</span>
-                <span className="text-sm font-black text-slate-900 mt-1">
-                  {opt.nameEn}
-                </span>
-                <span className="text-[10px] text-slate-500 font-semibold">
-                  ({opt.nameVi})
-                </span>
+                {isSuccess && <span className="text-sm font-black text-slate-900 mt-1">{opt.nameEn}</span>}
               </button>
             );
           })}
         </div>
+        {showHint && (
+          <div role="status" className="mx-auto max-w-xl rounded-2xl border-2 border-sky-200 bg-sky-50 px-4 py-3 text-center text-sm font-bold text-sky-950 animate-fadeIn">
+            <span aria-hidden="true">💡 </span>Manh mối: {currentPage.hintVi}
+          </div>
+        )}
       </div>
     </KidsGameWrapper>
   );

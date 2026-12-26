@@ -34,6 +34,7 @@ interface MatchingCard {
   uniqueId: string;
   pairId: string;
   item: VocabularyItem;
+  face: 'picture' | 'word';
   isFlipped: boolean;
   isMatched: boolean;
   isShaking: boolean;
@@ -60,6 +61,12 @@ const GameCardItem = memo<GameCardItemProps>(({ card, onCardClick, onVoiceClick,
   return (
     <div
       onClick={() => onCardClick(card.uniqueId)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onCardClick(card.uniqueId);
+        }
+      }}
       role="button"
       tabIndex={card.isRemoved ? -1 : 0}
       aria-label={card.isFlipped ? card.item.word : 'Lá bài úp'}
@@ -117,22 +124,18 @@ const GameCardItem = memo<GameCardItemProps>(({ card, onCardClick, onVoiceClick,
             )}
           </div>
 
-          {/* Center Illustration */}
-          <div className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-2xl bg-indigo-50/70 p-1.5 sm:p-2 flex items-center justify-center shadow-inner filter drop-shadow-xs">
-            <KidsIllustration
-              name={card.item.word.toLowerCase()}
-              className="w-full h-full object-contain filter drop-shadow-xs"
-              alt={card.item.word}
-            />
-          </div>
-
-          {/* Typography */}
+          {card.face === 'picture' ? (
+            <div className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-2xl bg-indigo-50/70 p-1.5 sm:p-2 flex items-center justify-center shadow-inner filter drop-shadow-xs">
+              <KidsIllustration name={card.item.word.toLowerCase()} className="w-full h-full object-contain filter drop-shadow-xs" alt={card.item.viMeaning} />
+            </div>
+          ) : (
+            <div className="min-h-16 sm:min-h-20 lg:min-h-24 w-full rounded-2xl bg-amber-50 border-2 border-amber-100 px-2 flex items-center justify-center">
+              <h3 className="text-sm sm:text-lg lg:text-xl font-black text-slate-900 capitalize tracking-tight break-words">{card.item.word}</h3>
+            </div>
+          )}
           <div className="space-y-0.5 w-full">
-            <h3 className="text-xs sm:text-sm lg:text-base font-black text-slate-900 capitalize tracking-tight truncate">
-              {card.item.word}
-            </h3>
             <span className="inline-block text-[10px] sm:text-[11px] font-bold text-emerald-800 bg-emerald-100/80 px-2 py-0.5 rounded-full truncate max-w-full">
-              {card.item.viMeaning}
+              {card.face === 'picture' ? 'Tìm từ tiếng Anh' : 'Tìm tranh tương ứng'}
             </span>
           </div>
         </div>
@@ -196,22 +199,24 @@ export const MemoryFlipGame: React.FC<MemoryFlipGameProps> = ({
     // Preload audio words for round
     voiceService.preloadWords(selectedVocab.map((v) => v.word));
 
-    // Create 2 matching cards for each vocabulary item
+      // Each pair has one picture and one English word card.
     const deck: MatchingCard[] = [];
     selectedVocab.forEach((item, idx) => {
       deck.push({
-        uniqueId: `${item.id}_cardA_${idx}`,
+        uniqueId: `${item.id}_picture_${idx}`,
         pairId: item.id,
         item,
+        face: 'picture',
         isFlipped: false,
         isMatched: false,
         isShaking: false,
         isRemoved: false,
       });
       deck.push({
-        uniqueId: `${item.id}_cardB_${idx}`,
+        uniqueId: `${item.id}_word_${idx}`,
         pairId: item.id,
         item,
+        face: 'word',
         isFlipped: false,
         isMatched: false,
         isShaking: false,
@@ -294,21 +299,13 @@ export const MemoryFlipGame: React.FC<MemoryFlipGameProps> = ({
           setCards(matchedCards);
           setFlippedCardIds([]);
 
-          // Smoothly remove matched cards after 300ms
+          // Keep a found pair face up so the word-picture connection stays visible.
           setTimeout(() => {
-            setCards((prev) => {
-              const updated = prev.map((c) =>
-                c.uniqueId === id1 || c.uniqueId === id2 ? { ...c, isRemoved: true } : c
-              );
-
-              if (updated.every((c) => c.isMatched)) {
-                soundManager.play('celebration');
-                setIsRoundComplete(true);
-                if (onStarsAwarded) onStarsAwarded(1);
-              }
-
-              return updated;
-            });
+            if (matchedCards.every((card) => card.isMatched)) {
+              soundManager.play('celebration');
+              setIsRoundComplete(true);
+              if (onStarsAwarded) onStarsAwarded(1);
+            }
           }, 320);
         } else {
           // ================= MISMATCH! =================
@@ -410,9 +407,10 @@ export const MemoryFlipGame: React.FC<MemoryFlipGameProps> = ({
       <div className="w-full h-full flex flex-col items-center justify-between p-2 sm:p-4">
         {/* Sub-bar: Matched pairs info & quick restart */}
         <div className="w-full max-w-4xl flex items-center justify-between px-3.5 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 mb-2 shrink-0 shadow-2xs">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-black text-slate-800">
-              Đã ghép: {matchedPairsCount} / {totalPairsCount} cặp
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="hidden rounded-full bg-indigo-50 px-2 py-1 text-[10px] font-black text-indigo-900 sm:inline-flex">🖼️ ↔ ABC</span>
+            <span className="truncate text-xs font-black text-slate-800">
+              Ghép tranh với từ · {matchedPairsCount}/{totalPairsCount} cặp
             </span>
             <span className="text-xs font-bold text-slate-500">
               ({moves} lượt lật)

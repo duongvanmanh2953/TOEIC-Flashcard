@@ -87,7 +87,11 @@ export const WordCatcherGame: React.FC<WordCatcherGameProps> = ({
   const handleCatchItem = (item: FallingItem) => {
     if (isCaught || isReadyToContinue) return;
 
-    setBasketLane(item.lane);
+    if (basketLane !== item.lane) {
+      soundManager.play('pop');
+      voiceService.speakVietnamese('Giỏ đang ở làn khác. Chọn làn của từ trước nhé!');
+      return;
+    }
 
     if (item.word.toLowerCase() === targetItem.word.toLowerCase()) {
       // CAUGHT CORRECT!
@@ -129,7 +133,7 @@ export const WordCatcherGame: React.FC<WordCatcherGameProps> = ({
       currentRound={currentRound}
       totalRounds={TOTAL_ROUNDS}
       starsEarned={starsEarned}
-      instructionEn={`Catch: ${targetItem.word.toUpperCase()}!`}
+      instructionEn={`Catch the word ${targetItem.word}`}
       instructionVi={`Di chuyển giỏ hứng: ${targetItem.viMeaning}`}
       onExit={onExit}
       onNextGame={onNextGame}
@@ -146,7 +150,7 @@ export const WordCatcherGame: React.FC<WordCatcherGameProps> = ({
       praiseVi={praiseVi}
       onReplayAudio={() => voiceService.speakWord(targetItem.word)}
     >
-      <div className="relative w-full aspect-[800/500] max-h-[65vh] mx-auto rounded-3xl overflow-hidden bg-gradient-to-b from-sky-400 via-sky-200 to-emerald-100 select-none flex flex-col justify-between p-6">
+      <div className="relative w-full aspect-[800/500] max-h-[65vh] mx-auto rounded-3xl overflow-hidden bg-gradient-to-b from-sky-400 via-sky-200 to-emerald-100 select-none flex flex-col justify-between p-4 sm:p-6">
         {/* Sky Clouds Background */}
         <div className="absolute inset-0 pointer-events-none opacity-40">
           <div className="absolute top-4 left-10 text-5xl">☁️</div>
@@ -158,7 +162,7 @@ export const WordCatcherGame: React.FC<WordCatcherGameProps> = ({
           <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-white/95 border-2 border-sky-400 shadow-md">
             <span className="text-2xl animate-bounce">🧺</span>
             <span className="text-sm sm:text-base font-black text-slate-900">
-              HỨNG TỪ: <span className="text-sky-700 underline">{targetItem.word.toUpperCase()}</span> ({targetItem.viMeaning})
+              HỨNG TỪ CÓ NGHĨA: <span className="text-sky-800">{targetItem.viMeaning}</span>
             </span>
           </div>
         </div>
@@ -173,6 +177,8 @@ export const WordCatcherGame: React.FC<WordCatcherGameProps> = ({
               <div key={item.id} className="flex flex-col items-center justify-center">
                 <button
                   onClick={() => handleCatchItem(item)}
+                  type="button"
+                  aria-label={`Chọn làn ${item.lane + 1}, từ ${item.word}`}
                   className={`p-4 rounded-3xl bg-white/95 border-3 shadow-xl flex flex-col items-center justify-center gap-1 cursor-pointer transition-all duration-300 hover:scale-110 active:scale-95 animate-balloon-float ${
                     isTargetCaught
                       ? 'border-emerald-500 bg-emerald-100 scale-125 animate-bounce'
@@ -184,9 +190,6 @@ export const WordCatcherGame: React.FC<WordCatcherGameProps> = ({
                   </div>
                   <span className="text-sm sm:text-base font-black text-slate-800">
                     {item.word}
-                  </span>
-                  <span className="text-[10px] text-slate-500 font-semibold">
-                    ({item.viMeaning})
                   </span>
                 </button>
               </div>
@@ -200,10 +203,13 @@ export const WordCatcherGame: React.FC<WordCatcherGameProps> = ({
             const hasBasket = basketLane === laneIdx;
 
             return (
-              <div
+              <button
                 key={laneIdx}
                 onClick={() => setBasketLane(laneIdx as 0 | 1 | 2)}
-                className="flex items-center justify-center cursor-pointer p-2"
+                type="button"
+                aria-label={`Di chuyển giỏ sang làn ${laneIdx + 1}`}
+                aria-pressed={hasBasket}
+                className={`flex items-center justify-center cursor-pointer p-2 rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300 ${hasBasket ? 'bg-amber-100/70' : ''}`}
               >
                 {hasBasket ? (
                   <div className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-amber-500 text-white font-black text-sm shadow-xl animate-bounce">
@@ -213,7 +219,7 @@ export const WordCatcherGame: React.FC<WordCatcherGameProps> = ({
                 ) : (
                   <div className="w-16 h-3 rounded-full bg-slate-300/60 hover:bg-amber-300 transition-colors" />
                 )}
-              </div>
+              </button>
             );
           })}
         </div>

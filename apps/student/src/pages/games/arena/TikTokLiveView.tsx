@@ -1,13 +1,11 @@
 import React from 'react';
-import { UserAvatar } from '@vocabflow/shared/src/components/arena/UserAvatar';
 import {
   ArenaPanel,
   AnswerFrame,
   QuestionStageFrame,
-  RankFrame,
 } from './AstralFrames';
 import { ArenaExplanationCard } from './ArenaExplanationCard';
-import { MessageSquare, Zap } from 'lucide-react';
+import { MessageSquare } from 'lucide-react';
 import {
   ArenaClock,
   ArenaHeader,
@@ -20,6 +18,7 @@ import {
   type ArenaQuestion,
 } from './ArenaStage';
 import { AnswerDistributionChart } from './AnswerDistributionChart';
+import { HonorsPodium } from '@vocabflow/shared/src/components/arena/HonorsPodium';
 import { VirtualizedFeed } from '@vocabflow/shared';
 
 export interface LiveWinner {
@@ -55,6 +54,7 @@ interface TikTokLiveViewProps {
   soundEnabled?: boolean;
   onToggleSound?: () => void;
   audience?: number | null;
+  totalReceivedComments?: number;
   tiktokConnected?: boolean;
   onSettings?: () => void;
   currentRound: number;
@@ -82,18 +82,12 @@ interface TikTokLiveViewProps {
   onAudio?: () => void;
 }
 
-const timeFormat = new Intl.DateTimeFormat('vi-VN', {
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-});
-
 export function livePhase(phase?: LiveDisplayPhase) {
   return phase ?? 'comments';
 }
 
 export function TikTokLiveView({
-  gameMode, roomTitle, soundEnabled, onToggleSound, audience, tiktokConnected, onSettings,
+  gameMode, roomTitle, soundEnabled, onToggleSound, audience, totalReceivedComments, tiktokConnected, onSettings,
   currentRound,
   totalRounds,
   question,
@@ -125,12 +119,17 @@ export function TikTokLiveView({
   const phase = livePhase(displayPhase);
   const locked = resultSeconds !== null;
 
-  const isRevealed = phase === 'reveal' || phase === 'chart';
+  const isRevealed = phase === 'reveal' || phase === 'chart' || phase === 'ranking';
+  const showPodium = phase === 'ranking';
+  const podiumPlayers = participants.map((player, index) => ({ ...player, rank: player.rank ?? index + 1 }));
 
   // Incoming comments are newest-first; show the newest at the bottom.
   const displayComments = [...comments].reverse();
-  const rankById = new Map(participants.map(player => [player.userId, player.rank]));
-  const playersByUsername = new Map(participants.filter(player => player.username).map(player => [player.username?.replace(/^@/, ''), player]));
+  const awardedWinners = winners.filter(winner => winner.points > 0).slice(0, 3).map(winner => ({
+    ...winner, avatar: winner.avatarUrl,
+  }));
+  const rankById = new Map(podiumPlayers.map(player => [player.userId, player.rank]));
+  const playersByUsername = new Map(participants.filter(player => player.username).map(player => [player.username?.replace(/^@/, '').toLowerCase(), player]));
   const choices = question.options ?? [];
   const chartProps = {
     options: choices,
@@ -150,7 +149,7 @@ export function TikTokLiveView({
       data-mobile={isMobile ? 'true' : undefined}
     >
       <ArenaHeader
-        live title={roomTitle} hostName={hostName} onPause={onPause} paused={paused} audience={audience} tiktokConnected={tiktokConnected} receivedComments={comments.length}
+        live title={roomTitle} hostName={hostName} onPause={onPause} paused={paused} audience={audience} tiktokConnected={tiktokConnected} receivedComments={totalReceivedComments ?? comments.length}
         soundEnabled={soundEnabled} onToggleSound={onToggleSound} onSettings={onSettings}
         round={currentRound}
         total={totalRounds}
@@ -169,18 +168,31 @@ export function TikTokLiveView({
             seconds={locked ? resultSeconds : seconds}
             duration={locked ? phaseDuration ?? duration : duration}
             label={paused ? 'Tạm dừng' : phase === 'reveal' ? 'Công bố đáp án'
-              : phase === 'chart' ? 'Tỷ lệ bình luận' : phase === 'ranking' ? 'Top 10' : 'Đang nhận đáp án'}
+              : phase === 'chart' ? 'Tỷ lệ bình luận' : phase === 'ranking' ? 'Vinh danh câu này' : 'Đang nhận đáp án'}
           />
+
+          {phase === 'ranking' && (
+            <section className="live-round-honors honors-room" aria-label={`Top cộng điểm câu ${currentRound}`}>
+              <div className="live-ranking-intro">
+                <span>KẾT QUẢ SAU CÂU {currentRound} / {totalRounds}</span>
+                <h2>Top phản xạ</h2>
+                <p>{currentRound < totalRounds ? 'Đã cộng điểm · Sẵn sàng câu tiếp theo' : 'Đã cộng điểm · Chuẩn bị tổng kết trận'}</p>
+              </div>
+              <HonorsPodium players={awardedWinners} label="Top 3 được cộng điểm"
+                scoreLabel={player => `+${player.points.toLocaleString('vi-VN')} điểm`} />
+            </section>
+          )}
 
           {phase !== 'ranking' && <div className="tournament-question-content">
             <ArenaPrompt question={question} onAudio={onAudio} />
           </div>}
 
-          {phase === 'comments' && choices.length > 0 ? (
+          {!showPodium && choices.length > 0 ? (
             <ol className="arena-choices">
               {choices.map((option, index) => (
                 <AnswerFrame
                   passive
+                  state={isRevealed && index === correctOptionIndex ? 'correct' : undefined}
                   key={index}
                 >
                   <span className="arena-key">{OPTION_KEYS[index]}</span>
@@ -190,8 +202,8 @@ export function TikTokLiveView({
             </ol>
           ) : null}
 
-          {isRevealed && (correctOptionIndex !== undefined || correctAnswer || explanation) && (
-            <div className="w-full my-2 animate-fade-in">
+          {isRevealed && !showPodium && (correctOptionIndex !== undefined || correctAnswer || explanation) && (
+            <div className="live-answer-reveal w-full my-2 animate-fade-in">
               <ArenaExplanationCard
                 correctLetter={
                   correctOptionIndex !== undefined
@@ -215,63 +227,30 @@ export function TikTokLiveView({
         </QuestionStageFrame>
 
         <aside className="tournament-live-activity" aria-label="Hoạt động TikTok Live">
-          {phase === 'ranking' ? null : phase === 'chart' ? (
-            <AnswerDistributionChart {...chartProps} questionId={question.id} vertical={Boolean(choices.length)} animate />
-          ) : phase === 'reveal' ? (
-            <ArenaPanel className="arena-panel arena-winners">
-              <div className="arena-panel-heading"><h2><Zap size={16} aria-hidden="true" /> Top 3 phản xạ câu này</h2></div>
-              {winners.length ? (
-                <ol className="arena-podium" data-reveal={isRevealed}>
-                  {winners.slice(0, 3).map((winner) => (
-                    <RankFrame key={winner.commenterId} rank={winner.rank}>
-                      <ArenaPlace rank={winner.rank} />
-                      <UserAvatar src={winner.avatarUrl} name={winner.displayName} size="md" />
+          <ArenaPanel className="arena-panel arena-comments live-desktop-comments">
+            <div className="arena-panel-heading"><h2><MessageSquare size={16} aria-hidden="true" /> Bình luận TikTok</h2></div>
+            {displayComments.length ? (
+              <VirtualizedFeed items={displayComments} itemHeight={72} className="arena-list arena-comment-feed"
+                getKey={comment => comment.eventId}
+                renderItem={comment => {
+                  const player = playersByUsername.get(comment.username?.replace(/^@/, '').toLowerCase());
+                  const rank = rankById.get(player?.userId ?? '') ?? player?.rank;
+                  return (
+                    <div className="arena-feed-entry">
                       <span className="tournament-comment-detail">
-                        <b title={winner.displayName}>{winner.displayName}</b>
-                        {rankById.has(winner.commenterId) && <small>Hạng phiên {rankById.get(winner.commenterId)}</small>}
+                        <b title={comment.displayName}>{rank && rank <= 3 ? <span className="live-comment-medal" aria-label={`Top ${rank}`}><ArenaPlace rank={rank} /></span> : null}{comment.displayName}</b>
+                        <span title={comment.commentText}>{comment.commentText}</span>
                       </span>
-                      <strong className="arena-delta">+{winner.points} đ</strong>
-                    </RankFrame>
-                  ))}
-                </ol>
-              ) : <p className="arena-empty">Chưa có đáp án đúng</p>}
-            </ArenaPanel>
-          ) : (
-            <ArenaPanel className="arena-panel arena-comments">
-              <div className="arena-panel-heading">
-                <h2><MessageSquare size={16} aria-hidden="true" /> Bình luận TikTok</h2>
-                <span className="astral-valid-badge">{Object.values(votes).reduce((total, count) => total + count, 0)} đáp án hợp lệ</span>
-              </div>
-              {displayComments.length ? (
-                <VirtualizedFeed
-                  items={displayComments}
-                  itemHeight={44}
-                  className="arena-list arena-comment-feed"
-                  getKey={(comment) => comment.eventId}
-                  renderItem={(comment) => {
-                    const player = playersByUsername.get(comment.username?.replace(/^@/, ''));
-                    return (
-                      <div className="arena-feed-entry">
-                        <UserAvatar src={comment.avatarUrl} name={comment.displayName} size="sm" />
-                        <span className="tournament-comment-detail">
-                          <b title={comment.displayName}>{comment.displayName}</b>
-                          <span title={comment.commentText}>{comment.commentText}</span>
-                        </span>
-                        <small className="tournament-comment-score">
-                          {player && <strong>{player.score.toLocaleString('vi-VN')} đ</strong>}
-                          {comment.accepted && Boolean(comment.scoreAdded) ? <span className="arena-delta" data-negative={comment.scoreAdded! < 0}>{comment.scoreAdded! > 0 ? "+" : ""}{comment.scoreAdded} đ</span> :
-                            comment.timestamp && <time dateTime={new Date(comment.timestamp).toISOString()}>{timeFormat.format(comment.timestamp)}</time>}
-                        </small>
-                      </div>
-                    );
-                  }}
-                />
-              ) : <p className="arena-empty">Đang chờ bình luận từ TikTok Live</p>}
-            </ArenaPanel>
-          )}
+                    </div>
+                  );
+                }} />
+            ) : <p className="arena-empty">Đang chờ bình luận từ TikTok Live</p>}
+          </ArenaPanel>
+          <AnswerDistributionChart {...chartProps} questionId={question.id}
+            vertical={Boolean(choices.length)} className="live-desktop-chart" />
         </aside>
-        <aside className="arena-live-rankings">
-          <ArenaRanking title="Top 10 TikTok Live" players={participants} limit={10} />
+        <aside className="arena-live-rankings" aria-label="Bảng xếp hạng phiên Live">
+          <ArenaRanking title="Top 10 tích lũy" players={podiumPlayers.map(player => ({ ...player, username: undefined }))} limit={10} />
         </aside>
       </main>
 

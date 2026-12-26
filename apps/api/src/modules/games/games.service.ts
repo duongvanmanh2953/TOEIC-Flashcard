@@ -304,9 +304,9 @@ export class GamesService implements OnModuleInit {
         username: player.username,
         displayName: player.displayName,
         avatar: player.avatar || null,
-        score: player.score,
-        correctCount: player.correctCount,
-        speedPlacements: player.speedPlacements ?? 0,
+        score: player.score - (room.liveMatchBaseline?.get(player.userId)?.score ?? 0),
+        correctCount: player.correctCount - (room.liveMatchBaseline?.get(player.userId)?.correctCount ?? 0),
+        speedPlacements: (player.speedPlacements ?? 0) - (room.liveMatchBaseline?.get(player.userId)?.speedPlacements ?? 0),
       }] : [],
     );
     if (results.length) await this.prisma.tikTokMatchResult.createMany({ data: results, skipDuplicates: true });

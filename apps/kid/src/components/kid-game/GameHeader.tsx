@@ -50,7 +50,7 @@ export const GameHeader: React.FC<GameHeaderProps> = memo(({
 }) => {
   return (
     <header
-      className={`h-[52px] sm:h-[60px] px-3 sm:px-5 w-full flex items-center justify-between shrink-0 select-none bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs z-30 transition-all ${className}`}
+      className={`min-h-[60px] px-2.5 sm:px-5 w-full flex items-center justify-between gap-2 shrink-0 select-none bg-[#FFFDF7] border-b-2 border-[#E9E2D5] shadow-sm z-30 transition-all ${className}`}
     >
       {/* LEFT: Exit button & Title */}
       <div className="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -60,7 +60,8 @@ export const GameHeader: React.FC<GameHeaderProps> = memo(({
             soundManager.playPop();
             onExitClick();
           }}
-          className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95 transition-transform cursor-pointer border border-slate-200/90 shrink-0"
+          className="w-11 h-11 rounded-2xl flex items-center justify-center bg-white hover:bg-sky-50 text-slate-800 active:scale-95 transition-transform cursor-pointer border-2 border-slate-200 shrink-0 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300"
+          aria-label="Quay lại danh sách trò chơi"
           title="Thoát trò chơi"
         >
           <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
@@ -68,7 +69,7 @@ export const GameHeader: React.FC<GameHeaderProps> = memo(({
 
         <div className="flex items-center gap-2 min-w-0">
           {icon && <span className="shrink-0 text-xl hidden xs:inline-flex">{icon}</span>}
-          <h1 className="text-sm sm:text-base font-black text-slate-900 truncate tracking-tight">
+          <h1 className="text-xs sm:text-base font-black text-slate-900 truncate tracking-tight">
             {title}
           </h1>
         </div>
@@ -76,8 +77,8 @@ export const GameHeader: React.FC<GameHeaderProps> = memo(({
 
       {/* CENTER: Compact Progress Bar */}
       {totalRounds > 0 && (
-        <div className="hidden md:flex items-center justify-center">
-          <GameProgress current={currentRound} total={totalRounds} />
+        <div className="flex items-center justify-center min-w-0">
+          <GameProgress current={currentRound} total={totalRounds} className="gap-1 sm:gap-2" />
         </div>
       )}
 
@@ -108,9 +109,9 @@ export const GameHeader: React.FC<GameHeaderProps> = memo(({
         )}
 
         {/* Star / Score Badge */}
-        <div className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-950 font-black text-xs sm:text-sm shadow-xs">
+        <div aria-label={`${score} sao đã nhận trong trò chơi`} className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-amber-100 border border-amber-300 text-amber-950 font-black text-xs sm:text-sm">
           <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
-          <span>{score}</span>
+          <span>{score}</span><span className="hidden sm:inline">sao</span>
         </div>
 
         {/* Audio Mute/Unmute Button */}
@@ -118,8 +119,9 @@ export const GameHeader: React.FC<GameHeaderProps> = memo(({
           <button
             type="button"
             onClick={onToggleMute}
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95 transition-transform cursor-pointer border border-slate-200/90"
+            className="w-11 h-11 rounded-2xl flex items-center justify-center bg-white hover:bg-sky-50 text-slate-700 active:scale-95 transition-transform cursor-pointer border-2 border-slate-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300"
             title={isMuted ? 'Bật âm thanh' : 'Tắt âm thanh'}
+            aria-label={isMuted ? 'Bật âm thanh' : 'Tắt âm thanh'}
           >
             {isMuted ? (
               <VolumeX className="w-4 h-4 text-rose-500" />
@@ -134,8 +136,9 @@ export const GameHeader: React.FC<GameHeaderProps> = memo(({
           <button
             type="button"
             onClick={onPauseClick}
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95 transition-transform cursor-pointer border border-slate-200/90"
+            className="w-11 h-11 rounded-2xl flex items-center justify-center bg-white hover:bg-sky-50 text-slate-700 active:scale-95 transition-transform cursor-pointer border-2 border-slate-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300"
             title="Tạm dừng"
+            aria-label="Tạm dừng trò chơi"
           >
             <Pause className="w-4 h-4" />
           </button>

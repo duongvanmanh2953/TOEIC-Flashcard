@@ -25,9 +25,9 @@ export function HonorsPodium<T extends PodiumPlayer>({
   renderScore?: (player: T) => ReactNode;
 }) {
   return (
-    <div className="honors-podium-stage">
+    <div className="honors-podium-stage award-stage">
       <img className="honors-podium-art" src="/assets/games/awards/podium-avatar-slots.png" alt="" aria-hidden="true" />
-      <ol className="honors-podium" aria-label={label}>
+      <ol className="award-places" aria-label={label}>
         {places.map(({ rank, label: placeLabel }) => {
           const player = players.find(entry => entry.rank === rank);
           return (
@@ -35,14 +35,16 @@ export function HonorsPodium<T extends PodiumPlayer>({
               {player ? (
                 <>
                   <div className="honors-podium-player-avatar">
-                    <UserAvatar src={player.avatar} name={player.displayName} gender={player.gender} ageGroup="adult" size="md" />
+                    <UserAvatar src={player.avatar} name={player.displayName} gender={player.avatar ? undefined : player.gender} ageGroup="adult" size="md" />
                     {renderFlag?.(player)}
                   </div>
-                  <strong className="honors-name" title={player.displayName}>{player.displayName}</strong>
-                  <span className="honors-score">{renderScore ? renderScore(player) : scoreLabel(player)}</span>
+                  <div className="award-caption">
+                    <strong className="honors-name" title={player.displayName}>{player.displayName}</strong>
+                    <span className="honors-score">{renderScore ? renderScore(player) : scoreLabel(player)}</span>
+                  </div>
                 </>
-              ) : <span className="honors-vacant">Chưa có kết quả</span>}
-              <div className="honors-podium-step" aria-label={`${placeLabel}, hạng ${rank}`}><span>{rank}</span></div>
+              ) : <span className="award-caption">Chưa có kết quả</span>}
+              <span className="sr-only">{placeLabel}, hạng {rank}</span>
             </li>
           );
         })}

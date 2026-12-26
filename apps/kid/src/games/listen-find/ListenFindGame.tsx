@@ -209,7 +209,7 @@ export const ListenFindGame: React.FC<ListenFindGameProps> = ({
             <div className="flex flex-col text-left">
               <div className="flex items-center gap-1.5">
                 <span className="text-xs uppercase tracking-wider text-emerald-600 font-bold">
-                  Bấm để nghe âm thanh:
+                  Bấm để nghe từ bí mật:
                 </span>
                 {isPlayingAudio && (
                   <span className="inline-flex gap-0.5 text-emerald-500 font-black animate-pulse">
@@ -217,9 +217,7 @@ export const ListenFindGame: React.FC<ListenFindGameProps> = ({
                   </span>
                 )}
               </div>
-              <span className="text-base sm:text-lg font-black text-slate-900 tracking-wide">
-                "{targetItem.word.toUpperCase()}"
-              </span>
+              <span className="text-base sm:text-lg font-black text-slate-900 tracking-wide">Nghe rồi tìm tranh</span>
             </div>
 
             <div className="ml-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-black group-hover:bg-emerald-200">
@@ -244,10 +242,13 @@ export const ListenFindGame: React.FC<ListenFindGameProps> = ({
             const isError = isSelected && !isTarget && resultState === 'wrong';
 
             return (
-              <div
+              <button
                 key={opt.id}
+                type="button"
                 onClick={() => handleSelectOption(opt)}
-                className={`group relative w-full max-w-[220px] flex flex-col items-center cursor-pointer select-none rounded-[18px] transition-all duration-200 ${
+                aria-label={`Bức tranh số ${idx + 1}`}
+                disabled={resultState === 'correct' || isReadyToContinue}
+                className={`group relative w-full max-w-[220px] flex flex-col items-center cursor-pointer select-none rounded-[18px] transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400 ${
                   isSuccess
                     ? 'scale-105 -translate-y-2 z-30 drop-shadow-[0_16px_28px_rgba(16,185,129,0.4)]'
                     : isError
@@ -337,7 +338,7 @@ export const ListenFindGame: React.FC<ListenFindGameProps> = ({
                       : 'bg-[#4EA33A]/60 shadow-inner group-hover:scale-105'
                   }`}
                 />
-              </div>
+              </button>
             );
           })}
         </div>

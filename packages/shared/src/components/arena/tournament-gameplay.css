@@ -44,7 +44,7 @@
   gap:clamp(10px,1.35vw,22px);padding:clamp(11px,1.7dvh,24px) 0;
 }
 .arena-shell.arena-live.tournament-gameplay .arena-grid {
-  grid-template:"stage activity" minmax(0,1fr) "stage ranking" minmax(0,.93fr) / minmax(0,1.75fr) minmax(0,1fr);
+  grid-template:"stage activity" minmax(0,1fr) "stage ranking" minmax(0,.72fr) / minmax(0,1.75fr) minmax(0,1fr);
 }
 .arena-shell.arena-battle.tournament-gameplay .arena-grid {
   grid-template:"stage rail" minmax(0,1fr) / minmax(0,1.7fr) minmax(0,1fr);
@@ -291,7 +291,7 @@
 .arena-shell.arena-live.tournament-gameplay[data-phase="ranking"] .tournament-live-activity { display: none; }
 @media (max-width: 740px) {
   .arena-shell.arena-live.tournament-gameplay .arena-grid {
-    grid-template: "stage" minmax(0, 1fr) "activity" clamp(142px, 32dvh, 250px) / minmax(0, 1fr);
+    grid-template: "stage" minmax(0, 1fr) "activity" clamp(104px, 18dvh, 148px) / minmax(0, 1fr);
   }
   .arena-shell.arena-live.tournament-gameplay .arena-live-rankings { display: none; }
   .arena-shell.arena-live.tournament-gameplay[data-phase="ranking"] .arena-grid {
@@ -348,4 +348,159 @@
 @media (min-width: 741px) {
   .arena-shell.arena-battle.tournament-gameplay .arena-stage { justify-content: safe center; }
   .arena-shell.arena-battle.tournament-gameplay .tournament-question-map { height: auto; }
+}
+
+/* Live studio: one question, a quiet activity column and cumulative standings. */
+.arena-shell.arena-live.tournament-gameplay {
+  --live-gold: #946512;
+  --live-highlight: color-mix(in srgb, var(--t-surface) 88%, #d9af55);
+}
+.arena-shell.arena-live.tournament-gameplay .arena-grid {
+  grid-template: "stage activity ranking" minmax(0,1fr) / minmax(0,1.6fr) minmax(240px,.95fr) minmax(260px,1fr);
+  gap: 16px; padding-block: 16px;
+}
+.arena-shell.arena-live.tournament-gameplay .arena-stage {
+  padding: clamp(16px,2vw,28px); border-radius: 16px; gap: 16px;
+}
+.arena-shell.arena-live.tournament-gameplay .arena-stage .arena-prompt {
+  background: transparent; border: 0; border-radius: 0; padding: 12px 0 20px; min-height: 140px; clip-path: none; filter: none;
+}
+.arena-shell.arena-live.tournament-gameplay .arena-question-text {
+  font-size: clamp(26px,2.8vw,42px); line-height: 1.3; letter-spacing: -.025em;
+}
+.arena-shell.arena-live.tournament-gameplay .arena-choices > .astral-answer {
+  border-radius: 12px; box-shadow: none; min-height: 64px; padding: 12px; font-weight: 600;
+}
+.arena-shell.arena-live.tournament-gameplay .arena-choices .arena-key {
+  border: 0; border-radius: 8px; background: var(--t-raised); color: var(--t-muted);
+}
+.arena-shell.arena-live.tournament-gameplay .arena-choices > [data-state="correct"] {
+  border-color: var(--t-correct); background: var(--color-success-soft);
+}
+.arena-shell.arena-live.tournament-gameplay .tournament-live-activity {
+  display: grid; grid-template-rows: minmax(0,1fr) minmax(180px,.62fr); gap: 16px;
+}
+.arena-shell.arena-live.tournament-gameplay .tournament-live-activity > .arena-panel,
+.arena-shell.arena-live.tournament-gameplay .arena-ranking {
+  border-radius: 16px; border: 1px solid var(--t-line); background: var(--t-surface); overflow: hidden;
+}
+.arena-shell.arena-live.tournament-gameplay .arena-panel-heading {
+  min-height: 52px; padding: 12px 16px; border-color: var(--t-line); gap: 8px; flex-wrap: wrap;
+}
+.arena-shell.arena-live.tournament-gameplay .arena-panel-heading h2 { font-size: 14px; font-weight: 750; }
+.arena-shell.arena-live.tournament-gameplay .arena-panel-heading h2 svg { display: none; }
+.arena-shell.arena-live.tournament-gameplay .arena-feed-entry {
+  display: flex; height: 72px; min-height: 72px; padding: 12px 16px; border: 0;
+}
+.arena-live.tournament-gameplay .tournament-comment-detail { width: 100%; gap: 6px; line-height: 1.4; font-size: 16px; }
+.arena-live.tournament-gameplay .tournament-comment-detail > b {
+  display: flex; align-items: center; gap: 6px; color: var(--t-ink); font-size: 13px; font-weight: 650;
+}
+.arena-live.tournament-gameplay .tournament-comment-detail > span { color: var(--t-ink); }
+.live-comment-medal { display: inline-flex; flex: none; }
+.arena-shell.arena-live.tournament-gameplay .arena-live-rankings { display: grid; grid-template: minmax(0,1fr) / minmax(0,1fr); }
+.arena-shell.arena-live.tournament-gameplay .arena-ranking .arena-list { flex: 1; padding: 8px; gap: 4px; }
+.arena-shell.arena-live.tournament-gameplay .arena-rank-row {
+  grid-template-columns: 22px 32px minmax(0,1fr) max-content;
+  min-height: 54px; height: 54px; flex-basis: 54px; gap: 8px; padding: 8px;
+  border: 0; border-radius: 10px; background: transparent;
+}
+.arena-shell.arena-live.tournament-gameplay .arena-rank-row[data-medal="1"] { background: var(--live-highlight); }
+.arena-shell.arena-live.tournament-gameplay .arena-rank-row[data-medal="2"],
+.arena-shell.arena-live.tournament-gameplay .arena-rank-row[data-medal="3"] { background: var(--t-raised); }
+.arena-live.tournament-gameplay .arena-player-details { display: grid; min-width: 0; gap: 4px; }
+.arena-live.tournament-gameplay .arena-player-name { font-size: 13px; font-weight: 650; }
+.arena-live.tournament-gameplay .arena-player-stats { display: none; }
+.arena-shell.arena-live.tournament-gameplay .arena-player-score { font-size: 15px; font-weight: 800; letter-spacing: -.025em; }
+.arena-shell.arena-live.tournament-gameplay .arena-rank-row .quiz-score-delta { background: var(--t-surface); border-radius: 4px; }
+.arena-live.tournament-gameplay .tournament-audience-chart {
+  gap: 12px; padding: 24px 16px 16px; grid-template-rows: minmax(0,1fr); min-height: 0;
+}
+.arena-live.tournament-gameplay .tournament-chart-track {
+  max-width: 40px; border: 0; border-radius: 6px; background: var(--t-raised); overflow: visible;
+}
+.arena-live.tournament-gameplay .tournament-chart-fill { border-radius: 6px; background: var(--t-accent); }
+.arena-live.tournament-gameplay .tournament-chart-fill strong { font-size: 13px; }
+.arena-live.tournament-gameplay .tournament-audience-chart small { font-size: 11px; }
+.arena-shell.arena-live.tournament-gameplay .live-round-honors {
+  width: 100%; flex: 1; min-height: 0; background: transparent; overflow: visible; padding: 0;
+  display: flex; flex-direction: column; justify-content: center;
+}
+.live-round-honors .live-ranking-intro { flex: none; text-align: center; padding: 0; }
+.live-round-honors .live-ranking-intro > span { font-size: 11px; font-weight: 700; letter-spacing: .1em; color: var(--t-muted); }
+.live-round-honors .live-ranking-intro h2 { margin: 8px 0; font-size: clamp(24px,3vw,36px); color: var(--t-ink); }
+.live-round-honors .live-ranking-intro p { margin: 0; font-size: 13px; color: var(--t-muted); }
+.live-round-honors .honors-podium-stage.award-stage { width: min(100%, calc((100dvh - 260px) * 1.5)); flex: none; }
+.arena-shell.arena-live.tournament-gameplay[data-phase="ranking"] .arena-grid {
+  grid-template: "stage activity ranking" minmax(0,1fr) / minmax(0,1.6fr) minmax(240px,.95fr) minmax(260px,1fr);
+}
+.arena-shell.arena-live.tournament-gameplay[data-phase="ranking"] .tournament-live-activity { display: grid; }
+@media (min-width: 741px) and (max-width: 1199px) {
+  .arena-shell.arena-live.tournament-gameplay .arena-grid,
+  .arena-shell.arena-live.tournament-gameplay[data-phase="ranking"] .arena-grid {
+    grid-template: "stage ranking" minmax(0,1fr) "stage activity" minmax(0,1fr) / minmax(0,1.5fr) minmax(300px,1fr);
+  }
+  .arena-shell.arena-live.tournament-gameplay .tournament-live-activity { grid-template: minmax(0,1fr) / repeat(2,minmax(0,1fr)); gap: 8px; }
+  .arena-shell.arena-live.tournament-gameplay .arena-panel-heading { padding-inline: 10px; min-height: 40px; }
+  .arena-shell.arena-live.tournament-gameplay .arena-rank-row { height: 24px; min-height: 24px; flex-basis: 24px; padding-block: 2px; }
+  .arena-shell.arena-live.tournament-gameplay .arena-ranking .arena-list { padding: 4px; gap: 1px; }
+  .arena-shell.arena-live.tournament-gameplay .arena-rank-row .tournament-ranking-avatar { width: 22px!important; height: 22px!important; }
+  .arena-shell.arena-live.tournament-gameplay .arena-player-score { font-size: 13px; }
+  .arena-live.tournament-gameplay .tournament-audience-chart { gap: 4px; padding-inline: 8px; }
+  .arena-live.tournament-gameplay .tournament-audience-chart small { font-size: 9px; }
+}
+@media (max-width: 740px) {
+  .arena-shell.arena-live.tournament-gameplay .arena-brand { min-width: 0; flex: 1; }
+  .arena-shell.arena-live.tournament-gameplay:has(.arena-end-button) .arena-brand-text { display: none; }
+  .arena-live.tournament-gameplay .tournament-broadcast-indicators > span:first-child { font-size: 0; max-width: 8px; gap: 0; }
+  .arena-live.tournament-gameplay .tournament-broadcast-indicators > span:first-child::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .arena-live.tournament-gameplay .tournament-broadcast-indicators > span + span { display: none; }
+  .arena-shell.arena-live.tournament-gameplay .arena-grid,
+  .arena-shell.arena-live.tournament-gameplay[data-phase="ranking"] .arena-grid {
+    grid-template: "stage" minmax(0,1fr) "ranking" clamp(184px,34dvh,264px) / minmax(0,1fr);
+    gap: 8px; padding: 8px; overflow: hidden;
+  }
+  .arena-shell.arena-live.tournament-gameplay .tournament-live-activity,
+  .arena-shell.arena-live.tournament-gameplay[data-phase="ranking"] .tournament-live-activity { display: none; }
+  .arena-shell.arena-live.tournament-gameplay .arena-stage,
+  .arena-shell.arena-live.tournament-gameplay[data-phase="ranking"] .arena-stage {
+    padding: 10px; gap: 8px; border-radius: 12px; overflow: auto;
+  }
+  .arena-shell.arena-live.tournament-gameplay .arena-clock { min-height: 36px; height: 36px; flex: none; }
+  .arena-shell.arena-live.tournament-gameplay .tournament-question-content { flex: 1; min-height: 0; display: flex; align-items: center; }
+  .arena-shell.arena-live.tournament-gameplay .arena-stage .arena-prompt { min-height: 0; padding: 0; width: 100%; }
+  .arena-shell.arena-live.tournament-gameplay .arena-question-text { font-size: clamp(19px,5.2vw,26px); line-height: 1.3; }
+  .arena-shell.arena-live.tournament-gameplay .arena-stage > .arena-choices { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; flex: none; }
+  .arena-shell.arena-live.tournament-gameplay .arena-choices > .astral-answer { min-height: 44px; padding: 6px; font-size: 14px; gap: 6px; border-radius: 8px; }
+  .arena-shell.arena-live.tournament-gameplay .arena-choices .arena-key { width: 24px; height: 24px; flex-basis: 24px; font-size: 11px; }
+  .arena-shell.arena-live.tournament-gameplay .arena-live-rankings { display: grid; }
+  .arena-shell.arena-live.tournament-gameplay .arena-panel-heading { min-height: 32px; padding: 6px 10px; }
+  .arena-shell.arena-live.tournament-gameplay .arena-ranking { border-radius: 12px; }
+  .arena-shell.arena-live.tournament-gameplay .arena-ranking .arena-list {
+    display: grid; grid-auto-flow: column; grid-template: repeat(5,minmax(0,1fr)) / repeat(2,minmax(0,1fr));
+    padding: 4px; gap: 2px 4px; overflow: hidden;
+  }
+  .arena-shell.arena-live.tournament-gameplay .arena-rank-row {
+    grid-template-columns: 14px 22px minmax(0,1fr) max-content; min-height: 0; height: 100%;
+    padding: 3px 4px; gap: 4px; border-radius: 6px;
+  }
+  .arena-shell.arena-live.tournament-gameplay .arena-rank-row .tournament-ranking-avatar { width: 22px!important; height: 22px!important; }
+  .arena-shell.arena-live.tournament-gameplay .arena-player-name { font-size: 12px; }
+  .arena-shell.arena-live.tournament-gameplay .arena-player-score { font-size: 12px; }
+  .arena-shell.arena-live.tournament-gameplay .arena-place { font-size: 10px; }
+  .arena-shell.arena-live.tournament-gameplay .arena-rank-row .quiz-score-delta { font-size: 10px; }
+  .arena-shell.arena-live.tournament-gameplay .live-answer-reveal { margin: 0; flex: none; }
+  .arena-shell.arena-live.tournament-gameplay .arena-reveal-card { padding: 8px; font-size: 13px; }
+  .arena-shell.arena-live.tournament-gameplay .arena-reveal-card p { display: none; }
+  .live-round-honors .live-ranking-intro h2 { margin: 4px 0; font-size: 22px; }
+  .live-round-honors .live-ranking-intro p { font-size: 11px; }
+  .live-round-honors .honors-podium-stage.award-stage { width: min(100%, calc((66dvh - 220px) * 1.5)); }
+  .arena-shell.arena-live.tournament-gameplay .tournament-question-media { max-height: 12dvh; }
+}
+@media (max-width: 740px) and (max-height: 620px) {
+  .arena-shell.arena-live.tournament-gameplay .arena-grid,
+  .arena-shell.arena-live.tournament-gameplay[data-phase="ranking"] .arena-grid { grid-template-rows: minmax(0,1fr) 170px; }
+  .arena-shell.arena-live.tournament-gameplay .arena-clock { min-height: 30px; height: 30px; }
+  .arena-shell.arena-live.tournament-gameplay .arena-question-text { font-size: 18px; }
+  .live-round-honors .honors-podium-stage.award-stage { width: min(100%, calc((100dvh - 350px) * 1.5)); }
 }

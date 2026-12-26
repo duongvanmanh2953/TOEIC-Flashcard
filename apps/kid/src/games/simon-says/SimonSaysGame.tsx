@@ -63,6 +63,11 @@ export const SimonSaysGame: React.FC<SimonSaysGameProps> = ({
     initRound(1);
   }, [initRound]);
 
+  useEffect(() => {
+    const promptTimer = window.setTimeout(() => voiceService.speakEnglish(currentAction.commandEn), 350);
+    return () => window.clearTimeout(promptTimer);
+  }, [currentRound, currentAction]);
+
   const handleChooseAction = (action: SimonAction) => {
     if (isMascotActing || isReadyToContinue) return;
 
@@ -113,7 +118,7 @@ export const SimonSaysGame: React.FC<SimonSaysGameProps> = ({
       starsEarned={starsEarned}
       worldTheme="stage"
       instructionEn={`Simon says: ${currentAction.commandEn}`}
-      instructionVi={`Gấu Bobby bảo: ${currentAction.commandVi}`}
+      instructionVi="Nghe gấu Bobby nói rồi chọn đúng động tác nhé!"
       isReadyToContinue={isReadyToContinue}
       onContinueRound={handleAdvanceRound}
       praiseVi={praiseVi}
@@ -137,11 +142,9 @@ export const SimonSaysGame: React.FC<SimonSaysGameProps> = ({
         <div className="relative z-20 flex flex-col items-center text-center space-y-1">
           <div className="px-5 py-2 sm:px-6 sm:py-2.5 rounded-full bg-white/95 text-purple-950 font-black text-xs sm:text-sm border-2 border-purple-300 shadow-md flex items-center gap-2">
             <span className="text-xl animate-bounce">📢</span>
-            <span>SIMON SAYS: "{currentAction.commandEn.toUpperCase()}"</span>
+            <span>NGHE GẤU BOBBY VÀ CHỌN ĐÚNG ĐỘNG TÁC</span>
           </div>
-          <span className="text-xs font-bold text-pink-200">
-            {currentAction.commandVi}
-          </span>
+          <span className="text-xs font-bold text-pink-200">Con có thể nghe lại bằng nút loa phía trên.</span>
         </div>
 
         {/* CENTER STAGE: FULL-SCREEN ANIMATED MASCOT BOBBY */}

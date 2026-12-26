@@ -1,3 +1,4 @@
+import liveToeicBank = require('./live-toeic-bank.json');
 import { GameQuestionPayload } from './game-mode.interface';
 
 export interface MultilingualSeedItem {
@@ -801,6 +802,7 @@ export const MULTILINGUAL_VOCABULARY_BANK: Record<string, MultilingualSeedItem[]
   // ENGLISH (EN) - TOEIC & Business English
   // ==========================================
   en: [
+    ...liveToeicBank,
     {
       id: 'en-1',
       languageCode: 'en',
@@ -1063,7 +1065,7 @@ export function buildMultipleChoiceQuestion(
     acceptedAnswers,
     options: optionsWithLetters,
     correctOptionIndex: correctIndex,
-    explanation: `${item.targetWord}${item.phonetic ? ` [${item.phonetic}]` : ''} (${item.partOfSpeech || 'từ vựng'}): ${item.meaningVi}.${item.exampleSentence ? ` Ví dụ: ${item.exampleSentence} (${item.exampleTranslation || ''})` : ''}`,
+    explanation: `${item.targetWord}${item.phonetic ? ` [${item.phonetic}]` : ''} (${item.partOfSpeech || 'từ vựng'}): ${item.meaningVi}.${item.exampleSentence ? ` Ví dụ: ${item.exampleSentence} ${item.exampleTranslation ? `(${item.exampleTranslation})` : ''}` : ''}`,
     difficulty: 3.0,
     category: item.category,
     languageCode: item.languageCode,

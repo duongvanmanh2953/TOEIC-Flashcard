@@ -34,7 +34,7 @@ export const GameButton: React.FC<GameButtonProps> = memo(({
   };
 
   const baseStyles =
-    'relative inline-flex items-center justify-center font-black tracking-wide rounded-2xl select-none cursor-pointer transition-all duration-150 touch-manipulation active:translate-y-1 focus:outline-none';
+    'relative inline-flex items-center justify-center font-black tracking-wide rounded-2xl select-none cursor-pointer transition-all duration-150 touch-manipulation active:translate-y-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300';
 
   const sizeStyles = {
     sm: 'min-h-[40px] px-3.5 py-1.5 text-xs gap-1.5',

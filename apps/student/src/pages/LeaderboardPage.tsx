@@ -1,5 +1,5 @@
 import '@vocabflow/shared/src/components/arena/arena-identity.css';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../lib/api';
 import {
@@ -16,6 +16,8 @@ import {
   ChevronDown,
   ChevronUp,
   History,
+  Search,
+  X,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { CountryFlag } from '../components/language/CountryFlag';
@@ -108,6 +110,7 @@ export const LeaderboardPage: React.FC = () => {
   const [livePeriod, setLivePeriod] = useState<Period>('weekly');
   const [selectedMode, setSelectedMode] = useState('ALL');
   const [retry, setRetry] = useState(0);
+  const [searchQuery, setSearchQuery] = useState('');
   const [livePage, setLivePage] = useState(1);
   const [userOverview, setUserOverview] = useState<any>(null);
   const [showHistory, setShowHistory] = useState(false);
@@ -125,7 +128,12 @@ export const LeaderboardPage: React.FC = () => {
   const boardKey = JSON.stringify([activeTab, timeframe, selectedMode, livePage, userId, retry]);
   const currentBoard = board?.key === boardKey ? board : undefined;
   const items = currentBoard?.items ?? [];
+  const filteredItems = useMemo(() => {
+    const query = searchQuery.trim().toLocaleLowerCase('vi');
+    return query ? items.filter(item => item.displayName.toLocaleLowerCase('vi').includes(query)) : items;
+  }, [items, searchQuery]);
   const myRank = currentBoard?.rank;
+  const myEntry = activeTab !== 'tiktok' ? items.find(item => item.userId === userId) : undefined;
   const labelScore = (entry: LeaderboardItem) => {
     const score = activeTab === 'flashcards' ? entry.masteredWordsCount
       : activeTab === 'streak' ? entry.currentStreak : entry.score;
@@ -204,7 +212,7 @@ export const LeaderboardPage: React.FC = () => {
   }
 
   return (
-    <div className="honors-room honors-standings min-h-full w-full" data-category={activeTab}>
+    <div className="honors-room honors-standings min-h-full w-full" data-category={activeTab} data-has-fixed-me={Boolean(myEntry)}>
       <div className="w-full px-4 pb-12 pt-5 sm:px-7 sm:pb-16 sm:pt-8">
         <header className="learning-feature arena-feature arena-feature--honors">
           <div className="arena-feature-copy">
@@ -262,6 +270,11 @@ export const LeaderboardPage: React.FC = () => {
             <h2 id="rankings-heading" className="flex items-center gap-2 p-4 text-base font-bold text-amber-100">
               <Trophy size={18} aria-hidden="true" /> Xếp hạng · {category.title}
             </h2>
+            <label className="honors-ranking-search mx-4 mb-3 flex min-h-11 items-center gap-2 rounded-lg border border-[var(--honors-line)] px-3">
+              <Search size={16} aria-hidden="true" className="shrink-0 text-[var(--honors-muted)]" />
+              <input value={searchQuery} onChange={event => setSearchQuery(event.target.value)} type="search" placeholder="Tìm theo tên người chơi…" aria-label="Tìm theo tên người chơi" />
+              {searchQuery && <button type="button" onClick={() => setSearchQuery('')} aria-label="Xóa tìm kiếm"><X size={15} /></button>}
+            </label>
             {items.length > 0 ? (
               <div className="honors-standings-scroll" tabIndex={0} aria-label="Danh sách xếp hạng" role="region"><table className="w-full table-fixed border-collapse text-sm">
                 <thead className="text-xs text-[var(--honors-muted)]">
@@ -272,29 +285,30 @@ export const LeaderboardPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map(item => {
+                  {filteredItems.map(item => {
                     const isMe = activeTab !== 'tiktok' && item.userId === userId;
                     const streak = item.bestStreak ?? item.currentStreak;
                     const RankIcon = item.rank === 1 ? Trophy : Medal;
                     return (
-                      <tr key={item.userId + item.rank} className={`border-b border-[var(--honors-line)] ${isMe ? 'bg-[var(--color-primary-soft)]' : ''}`}>
+                      <tr key={item.userId + item.rank} data-current-user={isMe || undefined} className={`border-b border-[var(--honors-line)] ${isMe ? 'honors-current-player' : ''}`}>
                         <td className="py-2 text-center tabular-nums">
                           <span className={`inline-flex items-center gap-1 ${item.rank === 1 ? 'text-[var(--honors-gold)]' : item.rank === 2 ? 'text-[var(--honors-silver)]' : item.rank === 3 ? 'text-[var(--honors-bronze)]' : 'text-[var(--honors-muted)]'}`}>
                             {item.rank <= 3 && <RankIcon size={13} aria-hidden="true" />}{item.rank}
                           </span>
                         </td>
                         <th scope="row" className="py-2 pr-2 text-left font-semibold">
-                          <div className="flex items-center gap-2">
+                          <div className="honors-ranking-player">
                             <button type="button" onClick={() => setViewedPlayer(item)} className="min-h-11 min-w-11 shrink-0 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" aria-label={`Xem hồ sơ ${item.displayName}`}>
-                              <UserAvatar src={item.avatar} name={item.displayName} gender={item.gender} ageGroup="adult" size="md" />
+                              <UserAvatar name={item.displayName} gender={item.gender ?? (item.rank % 2 ? 'male' : 'female')} ageGroup="adult" size="md" />
                             </button>
-                            <div className="min-w-0">
-                              <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-snug">
+                            <div className="honors-ranking-player-info">
+                              <span className="flex min-w-0 items-center gap-x-1.5 leading-snug">
                                 <span className="min-w-0 max-w-full truncate" title={item.displayName}>{item.displayName}</span>
+                                {isMe && <span className="honors-you-badge">Bạn</span>}
                                 {item.countryCode && <CountryFlag countryCode={item.countryCode} size="xs" />}
                                 {item.isFairPlayVerified && <ShieldCheck size={14} className="shrink-0 text-emerald-300" aria-label="Fair Play" />}
                               </span>
-                              <span className="block break-words text-xs font-normal text-[var(--honors-muted)]">
+                              <span className="honors-ranking-player-meta text-xs font-normal text-[var(--honors-muted)]">
                                 {[
                                   item.englishLevel && `CEFR ${item.englishLevel}`,
                                   item.gameMode && (modes.find(([value]) => value === item.gameMode)?.[1] ?? item.gameMode),
@@ -318,6 +332,7 @@ export const LeaderboardPage: React.FC = () => {
                 {currentBoard?.error && <div className="honors-controls mt-3"><button type="button" onClick={() => setRetry(value => value + 1)}>Thử lại</button></div>}
               </div>
             )}
+            {items.length > 0 && filteredItems.length === 0 && <p className="border-t border-[var(--honors-line)] px-4 py-6 text-sm text-[var(--honors-muted)]" role="status">Không tìm thấy người chơi phù hợp.</p>}
             {activeTab === 'tiktok' && (currentBoard?.pageCount ?? 0) > 1 && (
               <nav aria-label="Trang xếp hạng TikTok" className="honors-controls items-center justify-end p-3">
                 <button type="button" disabled={livePage === 1} onClick={() => setLivePage(page => page - 1)}>Trang trước</button>
@@ -451,6 +466,14 @@ export const LeaderboardPage: React.FC = () => {
             )}
           </div>
         </div>
+        {myEntry && (
+          <aside className="honors-fixed-me" aria-label={`Vị trí của bạn: hạng ${myEntry.rank}`}>
+            <span className="honors-fixed-me-rank">#{myEntry.rank}</span>
+            <UserAvatar name={myEntry.displayName} gender={myEntry.gender} ageGroup="adult" size="sm" />
+            <span className="honors-fixed-me-name">{myEntry.displayName} <b>Bạn</b></span>
+            <strong>{labelScore(myEntry)}</strong>
+          </aside>
+        )}
       {viewedPlayer && (
         <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/70 p-4" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setViewedPlayer(null); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="public-profile-title" className="w-full max-w-lg rounded-2xl border border-[var(--honors-line)] bg-[var(--honors-panel)] p-5 shadow-2xl">

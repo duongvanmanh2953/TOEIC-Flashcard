@@ -13,6 +13,7 @@ import { navigateToApp, SubApp } from './lib/sso';
 import { AppLoadingScreen } from './components/common/AppLoadingScreen';
 import { CookieConsentBanner } from './components/common/CookieConsentBanner';
 import { OfflineStatusBanner } from './components/offline/OfflineStatusBanner';
+import { NotAuthorizedPage } from './pages/NotAuthorizedPage';
 
 // Lazy-loaded routes for optimal initial bundle size and Core Web Vitals
 const RegisterPage = React.lazy(() => import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage })));
@@ -76,9 +77,10 @@ import { GlobalConfirmDialog } from './components/common/ConfirmDialog';
 import { GlobalApiLoadingBar } from './components/common/GlobalApiLoadingBar';
 import { GlobalToastContainer } from './components/common/GlobalToastContainer';
 
-const ProtectedRoute: React.FC<{ children: React.ReactNode; requireAuth?: boolean }> = ({
+const ProtectedRoute: React.FC<{ children: React.ReactNode; requireAuth?: boolean; requireAdmin?: boolean }> = ({
   children,
   requireAuth = false,
+  requireAdmin = false,
 }) => {
   const { user, loading, isGuest, promptLogin } = useAuth();
   if (loading) {
@@ -104,6 +106,12 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode; requireAuth?: boolea
 
   if (requireAuth && !user) {
     return <Navigate to="/login" replace />;
+  }
+  if (requireAdmin && !user) {
+    return <Navigate to="/login" replace />;
+  }
+  if (requireAdmin && user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN') {
+    return <NotAuthorizedPage />;
   }
   return <>{children}</>;
 };
@@ -297,7 +305,14 @@ export const App: React.FC = () => {
                   <Route path="/interview-studio" element={<Navigate to="/interview" replace />} />
                   <Route path="/games" element={<GameLobbyPage />} />
                   <Route path="/games/ai-practice" element={<AIOpponentPracticePage />} />
-                  <Route path="/games/tiktok-live-test" element={<TikTokLiveTestPage />} />
+                  <Route
+                    path="/games/tiktok-live-test"
+                    element={
+                      <ProtectedRoute requireAdmin>
+                        <TikTokLiveTestPage />
+                      </ProtectedRoute>
+                    }
+                  />
                   <Route path="/games/room/:roomId" element={<RealtimeGameRoomPage />} />
                   <Route path="/leaderboard" element={<LeaderboardPage />} />
                   <Route path="/progress" element={<ProgressAnalyticsPage />} />

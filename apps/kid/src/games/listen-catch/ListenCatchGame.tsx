@@ -127,7 +127,7 @@ export const ListenCatchGame: React.FC<ListenCatchGameProps> = ({
       totalRounds={TOTAL_ROUNDS}
       starsEarned={starsEarned}
       instructionEn={`Catch the ${targetFruit.nameEn}!`}
-      instructionVi={`Bé hãy đón bắt quả: ${targetFruit.nameVi}`}
+      instructionVi="Nghe từ tiếng Anh rồi chạm vào đúng quả nhé!"
       onExit={onExit}
       onNextGame={onNextGame}
       onPlayAgain={() => {
@@ -168,13 +168,7 @@ export const ListenCatchGame: React.FC<ListenCatchGameProps> = ({
             </div>
 
             <div className="flex items-center gap-2 text-xs sm:text-sm font-black">
-              <span>ĐÓN BẮT QUẢ:</span>
-              <span className="text-emerald-700 underline uppercase tracking-wide text-sm sm:text-base">
-                "{targetFruit.nameEn.toUpperCase()}"
-              </span>
-              <span className="text-slate-600 font-bold hidden sm:inline">
-                ({targetFruit.nameVi})
-              </span>
+              <span>NGHE TỪ BÍ MẬT RỒI ĐÓN BẮT</span>
             </div>
 
             <span className="ml-1 text-xs font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
@@ -192,10 +186,12 @@ export const ListenCatchGame: React.FC<ListenCatchGameProps> = ({
               const isCaught = caughtItem?.id === item.id;
 
               return (
-                <div
+                <button
                   key={item.id}
+                  type="button"
                   onClick={() => handleCatch(item)}
-                  className={`relative flex flex-col items-center cursor-pointer select-none group transition-all duration-300 ${
+                  aria-label={`Quả ${item.nameVi}`}
+                  className={`relative flex flex-col items-center cursor-pointer select-none group transition-all duration-300 rounded-[24px] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300 ${
                     isCaught
                       ? 'scale-125 -translate-y-4 z-30 drop-shadow-2xl'
                       : 'hover:scale-110 hover:-translate-y-2 active:scale-95'
@@ -231,7 +227,7 @@ export const ListenCatchGame: React.FC<ListenCatchGameProps> = ({
                       </span>
                     )}
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>

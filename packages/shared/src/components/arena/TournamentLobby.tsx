@@ -29,6 +29,9 @@ interface BroadcastLobbyProps {
   roomId?: string;
   onStart?: () => void;
   onDisconnect?: () => void;
+  onTestComments?: () => void;
+  latestComment?: { displayName: string; commentText: string };
+  commentTestStatus?: 'idle' | 'pending' | 'received' | 'none';
   form?: {
     channel: string;
     roomId: string;
@@ -41,7 +44,7 @@ interface BroadcastLobbyProps {
 }
 
 export function TournamentLobby({
-  title, code, topic, hostName, audience, onLeave, status, message, channel, roomId, onStart, onDisconnect, form,
+  title, code, topic, hostName, audience, onLeave, status, message, channel, roomId, onStart, onDisconnect, onTestComments, commentTestStatus, latestComment, form,
 }: BroadcastLobbyProps) {
   const id = useId();
   const ready = status === 'CONNECTED';
@@ -59,7 +62,7 @@ export function TournamentLobby({
           <div className="tournament-signal" aria-hidden="true">
             {form ? <TikTokLogo className="tournament-signal-icon" /> : <Radio className="tournament-signal-icon" />}
           </div>
-          <p className="tournament-kicker">{form ? 'Live Broadcast Setup' : 'Đang chuẩn bị Live'}</p>
+          <p className="tournament-kicker">{form ? 'Phòng chờ Live' : 'Đang chuẩn bị Live'}</p>
           <h1>{title}</h1>
           {topic && <p className="tournament-topic">{topic}</p>}
           {!form && <p className="tournament-topic">{ready ? 'Kênh đã sẵn sàng. Đang chờ chủ phòng bắt đầu.' : 'Buổi thi sẽ mở sau khi chủ phòng kết nối luồng TikTok Live.'}</p>}
@@ -73,7 +76,7 @@ export function TournamentLobby({
           <section className="tournament-connector" aria-labelledby={id}>
             <header>
               <div>
-                <h2 id={id}>TikTok Live Connector</h2>
+                <h2 id={id}>Kết nối TikTok Live</h2>
                 <p>{[channel, roomId ? `Room ID ${roomId}` : undefined].filter(Boolean).join(' · ') || 'Chọn kênh phát sóng'}</p>
               </div>
               <span className="tournament-connection-status" role="status"><i />{statusLabels[status]}</span>
@@ -92,8 +95,15 @@ export function TournamentLobby({
               <>
                 <div className="tournament-actions">
                 {onDisconnect && <button type="button" onClick={onDisconnect}>Ngắt kết nối</button>}
+                {onTestComments && <button type="button" onClick={onTestComments} disabled={commentTestStatus === 'pending'}>
+                  {commentTestStatus === 'pending' ? 'Đang nghe…' : 'Kiểm tra bình luận'}
+                </button>}
                 {onStart && <button type="button" className="tournament-primary" onClick={onStart}><Play size={16} /> Bắt đầu Live</button>}
                 </div>
+                {latestComment && <blockquote className="tournament-preview"><small>Bình luận mới nhất</small><strong>{latestComment.displayName}</strong><p>{latestComment.commentText}</p></blockquote>}
+                {commentTestStatus === 'pending' && <p className="tournament-connection-message" role="status">Gửi một bình luận trên kênh TikTok trong 20 giây tới.</p>}
+                {commentTestStatus === 'received' && <p className="tournament-connection-message" role="status">Đã nhận bình luận mới.</p>}
+                {commentTestStatus === 'none' && <p className="tournament-connection-message" role="status">Chưa nhận được bình luận mới. Kiểm tra kênh đang Live và thử lại.</p>}
               </>
             ) : (
               <form className="tournament-connect-form" onSubmit={form.onSubmit}>

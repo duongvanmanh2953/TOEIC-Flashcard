@@ -37,6 +37,7 @@ interface CreateCustomRoomModalProps {
   isOpen: boolean;
   onClose: () => void;
   onRoomCreated: (room: any) => void;
+  room?: any;
   initialRoomType?: 'PVP' | 'TIKTOK_LIVE';
 }
 
@@ -186,33 +187,43 @@ export const CreateCustomRoomModal: React.FC<CreateCustomRoomModalProps> = ({
   isOpen,
   onClose,
   onRoomCreated,
+  room,
   initialRoomType = 'PVP',
 }) => {
   const { user, isGuest } = useAuth();
   const { activeLanguage } = useLearning();
-  const languageId = activeLanguage.id;
+  const languageId = room?.languageId ?? activeLanguage.id;
   const roomType = initialRoomType;
   const [activeTab, setActiveTab] = useState<'mode' | 'questions' | 'rules'>('mode');
   const [themeColor, setThemeColor] = useState<string>('cyan');
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [gameMode, setGameMode] = useState('TRANSLATION_RUSH');
-  const [sourceType, setSourceType] = useState('SYSTEM_PRESET');
+  const [title, setTitle] = useState(room?.title ?? '');
+  const [description, setDescription] = useState(room?.description ?? '');
+  const [gameMode, setGameMode] = useState(room?.gameMode ?? 'TRANSLATION_RUSH');
+  const [sourceType, setSourceType] = useState(room?.sourceType ?? 'SYSTEM_PRESET');
   const [sourceId, setSourceId] = useState<string>('');
-  const [difficulty, setDifficulty] = useState('INTERMEDIATE');
-  const [questionCount, setQuestionCount] = useState(10);
-  const [roundDurationSec, setRoundDurationSec] = useState(15);
-  const [maxPlayers, setMaxPlayers] = useState(8);
-  const [visibility, setVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC');
+  const [difficulty, setDifficulty] = useState(room?.difficulty ?? 'INTERMEDIATE');
+  const [questionCount, setQuestionCount] = useState(room?.questionCount ?? 10);
+  const [roundDurationSec, setRoundDurationSec] = useState(room?.roundDurationSec ?? 15);
+  const [maxPlayers, setMaxPlayers] = useState(room?.maxPlayers ?? 8);
+  const [visibility, setVisibility] = useState<'PUBLIC' | 'PRIVATE'>(room?.visibility ?? 'PUBLIC');
   const [password, setPassword] = useState('');
-  const [hasPassword, setHasPassword] = useState(false);
-  const [penaltyForWrong, setPenaltyForWrong] = useState(false);
-  const [shuffleQuestions, setShuffleQuestions] = useState(true);
-  const [shuffleOptions, setShuffleOptions] = useState(true);
-  const [showAnswerAfterEach, setShowAnswerAfterEach] = useState(true);
+  const [hasPassword, setHasPassword] = useState(room?.hasPassword ?? false);
+  const [penaltyForWrong, setPenaltyForWrong] = useState(room?.penaltyForWrong ?? false);
+  const [shuffleQuestions, setShuffleQuestions] = useState(room?.shuffleQuestions ?? true);
+  const [shuffleOptions, setShuffleOptions] = useState(room?.shuffleOptions ?? true);
+  const [showAnswerAfterEach, setShowAnswerAfterEach] = useState(room?.showAnswerAfterEach ?? true);
+
+  const localDate = (value?: string | number) => {
+    if (!value) return '';
+    const date = new Date(value);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  };
+  const [start, setStart] = useState(localDate(room?.quizStartsAt));
+  const [end, setEnd] = useState(localDate(room?.scheduledEndsAt));
 
   // Load saved room config
   useEffect(() => {
+    if (room) return;
     try {
       const saved = localStorage.getItem('vocabflow_live_config');
       if (saved) {
@@ -238,7 +249,7 @@ export const CreateCustomRoomModal: React.FC<CreateCustomRoomModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     const controller = new AbortController();
-    setSourceId('');
+    setSourceId(room?.sourceId ?? '');
     setTopics([]);
     setExams([]);
     setMyDecks([]);
@@ -299,7 +310,7 @@ export const CreateCustomRoomModal: React.FC<CreateCustomRoomModalProps> = ({
       setError('Vui lòng nhập tên phòng thi đấu.');
       return;
     }
-    if (hasPassword && (!password || password.trim().length < 3)) {
+    if (hasPassword && !(room?.hasPassword && !password) && (!password || password.trim().length < 3)) {
       setError('Mật khẩu phòng tối thiểu phải có 3 ký tự.');
       return;
     }
@@ -316,19 +327,20 @@ export const CreateCustomRoomModal: React.FC<CreateCustomRoomModalProps> = ({
       const isLive = roomType === 'TIKTOK_LIVE';
       const payload = {
         title: title.trim(),
-        description: description.trim() || undefined,
-        languageId,
-        isLiveMode: isLive,
+        description: description.trim(),
+        ...(!room && { languageId, isLiveMode: isLive }),
+        startsAt: start ? new Date(start).getTime() : null,
+        endsAt: end ? new Date(end).getTime() : null,
         gameMode,
         sourceType: effectiveSourceType,
-        sourceId: sourceId || undefined,
+        sourceId: sourceId || null,
         difficulty,
         questionCount,
         roundDurationSec,
         maxPlayers: isLive ? 10000 : maxPlayers,
-        allowLateJoin: isLive ? true : undefined,
+        ...(!room && isLive && { allowLateJoin: true }),
         visibility,
-        password: hasPassword ? password.trim() : undefined,
+        password: hasPassword ? password.trim() || undefined : room ? '' : undefined,
         penaltyForWrong,
         shuffleQuestions,
         shuffleOptions,
@@ -348,9 +360,9 @@ export const CreateCustomRoomModal: React.FC<CreateCustomRoomModalProps> = ({
         );
       }
 
-      const res: any = await api.post('/games/rooms', payload);
-      const room = res?.data?.data || res?.data || res;
-      onRoomCreated({ ...room, themeColor, gameMode });
+      const res: any = room ? await api.patch(`/games/rooms/${room.roomCode}`, payload) : await api.post('/games/rooms', payload);
+      const savedRoom = res?.data?.data || res?.data || res;
+      onRoomCreated({ ...savedRoom, themeColor, gameMode });
     } catch (err: any) {
       console.error('Error creating room:', err);
       setError(
@@ -371,7 +383,7 @@ export const CreateCustomRoomModal: React.FC<CreateCustomRoomModalProps> = ({
               <PlusCircle className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-black text-white">{roomType === 'TIKTOK_LIVE' ? 'Tạo phòng Live' : 'Tạo Phòng Đấu Bạn Bè'}</h2>
+              <h2 className="text-xl font-black text-white">{room ? 'Sửa phòng' : roomType === 'TIKTOK_LIVE' ? 'Tạo phòng Live' : 'Tạo Phòng Đấu Bạn Bè'}</h2>
               <p className="text-xs text-slate-400">
                 Tùy chỉnh chế độ, ngân hàng đề thi và quy tắc đối kháng riêng
               </p>
@@ -852,6 +864,13 @@ export const CreateCustomRoomModal: React.FC<CreateCustomRoomModalProps> = ({
       {/* TAB 3: RULES & SECURITY */}
       {activeTab === 'rules' && (
         <div className="space-y-5 animate-fade-in">
+          <div className="grid gap-4 sm:grid-cols-2">
+            {([{label: 'Bắt đầu', value: start, change: setStart}, {label: 'Kết thúc', value: end, change: setEnd}]).map(field => (
+              <label key={field.label} className="grid gap-2 text-sm text-white">{field.label}
+                <input type="datetime-local" value={field.value} onChange={event => field.change(event.target.value)} className="min-w-0 rounded-xl border border-slate-700 bg-slate-800 p-3 [color-scheme:dark]" />
+              </label>
+            ))}
+          </div>
           {/* 5. Privacy & Security */}
           <div className="p-4 rounded-2xl bg-slate-800/60 border border-slate-700/60 space-y-4">
             <div className="flex items-center justify-between">
@@ -1017,7 +1036,7 @@ export const CreateCustomRoomModal: React.FC<CreateCustomRoomModalProps> = ({
               ) : (
                 <>
                   <PlusCircle className="w-4 h-4" />
-                  <span>Khởi Tạo Phòng Ngay</span>
+                  <span>{room ? 'Lưu thay đổi' : 'Khởi Tạo Phòng Ngay'}</span>
                 </>
               )}
             </button>

@@ -136,13 +136,13 @@ export const RocketWordsGame: React.FC<RocketWordsGameProps> = ({
       totalRounds={TOTAL_ROUNDS}
       starsEarned={starsEarned}
       worldTheme="space"
-      instructionEn={`Choose ${targetWord.word}`}
+      instructionEn={`Choose the word that means ${targetWord.viMeaning}`}
       instructionVi={`Bé hãy chọn tên lửa: ${targetWord.viMeaning}`}
       isReadyToContinue={isReadyToContinue}
       onContinueRound={handleAdvanceRound}
       praiseVi={praiseVi}
       onExit={onExit}
-      onReplayAudio={() => voiceService.speakEnglish(`Choose ${targetWord.word}`)}
+      onReplayAudio={() => voiceService.speakVietnamese(`Tìm từ có nghĩa là ${targetWord.viMeaning}`)}
       onNextGame={onNextGame}
       onPlayAgain={() => {
         setCurrentRound(1);
@@ -171,7 +171,7 @@ export const RocketWordsGame: React.FC<RocketWordsGameProps> = ({
         <div className="relative z-20 flex flex-col items-center text-center space-y-1">
           <div className="px-5 py-2 sm:px-6 sm:py-2.5 rounded-full bg-slate-900/90 backdrop-blur-md text-amber-300 border-2 border-amber-400 font-black text-xs sm:text-sm flex items-center gap-2 shadow-lg">
             <Rocket className="w-4 h-4 text-amber-400" />
-            <span>PHÓNG TÀU: "{targetWord.word.toUpperCase()}" ({targetWord.viMeaning})</span>
+            <span>TÌM TÊN LỬA CÓ TỪ NGHĨA LÀ “{targetWord.viMeaning}”</span>
           </div>
           <span className="text-xs font-bold text-slate-300">
             Chạm vào tên lửa mang đúng từ để điểm hỏa phụt khói phóng lên các vì sao!
@@ -213,9 +213,6 @@ export const RocketWordsGame: React.FC<RocketWordsGameProps> = ({
                   <div className="w-full bg-black/50 backdrop-blur-xs py-1 px-1 rounded-xl text-center border border-white/30">
                     <span className="text-sm sm:text-base font-black text-white block capitalize drop-shadow-md">
                       {rocket.item.word}
-                    </span>
-                    <span className="text-[10px] font-bold text-amber-300 block">
-                      {rocket.item.viMeaning}
                     </span>
                   </div>
 

@@ -278,6 +278,7 @@ export class CustomRoomsService {
       passwordHash = await bcrypt.hash(dto.password.trim(), 10);
     }
 
+    if (dto.startsAt && dto.endsAt && dto.endsAt <= dto.startsAt) throw new BadRequestException('Thời gian kết thúc phải sau thời gian bắt đầu.');
     // 1. Fetch questions via Question Provider Adapter
     const questions = await this.questionProvider.getQuestionsForRoom(
       dto.sourceType || 'SYSTEM_PRESET',
@@ -288,9 +289,8 @@ export class CustomRoomsService {
       hostUserId,
     );
 
-    const requestedCount = dto.questionCount || 10;
-    if (questions.length < requestedCount) {
-      throw new BadRequestException(`Bộ câu hỏi chỉ có ${questions.length} câu. Hãy giảm số câu hoặc chọn bộ khác.`);
+    if (questions.length === 0) {
+      throw new BadRequestException('Bộ câu hỏi hiện không có câu nào khả dụng. Hãy chọn bộ khác.');
     }
     // The database unique index arbitrates concurrent room creation.
     const create = async (roomCode: string) => {
@@ -308,10 +308,14 @@ export class CustomRoomsService {
           sourceType: dto.sourceType || 'SYSTEM_PRESET',
           sourceId: dto.sourceId,
           difficulty: dto.difficulty || 'INTERMEDIATE',
+          // A selected deck can contain fewer items than requested. Use every
+          // available question so room creation does not fail on small decks.
           questionCount: questions.length,
           maxPlayers: dto.maxPlayers || (dto.isLiveMode ? 10000 : 8),
           roundDurationSec: dto.roundDurationSec ?? 15,
+          quizStartsAt: dto.startsAt ? new Date(dto.startsAt) : null,
           quizSettings: {
+            ...(dto.endsAt && { endsAt: dto.endsAt }),
             isLiveMode: dto.isLiveMode === true,
             showAnswerAfterEach: dto.showAnswerAfterEach !== false,
             wrongPoints: dto.penaltyForWrong && !dto.isLiveMode ? 10 : 0,
@@ -360,6 +364,7 @@ export class CustomRoomsService {
     );
 
     active.hostUserId = hostUserId;
+    active.quizStartsAt = dto.startsAt ?? undefined;
     active.quizSettings = room.quizSettings as QuizRoomSettings;
 
     this.logger.log(`Custom Game Room created: #${roomCode} by User ${hostUserId} (${room.title})`);
@@ -547,10 +552,11 @@ export class CustomRoomsService {
     if (!room) throw new NotFoundException('Phòng không tồn tại.');
     if (room.hostUserId !== hostUserId) throw new ForbiddenException('Chỉ chủ phòng mới được mở lại sự kiện.');
     const reopenableStatuses: CustomRoomStatus[] = [CustomRoomStatus.COMPLETED, CustomRoomStatus.CANCELLED, CustomRoomStatus.EXPIRED];
-    if (!reopenableStatuses.includes(room.status)) {
+    const previous = this.gamesService.roomManager.getRoom(room.roomCode);
+    if (!reopenableStatuses.includes(room.status) && previous?.status !== 'FINISHED') {
       throw new BadRequestException('Chỉ có thể mở lại sự kiện đã kết thúc.');
     }
-    const questions = (room.quizQuestions as unknown as GameQuestionPayload[] | null) ?? [];
+    const questions = previous?.questions?.length ? previous.questions : (room.quizQuestions as unknown as GameQuestionPayload[] | null) ?? await this.questionProvider.getQuestionsForRoom(room.sourceType, room.sourceId ?? undefined, room.questionCount, room.gameMode, room.languageId, hostUserId);
     if (!questions.length) throw new BadRequestException('Phòng không còn bộ câu hỏi để mở lại.');
     const settings = { ...((room.quizSettings as QuizRoomSettings | null) ?? {}) };
     delete settings.endsAt;
@@ -746,9 +752,7 @@ export class CustomRoomsService {
     return this.liveIntegration.ingestExternalComment(roomCode, payload);
   }
 
-  /**
-   * Host edits room settings (only allowed while in WAITING status)
-   */
+  /** Hosts can edit a waiting room or its saved setup after a session ends. */
   async updateRoom(hostUserId: string, roomCode: string, dto: UpdateCustomRoomDto) {
     const code = roomCode.toUpperCase();
     const room = await this.prisma.customGameRoom.findUnique({
@@ -759,13 +763,32 @@ export class CustomRoomsService {
     if (room.hostUserId !== hostUserId) {
       throw new ForbiddenException('Chỉ chủ phòng mới có quyền chỉnh sửa thông tin phòng.');
     }
-    if (room.status !== CustomRoomStatus.WAITING) {
-      throw new BadRequestException('Chỉ có thể chỉnh sửa phòng khi đang ở trạng thái chờ.');
+    const editableStatuses: CustomRoomStatus[] = [CustomRoomStatus.WAITING, CustomRoomStatus.COMPLETED, CustomRoomStatus.CANCELLED, CustomRoomStatus.EXPIRED];
+    if (!editableStatuses.includes(room.status)) {
+      throw new BadRequestException('Chỉ có thể chỉnh sửa phòng đang chờ hoặc đã kết thúc.');
     }
 
     const active = this.gamesService.roomManager.getRoom(code);
-    if (active && (active.status !== 'WAITING' || active.editingQuiz)) {
-      throw new BadRequestException('Chỉ có thể chỉnh sửa phòng khi đang chờ.');
+    if (active && (active.status !== 'WAITING' && active.status !== 'FINISHED' || active.editingQuiz)) {
+      throw new BadRequestException('Không thể chỉnh sửa cấu hình khi trận đang diễn ra.');
+    }
+    const lockActiveRoom = active?.status === 'WAITING' ? active : null;
+    if (lockActiveRoom) lockActiveRoom.editingQuiz = true;
+    try {
+    const requestedQuestionCount = dto.questionCount ?? room.questionCount;
+    const sourceType = dto.sourceType ?? room.sourceType;
+    const sourceId = dto.sourceId === undefined ? room.sourceId : dto.sourceId;
+    const refreshQuestions = sourceType !== room.sourceType || sourceId !== room.sourceId || requestedQuestionCount !== room.questionCount
+      || (dto.difficulty !== undefined && dto.difficulty !== room.difficulty)
+      || (dto.gameMode !== undefined && dto.gameMode !== room.gameMode);
+    const questions = refreshQuestions
+      ? await this.questionProvider.getQuestionsForRoom(
+        sourceType, sourceId ?? undefined, requestedQuestionCount,
+        dto.gameMode ?? room.gameMode, room.languageId, hostUserId,
+      )
+      : (active?.questions ?? (room.quizQuestions as unknown as GameQuestionPayload[] | null) ?? []);
+    if (refreshQuestions && !questions.length) {
+      throw new BadRequestException('Không tìm được câu hỏi phù hợp cho cấu hình mới. Hãy chọn độ khó hoặc số câu khác.');
     }
     const settings: QuizRoomSettings = { ...(room.quizSettings as QuizRoomSettings | null) };
     const startsAt = dto.startsAt === undefined ? room.quizStartsAt?.getTime() ?? null : dto.startsAt;
@@ -793,18 +816,21 @@ export class CustomRoomsService {
     const updated = await this.prisma.customGameRoom.update({
       where: { id: room.id },
       data: {
+        sourceType, sourceId,
         title: dto.title !== undefined ? dto.title.trim() : room.title,
         description: dto.description !== undefined ? dto.description?.trim() : room.description,
         gameMode: dto.gameMode ?? room.gameMode,
         visibility: dto.visibility ?? room.visibility,
         passwordHash,
         difficulty: dto.difficulty ?? room.difficulty,
+        questionCount: questions.length || room.questionCount,
         maxPlayers: dto.maxPlayers ?? room.maxPlayers,
         roundDurationSec: dto.roundDurationSec ?? room.roundDurationSec,
         penaltyForWrong: dto.penaltyForWrong ?? room.penaltyForWrong,
         shuffleQuestions: dto.shuffleQuestions ?? room.shuffleQuestions,
         shuffleOptions: dto.shuffleOptions ?? room.shuffleOptions,
         showAnswerAfterEach: dto.showAnswerAfterEach ?? room.showAnswerAfterEach,
+        ...(refreshQuestions ? { quizQuestions: JSON.parse(JSON.stringify(questions)) } : {}),
         quizStartsAt: startsAt ? new Date(startsAt) : null,
         quizSettings: JSON.parse(JSON.stringify(settings)),
       },
@@ -827,6 +853,10 @@ export class CustomRoomsService {
       if (dto.gameMode) memRoom.gameMode = dto.gameMode;
       memRoom.roundDurationSec = updated.roundDurationSec;
       memRoom.baseRoundDurationSec = updated.roundDurationSec;
+      if (refreshQuestions) {
+        memRoom.questions = questions;
+        memRoom.totalRounds = questions.length;
+      }
       memRoom.quizSettings = settings;
       memRoom.quizStartsAt = startsAt ?? undefined;
     }
@@ -836,6 +866,9 @@ export class CustomRoomsService {
       ...safeRoom,
       hasPassword: !!updated.passwordHash,
     };
+    } finally {
+      if (lockActiveRoom) lockActiveRoom.editingQuiz = false;
+    }
   }
 
   async getQuizDraft(hostUserId: string, roomCode: string) {
@@ -855,7 +888,12 @@ export class CustomRoomsService {
     const code = roomCode.toUpperCase();
     const draft = await this.getQuizDraft(hostUserId, code);
     const active = this.gamesService.roomManager.getRoom(code);
-    if (active && (active.status !== 'WAITING' || active.editingQuiz)) throw new BadRequestException('Ván đấu đã bắt đầu.');
+    const editableStatuses: CustomRoomStatus[] = [CustomRoomStatus.WAITING, CustomRoomStatus.COMPLETED, CustomRoomStatus.CANCELLED, CustomRoomStatus.EXPIRED];
+    const room = await this.prisma.customGameRoom.findUnique({ where: { roomCode: code }, select: { status: true } });
+    if (!room || !editableStatuses.includes(room.status)) {
+      throw new BadRequestException('Chỉ có thể chỉnh sửa phòng đang chờ hoặc đã kết thúc.');
+    }
+    if (active && (active.status !== 'WAITING' && active.status !== 'FINISHED' || active.editingQuiz)) throw new BadRequestException('Ván đấu đang diễn ra.');
     if (!dto.questions.length || (dto.endsAt && dto.endsAt <= Math.max(Date.now(), dto.startsAt ?? 0))) {
       throw new BadRequestException('Cần ít nhất một câu hỏi và thời gian kết thúc hợp lệ.');
     }
@@ -911,10 +949,11 @@ export class CustomRoomsService {
       }),
     };
     // Serialize edits with a host starting the same in-memory room.
-    if (active) active.editingQuiz = true;
+    const lockActiveRoom = active?.status === 'WAITING' ? active : null;
+    if (lockActiveRoom) lockActiveRoom.editingQuiz = true;
     try {
       const updated = await this.prisma.customGameRoom.updateMany({
-        where: { roomCode: code, hostUserId, status: CustomRoomStatus.WAITING },
+        where: { roomCode: code, hostUserId, status: { in: editableStatuses } },
         data: {
           questionCount: questions.length,
           quizQuestions: JSON.parse(JSON.stringify(questions)),
@@ -924,14 +963,14 @@ export class CustomRoomsService {
         },
       });
       if (!updated.count) throw new BadRequestException('Ván đấu đã bắt đầu.');
-      if (active) {
-        active.questions = questions;
-        active.totalRounds = questions.length;
-        active.quizSettings = quizSettings;
-        active.quizStartsAt = dto.startsAt ?? undefined;
+      if (lockActiveRoom) {
+        lockActiveRoom.questions = questions;
+        lockActiveRoom.totalRounds = questions.length;
+        lockActiveRoom.quizSettings = quizSettings;
+        lockActiveRoom.quizStartsAt = dto.startsAt ?? undefined;
       }
     } finally {
-      if (active) active.editingQuiz = false;
+      if (lockActiveRoom) lockActiveRoom.editingQuiz = false;
     }
     return { success: true };
   }

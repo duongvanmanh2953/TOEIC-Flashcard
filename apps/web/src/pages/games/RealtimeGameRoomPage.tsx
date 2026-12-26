@@ -1044,8 +1044,7 @@ export const RealtimeGameRoomPage: React.FC = () => {
     // Only round-scoped, server-validated responses feed the live panels.
     s.on('live_comment_received', (comment: LiveCommentItem) => {
       if (completedRoom.current || comment.round !== activeRound.current) return;
-      setLiveComments((prev) => prev.some((entry) => entry.eventId === comment.eventId ||
-        (entry.accepted === false && comment.accepted === false && entry.username === comment.username))
+      setLiveComments((prev) => prev.some((entry) => entry.eventId === comment.eventId)
         ? prev : [comment, ...prev.slice(0, 49)]);
       if (comment.liveOptionVotes) setOptionVotes(comment.liveOptionVotes);
       if (comment.liveTop3) setLiveTop3(comment.liveTop3);
@@ -1168,20 +1167,41 @@ export const RealtimeGameRoomPage: React.FC = () => {
 
     });
 
+    s.on('live_match_restarted', (data: { roomCode: string; totalRounds: number; commenterRanking: RoomPlayer[] }) => {
+      if (data.roomCode !== roomId?.toUpperCase()) return;
+      completedRoom.current = null;
+      activeRound.current = 0;
+      submittedRound.current = null;
+      setFinalResult(null);
+      setJoinError('');
+      setIsWaitingForPublicGame(false);
+      setRoundSummary(null);
+      setLiveDisplay(null);
+      setLiveComments([]);
+      setLiveTop3([]);
+      setOptionVotes({});
+      setMatchVocabs([]);
+      setBattleHistory([]);
+      setTotalRounds(data.totalRounds);
+      setCommenterRanking(data.commenterRanking);
+      setRoomStatus('STARTING');
+      setCountdown(null);
+    });
+
+    s.on('live_match_auto_stopped', () => {
+      setFinalResult(previous => previous ? { ...previous, autoNextMatchAt: undefined } : previous);
+    });
+
     // Auto-Continuous Rotation from server
     let rotationTimer: ReturnType<typeof setTimeout> | undefined;
     s.on('match_rotation_started', (data: any) => {
       setNextRotationData(data);
-      if (data?.nextRoomCode) {
-        clearTimeout(rotationTimer);
-        rotationTimer = setTimeout(() => {
-          navigate(`/games/room/${data.nextRoomCode}?mode=${gameMode}&lang=${roomLanguageId}`);
-        }, (data.countdownSec || 3) * 1000);
-      }
     });
 
     s.on('match_waiting_for_public_game', (data: any) => {
       setIsWaitingForPublicGame(true);
+      setJoinError(data?.message || 'Chưa có bộ câu hỏi mới.');
+      setFinalResult(previous => previous ? { ...previous, autoNextMatchAt: undefined } : previous);
     });
 
     setSocket(s);
@@ -1491,6 +1511,18 @@ export const RealtimeGameRoomPage: React.FC = () => {
   const examActive = Boolean(exam && roomStatus !== 'FINISHED');
   const usesArenaShell = !joinedRoom || Boolean(joinError) || examActive || battleLobby || liveLobby || starting || activeMatch || roomStatus === 'FINISHED';
   const leaveArena = () => navigate('/games');
+  const reopenFinishedRoom = async () => {
+    try {
+      const response: any = await api.post(`/games/rooms/${encodeURIComponent(roomCode)}/reopen`);
+      const reopened = response?.data?.data ?? response?.data;
+      if (!reopened?.roomCode) throw new Error('Máy chủ chưa trả về mã phòng mới.');
+      const query = new URLSearchParams({ mode: reopened.gameMode, lang: reopened.languageId });
+      if (reopened.isLiveMode) query.set('type', 'live');
+      navigate(`/games/room/${encodeURIComponent(reopened.roomCode)}?${query}`);
+    } catch (error: any) {
+      window.alert(error?.response?.data?.message || error?.message || 'Không thể mở lại phòng.');
+    }
+  };
   const playCurrentQuestionAudio = () => playQuestionAudio();
 
   const examAction = async (event: 'room:exam_answer' | 'room:exam_submit', data?: { index: number; answer: string }) => {
@@ -1552,6 +1584,7 @@ export const RealtimeGameRoomPage: React.FC = () => {
       hostName={hostName ?? players.find(player => player.isHost)?.displayName}
       onLeave={leaveArena} status={broadcastStatus} channel={liveStatus.channelName} roomId={liveStatus.roomId}
       message={liveValidationWarning || liveConnectionMessage || liveStatus.message}
+      latestComment={liveComments[0]}
       onStart={host && liveLobby && (!quizStartsAt || quizStartsAt <= Date.now()) ? handleHostStartGame : undefined}
       onDisconnect={host ? handleDisconnectLive : undefined}
       form={host ? {
@@ -2016,8 +2049,8 @@ export const RealtimeGameRoomPage: React.FC = () => {
             currentUserId={myPlayer?.userId ?? user?.id}
             error={joinError}
             onLeave={leaveArena}
-            onPlayAgain={user && !user.isAnonymous ? () => setShowCreateRoom(true) : undefined}
-            onNextMatch={nextRotationData?.nextRoomCode ? () => navigate(`/games/room/${nextRotationData.nextRoomCode}?mode=${gameMode}&lang=${roomLanguageId}`) : undefined}
+            onReopenRoom={isHost && user && !user.isAnonymous ? reopenFinishedRoom : undefined}
+            onNextMatch={isHost && finalResult?.autoNextMatchAt ? () => socket?.emit('room:host_next_live_match', { roomCode }) : isHost && nextRotationData?.nextRoomCode ? () => navigate(`/games/room/${nextRotationData.nextRoomCode}?mode=${gameMode}&lang=${roomLanguageId}`) : undefined}
           />
         )}
       </div>

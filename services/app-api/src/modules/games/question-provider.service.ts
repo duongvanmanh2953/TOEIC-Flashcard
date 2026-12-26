@@ -411,21 +411,13 @@ export class QuestionProviderService {
     const langItems = MULTILINGUAL_VOCABULARY_BANK[normalizedLang];
     if (langItems && langItems.length > 0) {
       this.logger.log(`Using Multilingual Bank for [${normalizedLang}], total available items: ${langItems.length}`);
-      const selected: any[] = [];
-      while (selected.length < count) {
-        const pool = [...langItems].sort(() => 0.5 - Math.random());
-        for (const item of pool) {
-          selected.push(item);
-          if (selected.length >= count) break;
-        }
+      // Draw without replacement; never inflate a short bank with repeated questions.
+      const pool = [...langItems];
+      for (let index = pool.length - 1; index > 0; index--) {
+        const swapIndex = Math.floor(Math.random() * (index + 1));
+        [pool[index], pool[swapIndex]] = [pool[swapIndex], pool[index]];
       }
-      return selected.map((item, idx) => {
-        const q = buildMultipleChoiceQuestion(item, qType);
-        if (idx >= langItems.length) {
-          q.id = `${q.id}-r${idx}`;
-        }
-        return q;
-      });
+      return pool.slice(0, count).map((item) => buildMultipleChoiceQuestion(item, qType));
     }
 
     // 2. If language has no direct bank, check DB GameQuestion if en

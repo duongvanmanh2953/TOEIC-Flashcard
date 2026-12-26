@@ -1,0 +1,1802 @@
+[
+  {
+    "id": "en-live-001",
+    "languageCode": "en",
+    "targetWord": "agenda",
+    "meaningVi": "chương trình nghị sự",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Please review the agenda before the meeting.",
+    "distractorsVi": [
+      "ngân sách",
+      "tiền đặt cọc",
+      "trách nhiệm pháp lý"
+    ],
+    "distractorsTarget": [
+      "budget",
+      "deposit",
+      "liability"
+    ]
+  },
+  {
+    "id": "en-live-002",
+    "languageCode": "en",
+    "targetWord": "appointment",
+    "meaningVi": "cuộc hẹn",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Your appointment is scheduled for Monday.",
+    "distractorsVi": [
+      "ứng cử viên",
+      "điểm đến",
+      "việc bảo trì"
+    ],
+    "distractorsTarget": [
+      "candidate",
+      "destination",
+      "maintenance"
+    ]
+  },
+  {
+    "id": "en-live-003",
+    "languageCode": "en",
+    "targetWord": "applicant",
+    "meaningVi": "ứng viên",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Each applicant must submit a resume.",
+    "distractorsVi": [
+      "sức chứa",
+      "khoản giảm giá",
+      "nhà sản xuất"
+    ],
+    "distractorsTarget": [
+      "capacity",
+      "discount",
+      "manufacturer"
+    ]
+  },
+  {
+    "id": "en-live-004",
+    "languageCode": "en",
+    "targetWord": "attendance",
+    "meaningVi": "sự có mặt",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Attendance at the workshop is required.",
+    "distractorsVi": [
+      "lô hàng được vận chuyển",
+      "sự phân phối",
+      "hàng hóa bày bán"
+    ],
+    "distractorsTarget": [
+      "shipment",
+      "distribution",
+      "merchandise"
+    ]
+  },
+  {
+    "id": "en-live-005",
+    "languageCode": "en",
+    "targetWord": "authorization",
+    "meaningVi": "sự cho phép chính thức",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "We need authorization to access these records.",
+    "distractorsVi": [
+      "đồng nghiệp",
+      "bộ phận trong công ty",
+      "mục tiêu"
+    ],
+    "distractorsTarget": [
+      "colleague",
+      "division",
+      "objective"
+    ]
+  },
+  {
+    "id": "en-live-006",
+    "languageCode": "en",
+    "targetWord": "branch",
+    "meaningVi": "chi nhánh",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Our new branch opens next month.",
+    "distractorsVi": [
+      "tiền hoa hồng",
+      "khoản quyên góp",
+      "nghề nghiệp"
+    ],
+    "distractorsTarget": [
+      "commission",
+      "donation",
+      "occupation"
+    ]
+  },
+  {
+    "id": "en-live-007",
+    "languageCode": "en",
+    "targetWord": "brochure",
+    "meaningVi": "tờ giới thiệu",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The brochure describes our training courses.",
+    "distractorsVi": [
+      "ủy ban",
+      "khoảng thời gian kéo dài",
+      "vị trí việc làm còn trống"
+    ],
+    "distractorsTarget": [
+      "committee",
+      "duration",
+      "opening"
+    ]
+  },
+  {
+    "id": "en-live-008",
+    "languageCode": "en",
+    "targetWord": "budget",
+    "meaningVi": "ngân sách",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The project must stay within the budget.",
+    "distractorsVi": [
+      "tiền bồi thường",
+      "nhân viên",
+      "cửa hàng bán lẻ"
+    ],
+    "distractorsTarget": [
+      "compensation",
+      "employee",
+      "outlet"
+    ]
+  },
+  {
+    "id": "en-live-009",
+    "languageCode": "en",
+    "targetWord": "candidate",
+    "meaningVi": "ứng cử viên",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The candidate has five years of experience.",
+    "distractorsVi": [
+      "lời phàn nàn",
+      "người sử dụng lao động",
+      "thời gian làm thêm giờ"
+    ],
+    "distractorsTarget": [
+      "complaint",
+      "employer",
+      "overtime"
+    ]
+  },
+  {
+    "id": "en-live-010",
+    "languageCode": "en",
+    "targetWord": "capacity",
+    "meaningVi": "sức chứa",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The hall has a capacity of two hundred people.",
+    "distractorsVi": [
+      "hội nghị",
+      "tài liệu đính kèm thư",
+      "người tham gia"
+    ],
+    "distractorsTarget": [
+      "conference",
+      "enclosure",
+      "participant"
+    ]
+  },
+  {
+    "id": "en-live-011",
+    "languageCode": "en",
+    "targetWord": "shipment",
+    "meaningVi": "lô hàng được vận chuyển",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The shipment arrived at the warehouse yesterday.",
+    "distractorsVi": [
+      "sự xác nhận",
+      "thiết bị",
+      "quan hệ hợp tác kinh doanh"
+    ],
+    "distractorsTarget": [
+      "confirmation",
+      "equipment",
+      "partnership"
+    ]
+  },
+  {
+    "id": "en-live-012",
+    "languageCode": "en",
+    "targetWord": "colleague",
+    "meaningVi": "đồng nghiệp",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "My colleague will handle your request.",
+    "distractorsVi": [
+      "sự đồng ý",
+      "bản ước tính chi phí",
+      "bảng lương"
+    ],
+    "distractorsTarget": [
+      "consent",
+      "estimate",
+      "payroll"
+    ]
+  },
+  {
+    "id": "en-live-013",
+    "languageCode": "en",
+    "targetWord": "commission",
+    "meaningVi": "tiền hoa hồng",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Sales staff earn a commission on each sale.",
+    "distractorsVi": [
+      "nhà thầu",
+      "triển lãm",
+      "lương hưu"
+    ],
+    "distractorsTarget": [
+      "contractor",
+      "exhibition",
+      "pension"
+    ]
+  },
+  {
+    "id": "en-live-014",
+    "languageCode": "en",
+    "targetWord": "committee",
+    "meaningVi": "ủy ban",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The committee will announce its decision tomorrow.",
+    "distractorsVi": [
+      "nhân viên chuyển phát",
+      "chi phí",
+      "giấy phép"
+    ],
+    "distractorsTarget": [
+      "courier",
+      "expense",
+      "permit"
+    ]
+  },
+  {
+    "id": "en-live-015",
+    "languageCode": "en",
+    "targetWord": "compensation",
+    "meaningVi": "tiền bồi thường",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Passengers may claim compensation for the delay.",
+    "distractorsVi": [
+      "giấy tờ chứng nhận năng lực",
+      "cơ sở vật chất",
+      "đội ngũ nhân sự"
+    ],
+    "distractorsTarget": [
+      "credential",
+      "facility",
+      "personnel"
+    ]
+  },
+  {
+    "id": "en-live-016",
+    "languageCode": "en",
+    "targetWord": "complaint",
+    "meaningVi": "lời phàn nàn",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "We received a complaint about the service.",
+    "distractorsVi": [
+      "hạn chót",
+      "ý kiến phản hồi",
+      "chính sách"
+    ],
+    "distractorsTarget": [
+      "deadline",
+      "feedback",
+      "policy"
+    ]
+  },
+  {
+    "id": "en-live-017",
+    "languageCode": "en",
+    "targetWord": "conference",
+    "meaningVi": "hội nghị",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The annual conference takes place in June.",
+    "distractorsVi": [
+      "tiền đặt cọc",
+      "hàng hóa vận chuyển số lượng lớn",
+      "khuôn viên cơ sở kinh doanh"
+    ],
+    "distractorsTarget": [
+      "deposit",
+      "freight",
+      "premises"
+    ]
+  },
+  {
+    "id": "en-live-018",
+    "languageCode": "en",
+    "targetWord": "confirmation",
+    "meaningVi": "sự xác nhận",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "You will receive confirmation by email.",
+    "distractorsVi": [
+      "điểm đến",
+      "sự bảo đảm",
+      "việc được ưu tiên"
+    ],
+    "distractorsTarget": [
+      "destination",
+      "guarantee",
+      "priority"
+    ]
+  },
+  {
+    "id": "en-live-019",
+    "languageCode": "en",
+    "targetWord": "consent",
+    "meaningVi": "sự đồng ý",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Written consent is required before we share the data.",
+    "distractorsVi": [
+      "khoản giảm giá",
+      "trụ sở chính",
+      "quy trình"
+    ],
+    "distractorsTarget": [
+      "discount",
+      "headquarters",
+      "procedure"
+    ]
+  },
+  {
+    "id": "en-live-020",
+    "languageCode": "en",
+    "targetWord": "contractor",
+    "meaningVi": "nhà thầu",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The contractor will repair the roof.",
+    "distractorsVi": [
+      "sự phân phối",
+      "sự khuyến khích bằng lợi ích",
+      "bản đề xuất"
+    ],
+    "distractorsTarget": [
+      "distribution",
+      "incentive",
+      "proposal"
+    ]
+  },
+  {
+    "id": "en-live-021",
+    "languageCode": "en",
+    "targetWord": "courier",
+    "meaningVi": "nhân viên chuyển phát",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "A courier will deliver the documents today.",
+    "distractorsVi": [
+      "bộ phận trong công ty",
+      "thu nhập",
+      "việc mua hàng"
+    ],
+    "distractorsTarget": [
+      "division",
+      "income",
+      "purchase"
+    ]
+  },
+  {
+    "id": "en-live-022",
+    "languageCode": "en",
+    "targetWord": "credential",
+    "meaningVi": "giấy tờ chứng nhận năng lực",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Please upload your professional credential.",
+    "distractorsVi": [
+      "khoản quyên góp",
+      "yêu cầu hỏi thông tin",
+      "bằng cấp hoặc năng lực chuyên môn"
+    ],
+    "distractorsTarget": [
+      "donation",
+      "inquiry",
+      "qualification"
+    ]
+  },
+  {
+    "id": "en-live-023",
+    "languageCode": "en",
+    "targetWord": "deadline",
+    "meaningVi": "hạn chót",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The deadline for applications is Friday.",
+    "distractorsVi": [
+      "khoảng thời gian kéo dài",
+      "cuộc kiểm tra",
+      "bản báo giá"
+    ],
+    "distractorsTarget": [
+      "duration",
+      "inspection",
+      "quotation"
+    ]
+  },
+  {
+    "id": "en-live-024",
+    "languageCode": "en",
+    "targetWord": "deposit",
+    "meaningVi": "tiền đặt cọc",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "A deposit is required to reserve the room.",
+    "distractorsVi": [
+      "nhân viên",
+      "khoản trả góp",
+      "biên lai"
+    ],
+    "distractorsTarget": [
+      "employee",
+      "installment",
+      "receipt"
+    ]
+  },
+  {
+    "id": "en-live-025",
+    "languageCode": "en",
+    "targetWord": "destination",
+    "meaningVi": "điểm đến",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Tokyo is our final destination.",
+    "distractorsVi": [
+      "người sử dụng lao động",
+      "hàng tồn kho",
+      "việc tuyển dụng"
+    ],
+    "distractorsTarget": [
+      "employer",
+      "inventory",
+      "recruitment"
+    ]
+  },
+  {
+    "id": "en-live-026",
+    "languageCode": "en",
+    "targetWord": "discount",
+    "meaningVi": "khoản giảm giá",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Members receive a discount on all purchases.",
+    "distractorsVi": [
+      "tài liệu đính kèm thư",
+      "hóa đơn yêu cầu thanh toán",
+      "khoản tiền hoàn lại"
+    ],
+    "distractorsTarget": [
+      "enclosure",
+      "invoice",
+      "refund"
+    ]
+  },
+  {
+    "id": "en-live-027",
+    "languageCode": "en",
+    "targetWord": "distribution",
+    "meaningVi": "sự phân phối",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The company manages the distribution of medical supplies.",
+    "distractorsVi": [
+      "thiết bị",
+      "lịch trình chuyến đi",
+      "quy định"
+    ],
+    "distractorsTarget": [
+      "equipment",
+      "itinerary",
+      "regulation"
+    ]
+  },
+  {
+    "id": "en-live-028",
+    "languageCode": "en",
+    "targetWord": "division",
+    "meaningVi": "bộ phận trong công ty",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "She leads the marketing division.",
+    "distractorsVi": [
+      "bản ước tính chi phí",
+      "hợp đồng thuê",
+      "khoản hoàn trả chi phí đã ứng"
+    ],
+    "distractorsTarget": [
+      "estimate",
+      "lease",
+      "reimbursement"
+    ]
+  },
+  {
+    "id": "en-live-029",
+    "languageCode": "en",
+    "targetWord": "donation",
+    "meaningVi": "khoản quyên góp",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The charity received a generous donation.",
+    "distractorsVi": [
+      "triển lãm",
+      "trách nhiệm pháp lý",
+      "việc cải tạo công trình"
+    ],
+    "distractorsTarget": [
+      "exhibition",
+      "liability",
+      "renovation"
+    ]
+  },
+  {
+    "id": "en-live-030",
+    "languageCode": "en",
+    "targetWord": "duration",
+    "meaningVi": "khoảng thời gian kéo dài",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The duration of the course is six weeks.",
+    "distractorsVi": [
+      "chi phí",
+      "việc bảo trì",
+      "việc đặt chỗ trước"
+    ],
+    "distractorsTarget": [
+      "expense",
+      "maintenance",
+      "reservation"
+    ]
+  },
+  {
+    "id": "en-live-031",
+    "languageCode": "en",
+    "targetWord": "employee",
+    "meaningVi": "nhân viên",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Every employee must attend safety training.",
+    "distractorsVi": [
+      "cơ sở vật chất",
+      "nhà sản xuất",
+      "nhà bán lẻ"
+    ],
+    "distractorsTarget": [
+      "facility",
+      "manufacturer",
+      "retailer"
+    ]
+  },
+  {
+    "id": "en-live-032",
+    "languageCode": "en",
+    "targetWord": "employer",
+    "meaningVi": "người sử dụng lao động",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Your employer will provide the necessary equipment.",
+    "distractorsVi": [
+      "ý kiến phản hồi",
+      "hàng hóa bày bán",
+      "doanh thu"
+    ],
+    "distractorsTarget": [
+      "feedback",
+      "merchandise",
+      "revenue"
+    ]
+  },
+  {
+    "id": "en-live-033",
+    "languageCode": "en",
+    "targetWord": "enclosure",
+    "meaningVi": "tài liệu đính kèm thư",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Please read the enclosure for further details.",
+    "distractorsVi": [
+      "hàng hóa vận chuyển số lượng lớn",
+      "mục tiêu",
+      "buổi hội thảo chuyên đề"
+    ],
+    "distractorsTarget": [
+      "freight",
+      "objective",
+      "seminar"
+    ]
+  },
+  {
+    "id": "en-live-034",
+    "languageCode": "en",
+    "targetWord": "equipment",
+    "meaningVi": "thiết bị",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "All equipment must be inspected regularly.",
+    "distractorsVi": [
+      "sự bảo đảm",
+      "nghề nghiệp",
+      "cổ đông"
+    ],
+    "distractorsTarget": [
+      "guarantee",
+      "occupation",
+      "shareholder"
+    ]
+  },
+  {
+    "id": "en-live-035",
+    "languageCode": "en",
+    "targetWord": "estimate",
+    "meaningVi": "bản ước tính chi phí",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The builder sent an estimate for the repairs.",
+    "distractorsVi": [
+      "trụ sở chính",
+      "vị trí việc làm còn trống",
+      "gói đăng ký định kỳ"
+    ],
+    "distractorsTarget": [
+      "headquarters",
+      "opening",
+      "subscription"
+    ]
+  },
+  {
+    "id": "en-live-036",
+    "languageCode": "en",
+    "targetWord": "exhibition",
+    "meaningVi": "triển lãm",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The exhibition features local products.",
+    "distractorsVi": [
+      "sự khuyến khích bằng lợi ích",
+      "cửa hàng bán lẻ",
+      "công ty con"
+    ],
+    "distractorsTarget": [
+      "incentive",
+      "outlet",
+      "subsidiary"
+    ]
+  },
+  {
+    "id": "en-live-037",
+    "languageCode": "en",
+    "targetWord": "expense",
+    "meaningVi": "chi phí",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Travel is our largest monthly expense.",
+    "distractorsVi": [
+      "thu nhập",
+      "thời gian làm thêm giờ",
+      "nhà cung cấp"
+    ],
+    "distractorsTarget": [
+      "income",
+      "overtime",
+      "supplier"
+    ]
+  },
+  {
+    "id": "en-live-038",
+    "languageCode": "en",
+    "targetWord": "facility",
+    "meaningVi": "cơ sở vật chất",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The new facility includes a research laboratory.",
+    "distractorsVi": [
+      "yêu cầu hỏi thông tin",
+      "người tham gia",
+      "cuộc khảo sát"
+    ],
+    "distractorsTarget": [
+      "inquiry",
+      "participant",
+      "survey"
+    ]
+  },
+  {
+    "id": "en-live-039",
+    "languageCode": "en",
+    "targetWord": "feedback",
+    "meaningVi": "ý kiến phản hồi",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "We welcome feedback from our customers.",
+    "distractorsVi": [
+      "cuộc kiểm tra",
+      "quan hệ hợp tác kinh doanh",
+      "vị trí còn khuyết"
+    ],
+    "distractorsTarget": [
+      "inspection",
+      "partnership",
+      "vacancy"
+    ]
+  },
+  {
+    "id": "en-live-040",
+    "languageCode": "en",
+    "targetWord": "freight",
+    "meaningVi": "hàng hóa vận chuyển số lượng lớn",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The freight will be transported by rail.",
+    "distractorsVi": [
+      "khoản trả góp",
+      "bảng lương",
+      "địa điểm tổ chức sự kiện"
+    ],
+    "distractorsTarget": [
+      "installment",
+      "payroll",
+      "venue"
+    ]
+  },
+  {
+    "id": "en-live-041",
+    "languageCode": "en",
+    "targetWord": "guarantee",
+    "meaningVi": "sự bảo đảm",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The product comes with a money-back guarantee.",
+    "distractorsVi": [
+      "hàng tồn kho",
+      "lương hưu",
+      "nhà kho"
+    ],
+    "distractorsTarget": [
+      "inventory",
+      "pension",
+      "warehouse"
+    ]
+  },
+  {
+    "id": "en-live-042",
+    "languageCode": "en",
+    "targetWord": "headquarters",
+    "meaningVi": "trụ sở chính",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Our headquarters is located near the station.",
+    "distractorsVi": [
+      "hóa đơn yêu cầu thanh toán",
+      "giấy phép",
+      "lực lượng lao động"
+    ],
+    "distractorsTarget": [
+      "invoice",
+      "permit",
+      "workforce"
+    ]
+  },
+  {
+    "id": "en-live-043",
+    "languageCode": "en",
+    "targetWord": "incentive",
+    "meaningVi": "sự khuyến khích bằng lợi ích",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The bonus provides an incentive to improve performance.",
+    "distractorsVi": [
+      "lịch trình chuyến đi",
+      "đội ngũ nhân sự",
+      "buổi tập huấn thực hành"
+    ],
+    "distractorsTarget": [
+      "itinerary",
+      "personnel",
+      "workshop"
+    ]
+  },
+  {
+    "id": "en-live-044",
+    "languageCode": "en",
+    "targetWord": "income",
+    "meaningVi": "thu nhập",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Rental payments are her main source of income.",
+    "distractorsVi": [
+      "hợp đồng thuê",
+      "chính sách",
+      "phê duyệt"
+    ],
+    "distractorsTarget": [
+      "lease",
+      "policy",
+      "approve"
+    ]
+  },
+  {
+    "id": "en-live-045",
+    "languageCode": "en",
+    "targetWord": "inquiry",
+    "meaningVi": "yêu cầu hỏi thông tin",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Thank you for your inquiry about our services.",
+    "distractorsVi": [
+      "trách nhiệm pháp lý",
+      "khuôn viên cơ sở kinh doanh",
+      "đính kèm"
+    ],
+    "distractorsTarget": [
+      "liability",
+      "premises",
+      "attach"
+    ]
+  },
+  {
+    "id": "en-live-046",
+    "languageCode": "en",
+    "targetWord": "inspection",
+    "meaningVi": "cuộc kiểm tra",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The building passed its annual safety inspection.",
+    "distractorsVi": [
+      "việc bảo trì",
+      "việc được ưu tiên",
+      "hủy bỏ"
+    ],
+    "distractorsTarget": [
+      "maintenance",
+      "priority",
+      "cancel"
+    ]
+  },
+  {
+    "id": "en-live-047",
+    "languageCode": "en",
+    "targetWord": "installment",
+    "meaningVi": "khoản trả góp",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The final installment is due in September.",
+    "distractorsVi": [
+      "nhà sản xuất",
+      "quy trình",
+      "làm rõ"
+    ],
+    "distractorsTarget": [
+      "manufacturer",
+      "procedure",
+      "clarify"
+    ]
+  },
+  {
+    "id": "en-live-048",
+    "languageCode": "en",
+    "targetWord": "inventory",
+    "meaningVi": "hàng tồn kho",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Staff check the inventory every Friday.",
+    "distractorsVi": [
+      "hàng hóa bày bán",
+      "bản đề xuất",
+      "tuân thủ"
+    ],
+    "distractorsTarget": [
+      "merchandise",
+      "proposal",
+      "comply"
+    ]
+  },
+  {
+    "id": "en-live-049",
+    "languageCode": "en",
+    "targetWord": "invoice",
+    "meaningVi": "hóa đơn yêu cầu thanh toán",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Please pay the invoice within thirty days.",
+    "distractorsVi": [
+      "mục tiêu",
+      "việc mua hàng",
+      "giao hàng"
+    ],
+    "distractorsTarget": [
+      "objective",
+      "purchase",
+      "deliver"
+    ]
+  },
+  {
+    "id": "en-live-050",
+    "languageCode": "en",
+    "targetWord": "itinerary",
+    "meaningVi": "lịch trình chuyến đi",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Your itinerary includes a visit to the factory.",
+    "distractorsVi": [
+      "nghề nghiệp",
+      "bằng cấp hoặc năng lực chuyên môn",
+      "chương trình nghị sự"
+    ],
+    "distractorsTarget": [
+      "occupation",
+      "qualification",
+      "agenda"
+    ]
+  },
+  {
+    "id": "en-live-051",
+    "languageCode": "en",
+    "targetWord": "lease",
+    "meaningVi": "hợp đồng thuê",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The lease expires at the end of the year.",
+    "distractorsVi": [
+      "vị trí việc làm còn trống",
+      "bản báo giá",
+      "cuộc hẹn"
+    ],
+    "distractorsTarget": [
+      "opening",
+      "quotation",
+      "appointment"
+    ]
+  },
+  {
+    "id": "en-live-052",
+    "languageCode": "en",
+    "targetWord": "liability",
+    "meaningVi": "trách nhiệm pháp lý",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The contract limits our liability for damage.",
+    "distractorsVi": [
+      "cửa hàng bán lẻ",
+      "biên lai",
+      "ứng viên"
+    ],
+    "distractorsTarget": [
+      "outlet",
+      "receipt",
+      "applicant"
+    ]
+  },
+  {
+    "id": "en-live-053",
+    "languageCode": "en",
+    "targetWord": "maintenance",
+    "meaningVi": "việc bảo trì",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The elevator is closed for maintenance.",
+    "distractorsVi": [
+      "thời gian làm thêm giờ",
+      "việc tuyển dụng",
+      "sự có mặt"
+    ],
+    "distractorsTarget": [
+      "overtime",
+      "recruitment",
+      "attendance"
+    ]
+  },
+  {
+    "id": "en-live-054",
+    "languageCode": "en",
+    "targetWord": "manufacturer",
+    "meaningVi": "nhà sản xuất",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Contact the manufacturer for replacement parts.",
+    "distractorsVi": [
+      "người tham gia",
+      "khoản tiền hoàn lại",
+      "sự cho phép chính thức"
+    ],
+    "distractorsTarget": [
+      "participant",
+      "refund",
+      "authorization"
+    ]
+  },
+  {
+    "id": "en-live-055",
+    "languageCode": "en",
+    "targetWord": "merchandise",
+    "meaningVi": "hàng hóa bày bán",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "All merchandise is checked before delivery.",
+    "distractorsVi": [
+      "quan hệ hợp tác kinh doanh",
+      "quy định",
+      "chi nhánh"
+    ],
+    "distractorsTarget": [
+      "partnership",
+      "regulation",
+      "branch"
+    ]
+  },
+  {
+    "id": "en-live-056",
+    "languageCode": "en",
+    "targetWord": "objective",
+    "meaningVi": "mục tiêu",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Our main objective is to reduce waiting times.",
+    "distractorsVi": [
+      "bảng lương",
+      "khoản hoàn trả chi phí đã ứng",
+      "tờ giới thiệu"
+    ],
+    "distractorsTarget": [
+      "payroll",
+      "reimbursement",
+      "brochure"
+    ]
+  },
+  {
+    "id": "en-live-057",
+    "languageCode": "en",
+    "targetWord": "occupation",
+    "meaningVi": "nghề nghiệp",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Please state your occupation on the form.",
+    "distractorsVi": [
+      "lương hưu",
+      "việc cải tạo công trình",
+      "ngân sách"
+    ],
+    "distractorsTarget": [
+      "pension",
+      "renovation",
+      "budget"
+    ]
+  },
+  {
+    "id": "en-live-058",
+    "languageCode": "en",
+    "targetWord": "opening",
+    "meaningVi": "vị trí việc làm còn trống",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "There is an opening in the finance department.",
+    "distractorsVi": [
+      "giấy phép",
+      "việc đặt chỗ trước",
+      "ứng cử viên"
+    ],
+    "distractorsTarget": [
+      "permit",
+      "reservation",
+      "candidate"
+    ]
+  },
+  {
+    "id": "en-live-059",
+    "languageCode": "en",
+    "targetWord": "outlet",
+    "meaningVi": "cửa hàng bán lẻ",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The company operates a retail outlet downtown.",
+    "distractorsVi": [
+      "đội ngũ nhân sự",
+      "nhà bán lẻ",
+      "sức chứa"
+    ],
+    "distractorsTarget": [
+      "personnel",
+      "retailer",
+      "capacity"
+    ]
+  },
+  {
+    "id": "en-live-060",
+    "languageCode": "en",
+    "targetWord": "overtime",
+    "meaningVi": "thời gian làm thêm giờ",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Staff worked overtime to finish the order.",
+    "distractorsVi": [
+      "chính sách",
+      "doanh thu",
+      "lô hàng được vận chuyển"
+    ],
+    "distractorsTarget": [
+      "policy",
+      "revenue",
+      "shipment"
+    ]
+  },
+  {
+    "id": "en-live-061",
+    "languageCode": "en",
+    "targetWord": "participant",
+    "meaningVi": "người tham gia",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Each participant will receive a certificate.",
+    "distractorsVi": [
+      "khuôn viên cơ sở kinh doanh",
+      "buổi hội thảo chuyên đề",
+      "đồng nghiệp"
+    ],
+    "distractorsTarget": [
+      "premises",
+      "seminar",
+      "colleague"
+    ]
+  },
+  {
+    "id": "en-live-062",
+    "languageCode": "en",
+    "targetWord": "partnership",
+    "meaningVi": "quan hệ hợp tác kinh doanh",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The two firms announced a new partnership.",
+    "distractorsVi": [
+      "việc được ưu tiên",
+      "cổ đông",
+      "tiền hoa hồng"
+    ],
+    "distractorsTarget": [
+      "priority",
+      "shareholder",
+      "commission"
+    ]
+  },
+  {
+    "id": "en-live-063",
+    "languageCode": "en",
+    "targetWord": "payroll",
+    "meaningVi": "bảng lương",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Please send the updated payroll to accounting.",
+    "distractorsVi": [
+      "quy trình",
+      "gói đăng ký định kỳ",
+      "ủy ban"
+    ],
+    "distractorsTarget": [
+      "procedure",
+      "subscription",
+      "committee"
+    ]
+  },
+  {
+    "id": "en-live-064",
+    "languageCode": "en",
+    "targetWord": "pension",
+    "meaningVi": "lương hưu",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "He receives a monthly pension after retirement.",
+    "distractorsVi": [
+      "bản đề xuất",
+      "công ty con",
+      "tiền bồi thường"
+    ],
+    "distractorsTarget": [
+      "proposal",
+      "subsidiary",
+      "compensation"
+    ]
+  },
+  {
+    "id": "en-live-065",
+    "languageCode": "en",
+    "targetWord": "permit",
+    "meaningVi": "giấy phép",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "You need a permit to park in this area.",
+    "distractorsVi": [
+      "việc mua hàng",
+      "nhà cung cấp",
+      "lời phàn nàn"
+    ],
+    "distractorsTarget": [
+      "purchase",
+      "supplier",
+      "complaint"
+    ]
+  },
+  {
+    "id": "en-live-066",
+    "languageCode": "en",
+    "targetWord": "personnel",
+    "meaningVi": "đội ngũ nhân sự",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Only authorized personnel may enter the laboratory.",
+    "distractorsVi": [
+      "bằng cấp hoặc năng lực chuyên môn",
+      "cuộc khảo sát",
+      "hội nghị"
+    ],
+    "distractorsTarget": [
+      "qualification",
+      "survey",
+      "conference"
+    ]
+  },
+  {
+    "id": "en-live-067",
+    "languageCode": "en",
+    "targetWord": "policy",
+    "meaningVi": "chính sách",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Our refund policy is available on the website.",
+    "distractorsVi": [
+      "bản báo giá",
+      "vị trí còn khuyết",
+      "sự xác nhận"
+    ],
+    "distractorsTarget": [
+      "quotation",
+      "vacancy",
+      "confirmation"
+    ]
+  },
+  {
+    "id": "en-live-068",
+    "languageCode": "en",
+    "targetWord": "premises",
+    "meaningVi": "khuôn viên cơ sở kinh doanh",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Smoking is prohibited on the premises.",
+    "distractorsVi": [
+      "biên lai",
+      "địa điểm tổ chức sự kiện",
+      "sự đồng ý"
+    ],
+    "distractorsTarget": [
+      "receipt",
+      "venue",
+      "consent"
+    ]
+  },
+  {
+    "id": "en-live-069",
+    "languageCode": "en",
+    "targetWord": "priority",
+    "meaningVi": "việc được ưu tiên",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Customer safety is our highest priority.",
+    "distractorsVi": [
+      "việc tuyển dụng",
+      "nhà kho",
+      "nhà thầu"
+    ],
+    "distractorsTarget": [
+      "recruitment",
+      "warehouse",
+      "contractor"
+    ]
+  },
+  {
+    "id": "en-live-070",
+    "languageCode": "en",
+    "targetWord": "procedure",
+    "meaningVi": "quy trình",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Follow the procedure described in the manual.",
+    "distractorsVi": [
+      "khoản tiền hoàn lại",
+      "lực lượng lao động",
+      "nhân viên chuyển phát"
+    ],
+    "distractorsTarget": [
+      "refund",
+      "workforce",
+      "courier"
+    ]
+  },
+  {
+    "id": "en-live-071",
+    "languageCode": "en",
+    "targetWord": "proposal",
+    "meaningVi": "bản đề xuất",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The board approved our proposal for a new office.",
+    "distractorsVi": [
+      "quy định",
+      "buổi tập huấn thực hành",
+      "giấy tờ chứng nhận năng lực"
+    ],
+    "distractorsTarget": [
+      "regulation",
+      "workshop",
+      "credential"
+    ]
+  },
+  {
+    "id": "en-live-072",
+    "languageCode": "en",
+    "targetWord": "purchase",
+    "meaningVi": "việc mua hàng",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Keep your receipt as proof of purchase.",
+    "distractorsVi": [
+      "khoản hoàn trả chi phí đã ứng",
+      "phê duyệt",
+      "hạn chót"
+    ],
+    "distractorsTarget": [
+      "reimbursement",
+      "approve",
+      "deadline"
+    ]
+  },
+  {
+    "id": "en-live-073",
+    "languageCode": "en",
+    "targetWord": "qualification",
+    "meaningVi": "bằng cấp hoặc năng lực chuyên môn",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "A teaching qualification is required for this position.",
+    "distractorsVi": [
+      "việc cải tạo công trình",
+      "đính kèm",
+      "tiền đặt cọc"
+    ],
+    "distractorsTarget": [
+      "renovation",
+      "attach",
+      "deposit"
+    ]
+  },
+  {
+    "id": "en-live-074",
+    "languageCode": "en",
+    "targetWord": "quotation",
+    "meaningVi": "bản báo giá",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Please send a quotation for fifty office chairs.",
+    "distractorsVi": [
+      "việc đặt chỗ trước",
+      "hủy bỏ",
+      "điểm đến"
+    ],
+    "distractorsTarget": [
+      "reservation",
+      "cancel",
+      "destination"
+    ]
+  },
+  {
+    "id": "en-live-075",
+    "languageCode": "en",
+    "targetWord": "receipt",
+    "meaningVi": "biên lai",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Keep the receipt if you need a refund.",
+    "distractorsVi": [
+      "nhà bán lẻ",
+      "làm rõ",
+      "khoản giảm giá"
+    ],
+    "distractorsTarget": [
+      "retailer",
+      "clarify",
+      "discount"
+    ]
+  },
+  {
+    "id": "en-live-076",
+    "languageCode": "en",
+    "targetWord": "recruitment",
+    "meaningVi": "việc tuyển dụng",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The recruitment process takes about three weeks.",
+    "distractorsVi": [
+      "doanh thu",
+      "tuân thủ",
+      "sự phân phối"
+    ],
+    "distractorsTarget": [
+      "revenue",
+      "comply",
+      "distribution"
+    ]
+  },
+  {
+    "id": "en-live-077",
+    "languageCode": "en",
+    "targetWord": "refund",
+    "meaningVi": "khoản tiền hoàn lại",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "You can request a refund within fourteen days.",
+    "distractorsVi": [
+      "buổi hội thảo chuyên đề",
+      "giao hàng",
+      "bộ phận trong công ty"
+    ],
+    "distractorsTarget": [
+      "seminar",
+      "deliver",
+      "division"
+    ]
+  },
+  {
+    "id": "en-live-078",
+    "languageCode": "en",
+    "targetWord": "regulation",
+    "meaningVi": "quy định",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The new regulation takes effect in January.",
+    "distractorsVi": [
+      "cổ đông",
+      "chương trình nghị sự",
+      "khoản quyên góp"
+    ],
+    "distractorsTarget": [
+      "shareholder",
+      "agenda",
+      "donation"
+    ]
+  },
+  {
+    "id": "en-live-079",
+    "languageCode": "en",
+    "targetWord": "reimbursement",
+    "meaningVi": "khoản hoàn trả chi phí đã ứng",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Submit your receipts to claim reimbursement.",
+    "distractorsVi": [
+      "gói đăng ký định kỳ",
+      "cuộc hẹn",
+      "khoảng thời gian kéo dài"
+    ],
+    "distractorsTarget": [
+      "subscription",
+      "appointment",
+      "duration"
+    ]
+  },
+  {
+    "id": "en-live-080",
+    "languageCode": "en",
+    "targetWord": "renovation",
+    "meaningVi": "việc cải tạo công trình",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The restaurant is closed for renovation.",
+    "distractorsVi": [
+      "công ty con",
+      "ứng viên",
+      "nhân viên"
+    ],
+    "distractorsTarget": [
+      "subsidiary",
+      "applicant",
+      "employee"
+    ]
+  },
+  {
+    "id": "en-live-081",
+    "languageCode": "en",
+    "targetWord": "reservation",
+    "meaningVi": "việc đặt chỗ trước",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "I would like to confirm my reservation.",
+    "distractorsVi": [
+      "nhà cung cấp",
+      "sự có mặt",
+      "người sử dụng lao động"
+    ],
+    "distractorsTarget": [
+      "supplier",
+      "attendance",
+      "employer"
+    ]
+  },
+  {
+    "id": "en-live-082",
+    "languageCode": "en",
+    "targetWord": "retailer",
+    "meaningVi": "nhà bán lẻ",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The retailer offers free home delivery.",
+    "distractorsVi": [
+      "cuộc khảo sát",
+      "sự cho phép chính thức",
+      "tài liệu đính kèm thư"
+    ],
+    "distractorsTarget": [
+      "survey",
+      "authorization",
+      "enclosure"
+    ]
+  },
+  {
+    "id": "en-live-083",
+    "languageCode": "en",
+    "targetWord": "revenue",
+    "meaningVi": "doanh thu",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Annual revenue increased by twelve percent.",
+    "distractorsVi": [
+      "vị trí còn khuyết",
+      "chi nhánh",
+      "thiết bị"
+    ],
+    "distractorsTarget": [
+      "vacancy",
+      "branch",
+      "equipment"
+    ]
+  },
+  {
+    "id": "en-live-084",
+    "languageCode": "en",
+    "targetWord": "seminar",
+    "meaningVi": "buổi hội thảo chuyên đề",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The seminar focuses on workplace communication.",
+    "distractorsVi": [
+      "địa điểm tổ chức sự kiện",
+      "tờ giới thiệu",
+      "bản ước tính chi phí"
+    ],
+    "distractorsTarget": [
+      "venue",
+      "brochure",
+      "estimate"
+    ]
+  },
+  {
+    "id": "en-live-085",
+    "languageCode": "en",
+    "targetWord": "shareholder",
+    "meaningVi": "cổ đông",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Each shareholder may vote at the annual meeting.",
+    "distractorsVi": [
+      "nhà kho",
+      "ngân sách",
+      "triển lãm"
+    ],
+    "distractorsTarget": [
+      "warehouse",
+      "budget",
+      "exhibition"
+    ]
+  },
+  {
+    "id": "en-live-086",
+    "languageCode": "en",
+    "targetWord": "subscription",
+    "meaningVi": "gói đăng ký định kỳ",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Your subscription will renew next month.",
+    "distractorsVi": [
+      "lực lượng lao động",
+      "ứng cử viên",
+      "chi phí"
+    ],
+    "distractorsTarget": [
+      "workforce",
+      "candidate",
+      "expense"
+    ]
+  },
+  {
+    "id": "en-live-087",
+    "languageCode": "en",
+    "targetWord": "subsidiary",
+    "meaningVi": "công ty con",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The group opened a subsidiary in Singapore.",
+    "distractorsVi": [
+      "buổi tập huấn thực hành",
+      "sức chứa",
+      "cơ sở vật chất"
+    ],
+    "distractorsTarget": [
+      "workshop",
+      "capacity",
+      "facility"
+    ]
+  },
+  {
+    "id": "en-live-088",
+    "languageCode": "en",
+    "targetWord": "supplier",
+    "meaningVi": "nhà cung cấp",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Our supplier delivers fresh produce every morning.",
+    "distractorsVi": [
+      "phê duyệt",
+      "lô hàng được vận chuyển",
+      "ý kiến phản hồi"
+    ],
+    "distractorsTarget": [
+      "approve",
+      "shipment",
+      "feedback"
+    ]
+  },
+  {
+    "id": "en-live-089",
+    "languageCode": "en",
+    "targetWord": "survey",
+    "meaningVi": "cuộc khảo sát",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Please complete the customer satisfaction survey.",
+    "distractorsVi": [
+      "đính kèm",
+      "đồng nghiệp",
+      "hàng hóa vận chuyển số lượng lớn"
+    ],
+    "distractorsTarget": [
+      "attach",
+      "colleague",
+      "freight"
+    ]
+  },
+  {
+    "id": "en-live-090",
+    "languageCode": "en",
+    "targetWord": "vacancy",
+    "meaningVi": "vị trí còn khuyết",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "We advertised the vacancy on our website.",
+    "distractorsVi": [
+      "hủy bỏ",
+      "tiền hoa hồng",
+      "sự bảo đảm"
+    ],
+    "distractorsTarget": [
+      "cancel",
+      "commission",
+      "guarantee"
+    ]
+  },
+  {
+    "id": "en-live-091",
+    "languageCode": "en",
+    "targetWord": "venue",
+    "meaningVi": "địa điểm tổ chức sự kiện",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The venue can accommodate three hundred guests.",
+    "distractorsVi": [
+      "làm rõ",
+      "ủy ban",
+      "trụ sở chính"
+    ],
+    "distractorsTarget": [
+      "clarify",
+      "committee",
+      "headquarters"
+    ]
+  },
+  {
+    "id": "en-live-092",
+    "languageCode": "en",
+    "targetWord": "warehouse",
+    "meaningVi": "nhà kho",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The goods are stored in a secure warehouse.",
+    "distractorsVi": [
+      "tuân thủ",
+      "tiền bồi thường",
+      "sự khuyến khích bằng lợi ích"
+    ],
+    "distractorsTarget": [
+      "comply",
+      "compensation",
+      "incentive"
+    ]
+  },
+  {
+    "id": "en-live-093",
+    "languageCode": "en",
+    "targetWord": "workforce",
+    "meaningVi": "lực lượng lao động",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The company plans to expand its workforce.",
+    "distractorsVi": [
+      "giao hàng",
+      "lời phàn nàn",
+      "thu nhập"
+    ],
+    "distractorsTarget": [
+      "deliver",
+      "complaint",
+      "income"
+    ]
+  },
+  {
+    "id": "en-live-094",
+    "languageCode": "en",
+    "targetWord": "workshop",
+    "meaningVi": "buổi tập huấn thực hành",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The workshop teaches basic presentation skills.",
+    "distractorsVi": [
+      "chương trình nghị sự",
+      "hội nghị",
+      "yêu cầu hỏi thông tin"
+    ],
+    "distractorsTarget": [
+      "agenda",
+      "conference",
+      "inquiry"
+    ]
+  },
+  {
+    "id": "en-live-095",
+    "languageCode": "en",
+    "targetWord": "approve",
+    "meaningVi": "phê duyệt",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "The manager must approve the request.",
+    "distractorsVi": [
+      "cuộc hẹn",
+      "sự xác nhận",
+      "cuộc kiểm tra"
+    ],
+    "distractorsTarget": [
+      "appointment",
+      "confirmation",
+      "inspection"
+    ]
+  },
+  {
+    "id": "en-live-096",
+    "languageCode": "en",
+    "targetWord": "attach",
+    "meaningVi": "đính kèm",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Please attach a copy of your receipt.",
+    "distractorsVi": [
+      "ứng viên",
+      "sự đồng ý",
+      "khoản trả góp"
+    ],
+    "distractorsTarget": [
+      "applicant",
+      "consent",
+      "installment"
+    ]
+  },
+  {
+    "id": "en-live-097",
+    "languageCode": "en",
+    "targetWord": "cancel",
+    "meaningVi": "hủy bỏ",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "We may cancel the event if it rains.",
+    "distractorsVi": [
+      "sự có mặt",
+      "nhà thầu",
+      "hàng tồn kho"
+    ],
+    "distractorsTarget": [
+      "attendance",
+      "contractor",
+      "inventory"
+    ]
+  },
+  {
+    "id": "en-live-098",
+    "languageCode": "en",
+    "targetWord": "clarify",
+    "meaningVi": "làm rõ",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "Could you clarify the delivery instructions?",
+    "distractorsVi": [
+      "sự cho phép chính thức",
+      "nhân viên chuyển phát",
+      "hóa đơn yêu cầu thanh toán"
+    ],
+    "distractorsTarget": [
+      "authorization",
+      "courier",
+      "invoice"
+    ]
+  },
+  {
+    "id": "en-live-099",
+    "languageCode": "en",
+    "targetWord": "comply",
+    "meaningVi": "tuân thủ",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "All suppliers must comply with safety standards.",
+    "distractorsVi": [
+      "chi nhánh",
+      "giấy tờ chứng nhận năng lực",
+      "lịch trình chuyến đi"
+    ],
+    "distractorsTarget": [
+      "branch",
+      "credential",
+      "itinerary"
+    ]
+  },
+  {
+    "id": "en-live-100",
+    "languageCode": "en",
+    "targetWord": "deliver",
+    "meaningVi": "giao hàng",
+    "category": "TOEIC · Công việc & đời sống",
+    "exampleSentence": "We deliver office supplies throughout the city.",
+    "distractorsVi": [
+      "tờ giới thiệu",
+      "hạn chót",
+      "hợp đồng thuê"
+    ],
+    "distractorsTarget": [
+      "brochure",
+      "deadline",
+      "lease"
+    ]
+  }
+]

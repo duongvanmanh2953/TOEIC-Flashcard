@@ -756,8 +756,8 @@ export const AppShell: React.FC = () => {
         { to: '/exams', label: 'Ngân hàng bộ đề', icon: GraduationCap },
         { to: '/custom-quiz', label: t('nav.customQuiz', 'Trắc nghiệm tùy chọn'), icon: HelpCircle },
         { to: '/placement-test', label: t('nav.placementTest', 'Kiểm tra năng lực CEFR'), icon: Target },
-        { to: '/games', label: 'Đấu trường VocabFlow', icon: Gamepad2, badge: isArenaLive ? 'ĐANG MỞ' : undefined, isLive: isArenaLive },
         { to: '/leaderboard', label: 'Bảng Vàng', icon: Trophy },
+        { to: '/games', label: 'Đấu trường VocabFlow', icon: Gamepad2, badge: isArenaLive ? 'ĐANG MỞ' : undefined, isLive: isArenaLive },
         { to: '/community-knowledge', label: 'Bảng tin cộng đồng', icon: Sparkles },
         { to: '/community', label: t('nav.community', 'Cộng đồng chia sẻ kho từ'), icon: Share2 },
         ...(isKidSupported

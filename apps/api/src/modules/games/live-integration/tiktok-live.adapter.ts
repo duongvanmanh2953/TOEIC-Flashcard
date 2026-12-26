@@ -83,12 +83,17 @@ export class TikTokLiveAdapter implements ILiveIntegrationAdapter {
       conn.on(WebcastEvent.CHAT, (data) => {
         if (!isCurrent() || this.getStatus(code) !== 'CONNECTED') return;
         const user = data.user;
-        if (!user?.uniqueId) return;
+        // Connector 2.5 exposes the public handle as displayId and the chat
+        // text as content. Keep the older aliases as fallbacks for compatible
+        // connector payloads.
+        const uniqueId = (user as typeof user & { displayId?: string } | undefined)?.displayId || user?.uniqueId;
+        const comment = (data as typeof data & { content?: string }).content || data.comment;
+        if (!uniqueId || !comment) return;
         this.emitComment(code, {
-          uniqueId: user.uniqueId,
-          nickname: user.nickname || user.uniqueId,
-          comment: data.comment,
-          profilePictureUrl: user.avatarThumb?.urlList?.[0],
+          uniqueId,
+          nickname: user?.nickname || uniqueId,
+          comment,
+          profilePictureUrl: user?.avatarThumb?.urlList?.[0],
           timestamp: Number(data.common?.createTime) || Date.now(),
           eventId: data.common?.msgId ? String(data.common.msgId) : undefined,
         }, true);

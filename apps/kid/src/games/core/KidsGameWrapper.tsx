@@ -9,7 +9,7 @@ import { GameButton } from '../../components/kid-game/GameButton';
 import { GameDefinition, KIDS_GAME_WORLDS } from '../../data/games/gamesRegistry';
 import { voiceService } from '../../services/voice/voiceService';
 import { soundManager } from '../../services/sound/KidsSoundManager';
-import { Volume2, Sparkles, ArrowRight, Lightbulb } from 'lucide-react';
+import { Volume2, ArrowRight, Lightbulb } from 'lucide-react';
 
 interface KidsGameWrapperProps {
   game: GameDefinition;
@@ -95,33 +95,29 @@ export const KidsGameWrapper: React.FC<KidsGameWrapperProps> = memo(({
       maxLives={maxLives}
       streak={streak}
       isGameComplete={isGameComplete}
-      starsEarned={Math.min(3, Math.max(1, Math.round(starsEarned / 2)))}
+      starsEarned={Math.min(3, Math.max(0, Math.round(starsEarned / 2)))}
       onExit={onExit}
       onPlayAgain={onPlayAgain}
       onNextGame={onNextGame}
     >
-      {/* Optional Top Instructional Prompt Banner */}
+      {/* Keep spoken prompts audio-only so the instruction does not reveal the answer. */}
       {(instructionEn || instructionVi) && (
-        <div className="w-full max-w-xl mx-auto mb-2 shrink-0 flex items-center justify-between gap-2 px-4 py-1.5 rounded-full bg-white/95 backdrop-blur-md border border-amber-300 shadow-sm animate-fadeIn">
-          <div className="flex items-center gap-2 overflow-hidden">
-            <Lightbulb className="w-4 h-4 text-amber-500 animate-bounce shrink-0" />
-            <div className="truncate text-xs sm:text-sm font-black text-slate-800">
-              {instructionEn && <span>{instructionEn} </span>}
-              {instructionVi && (
-                <span className="text-slate-600 font-bold hidden sm:inline">
-                  ({instructionVi})
-                </span>
-              )}
+        <div className="w-full max-w-3xl mx-auto mb-3 shrink-0 flex items-center justify-between gap-3 px-4 sm:px-5 py-2.5 rounded-2xl bg-white border-2 border-amber-200 shadow-[0_3px_0_rgba(146,64,14,0.08)] animate-fadeIn">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+              <Lightbulb className="w-5 h-5" />
             </div>
+            <p className="text-sm sm:text-base font-black text-slate-900 leading-snug">{instructionVi || 'Lắng nghe rồi thử làm nhé!'}</p>
           </div>
 
           <button
             type="button"
             onClick={handleAudioPrompt}
-            className="p-1.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 active:scale-95 transition-all cursor-pointer shrink-0"
-            title="Phát lại giọng đọc"
+            className="min-w-11 min-h-11 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 active:scale-95 transition-all cursor-pointer shrink-0 flex items-center justify-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300"
+            aria-label="Nghe lại hướng dẫn"
+            title="Nghe lại hướng dẫn"
           >
-            <Volume2 className="w-4 h-4" />
+            <Volume2 className="w-5 h-5" />
           </button>
         </div>
       )}
@@ -133,7 +129,7 @@ export const KidsGameWrapper: React.FC<KidsGameWrapperProps> = memo(({
         {/* Non-Auto-Advancing Continue Prompt */}
         {isReadyToContinue && !isGameComplete && onContinueRound && (
           <div className="absolute bottom-2 inset-x-0 z-40 flex flex-col items-center justify-center p-2 animate-scaleUp pointer-events-auto">
-            <div className="p-3 sm:p-4 rounded-3xl bg-white/95 backdrop-blur-md border-3 border-emerald-400 shadow-2xl flex flex-col sm:flex-row items-center gap-3">
+            <div className="p-3 sm:p-4 rounded-3xl bg-white border-2 border-emerald-400 shadow-xl flex flex-col sm:flex-row items-center gap-3">
               <div className="flex items-center gap-2">
                 <span className="text-2xl animate-bounce">🎉</span>
                 <span className="text-sm sm:text-base font-black text-emerald-950">
@@ -146,7 +142,7 @@ export const KidsGameWrapper: React.FC<KidsGameWrapperProps> = memo(({
                 size="md"
                 onClick={onContinueRound}
                 icon={<ArrowRight className="w-4 h-4" />}
-                className="animate-bounce"
+                className="animate-scaleUp motion-reduce:animate-none"
               >
                 Tiếp Tục Vòng {currentRound < totalRounds ? currentRound + 1 : 'Kết Thúc'}
               </GameButton>

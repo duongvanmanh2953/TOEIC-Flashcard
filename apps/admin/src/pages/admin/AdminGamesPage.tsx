@@ -27,6 +27,7 @@ import {
   AlertTriangle,
   FileText,
   Globe,
+  Radio,
 } from 'lucide-react';
 import api, { extractApiList } from '../../lib/api';
 import { useTranslation } from '../../i18n';
@@ -203,6 +204,7 @@ export const AdminGamesPage: React.FC = () => {
 
   // Rooms State
   const [rooms, setRooms] = useState<RoomItem[]>([]);
+  const [creatingLiveRooms, setCreatingLiveRooms] = useState(false);
 
   // Questions State
   const [questions, setQuestions] = useState<QuestionItem[]>([]);
@@ -544,6 +546,48 @@ export const AdminGamesPage: React.FC = () => {
       setRooms((prev) => [newRoom, ...prev]);
     }
     setDrawerOpen(false);
+  };
+
+  const handleCreateLiveRooms = async () => {
+    if (creatingLiveRooms) return;
+    setCreatingLiveRooms(true);
+    const presets = [
+      { title: 'Live TOEIC · Phản xạ từ vựng', gameMode: 'TRANSLATION_RUSH' },
+      { title: 'Live TOEIC · Trắc nghiệm nhanh', gameMode: 'CLASSIC_QUIZ' },
+      { title: 'Live TOEIC · Nghe và chọn', gameMode: 'LISTENING_RUSH' },
+    ];
+    const createdCodes: string[] = [];
+    try {
+      for (const preset of presets) {
+        const response: any = await api.post('/games/rooms', {
+          ...preset,
+          languageId: 'en',
+          sourceType: 'SYSTEM_PRESET',
+          difficulty: 'INTERMEDIATE',
+          questionCount: 15,
+          roundDurationSec: 15,
+          maxPlayers: 10000,
+          isLiveMode: true,
+          allowLateJoin: true,
+          visibility: 'PUBLIC',
+          shuffleQuestions: true,
+          shuffleOptions: true,
+          showAnswerAfterEach: true,
+        });
+        const room = response?.data?.data ?? response?.data ?? response;
+        if (room?.roomCode) createdCodes.push(room.roomCode);
+      }
+      if (createdCodes.length === presets.length) {
+        window.alert(`Đã tạo ${createdCodes.length} phòng Live: ${createdCodes.join(', ')}`);
+      } else {
+        window.alert(`Đã tạo ${createdCodes.length}/${presets.length} phòng Live${createdCodes.length ? `: ${createdCodes.join(', ')}` : '.'}`);
+      }
+    } catch (error: any) {
+      const message = error?.response?.data?.message || error?.message || 'Không thể tạo phòng Live.';
+      window.alert(`${message}${createdCodes.length ? `\nĐã tạo trước đó: ${createdCodes.join(', ')}` : ''}`);
+    } finally {
+      setCreatingLiveRooms(false);
+    }
   };
 
   // Filtered Games
@@ -961,14 +1005,25 @@ export const AdminGamesPage: React.FC = () => {
           )}
 
           {activeTab === 'rooms' && (
-            <AdminButton
-              variant="primary"
-              size="sm"
-              icon={<Plus className="w-3.5 h-3.5" />}
-              onClick={() => handleOpenRoomDrawer()}
-            >
-              Tạo Phòng Mới
-            </AdminButton>
+            <>
+              <AdminButton
+                variant="secondary"
+                size="sm"
+                icon={<Radio className="w-3.5 h-3.5" />}
+                onClick={handleCreateLiveRooms}
+                disabled={creatingLiveRooms}
+              >
+                {creatingLiveRooms ? 'Đang tạo phòng Live…' : 'Tạo 3 Phòng Live'}
+              </AdminButton>
+              <AdminButton
+                variant="primary"
+                size="sm"
+                icon={<Plus className="w-3.5 h-3.5" />}
+                onClick={() => handleOpenRoomDrawer()}
+              >
+                Tạo Phòng Mới
+              </AdminButton>
+            </>
           )}
         </div>
       </div>

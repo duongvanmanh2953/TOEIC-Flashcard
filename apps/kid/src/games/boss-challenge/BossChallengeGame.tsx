@@ -21,7 +21,7 @@ interface BossPhase {
 const BOSS_PHASES: BossPhase[] = [
   {
     phaseNumber: 1,
-    skillName: 'Phần 1: Luyện Nghe',
+    skillName: 'Nghe từ',
     questionEn: 'Find the elephant',
     questionVi: 'Bé hãy tìm chú voi khổng lồ',
     options: [
@@ -32,20 +32,20 @@ const BOSS_PHASES: BossPhase[] = [
   },
   {
     phaseNumber: 2,
-    skillName: 'Phần 2: Từ Vựng',
-    questionEn: 'Which one is Apple?',
-    questionVi: 'Đâu là quả táo ngọt thơm?',
+    skillName: 'Viết đúng',
+    questionEn: 'Choose the correct spelling for apple',
+    questionVi: 'Chọn cách viết đúng của quả táo',
     options: [
       { label: 'Apple', icon: '🍎', isCorrect: true },
-      { label: 'Banana', icon: '🍌', isCorrect: false },
-      { label: 'Orange', icon: '🍊', isCorrect: false },
+      { label: 'Aple', icon: '🍎', isCorrect: false },
+      { label: 'Appel', icon: '🍎', isCorrect: false },
     ],
   },
   {
     phaseNumber: 3,
-    skillName: 'Phần 3: Ghép Câu',
-    questionEn: 'Choose: "I like animals"',
-    questionVi: 'Chọn câu: Tôi yêu muông thú',
+    skillName: 'Ghép ý thành câu',
+    questionEn: 'Build a sentence about liking animals.',
+    questionVi: 'Chạm các từ để nói rằng con thích động vật.',
     options: [
       { label: 'I like animals', icon: '🐾', isCorrect: true },
       { label: 'I sleep', icon: '💤', isCorrect: false },
@@ -54,22 +54,22 @@ const BOSS_PHASES: BossPhase[] = [
   },
   {
     phaseNumber: 4,
-    skillName: 'Phần 4: Chúc Mừng',
-    questionEn: 'Choose: "Champion!"',
-    questionVi: 'Chọn biểu tượng Nhà Vô Địch!',
+    skillName: 'Đọc hiểu',
+    questionEn: 'The sun is yellow. Choose the matching picture.',
+    questionVi: 'Mặt trời màu vàng. Chọn bức tranh phù hợp.',
     options: [
-      { label: 'Champion', icon: '🏆', isCorrect: true },
-      { label: 'Door', icon: '🚪', isCorrect: false },
-      { label: 'Rock', icon: '🪨', isCorrect: false },
+      { label: 'Sunny day', icon: '☀️', isCorrect: true },
+      { label: 'Rainy day', icon: '🌧️', isCorrect: false },
+      { label: 'Snowy day', icon: '❄️', isCorrect: false },
     ],
   },
   {
     phaseNumber: 5,
-    skillName: 'Phần 5: Trí Nhớ & Trái Tim',
-    questionEn: 'Choose the golden heart of friendship!',
-    questionVi: 'Chọn trái tim tình bạn kết nối cùng Boss!',
+    skillName: 'Từ vựng cuối',
+    questionEn: 'Which word means a person who cares about you?',
+    questionVi: 'Từ nào chỉ một người luôn quan tâm đến con?',
     options: [
-      { label: 'Heart', icon: '❤️', isCorrect: true },
+      { label: 'Friend', icon: '🧒', isCorrect: true },
       { label: 'Cloud', icon: '☁️', isCorrect: false },
       { label: 'Shoe', icon: '👟', isCorrect: false },
     ],
@@ -98,12 +98,14 @@ export const BossChallengeGame: React.FC<BossChallengeGameProps> = ({
   const [isPhaseCompleted, setIsPhaseCompleted] = useState(false);
   const [isGameComplete, setIsGameComplete] = useState(false);
   const [isReadyToContinue, setIsReadyToContinue] = useState(false);
+  const [sentenceTiles, setSentenceTiles] = useState<string[]>([]);
   const [praiseVi, setPraiseVi] = useState('Bé vượt qua thử thách rất xuất sắc!');
 
   // Initialize phase
   const initPhase = useCallback((phaseIdx: number) => {
     setIsPhaseCompleted(false);
     setIsReadyToContinue(false);
+    setSentenceTiles([]);
   }, []);
 
   useEffect(() => {
@@ -123,45 +125,65 @@ export const BossChallengeGame: React.FC<BossChallengeGameProps> = ({
     }
   };
 
+  const completePhase = (spokenAnswer: string) => {
+    if (isPhaseCompleted || isReadyToContinue) return;
+    // PHASE PASSED!
+    setIsPhaseCompleted(true);
+    soundManager.play('star_burst');
+    soundManager.play('correct');
+
+    const earned = 4;
+    setStarsEarned((prev) => prev + earned);
+    if (onStarsAwarded) onStarsAwarded(earned);
+
+    const praise = `Giỏi quá! Bé đã vượt qua ${currentPhase.skillName}!`;
+    setPraiseVi(praise);
+
+    voiceService.speakWord(spokenAnswer, {
+      onEnd: () => {
+        voiceService.speakVietnamese(praise, {
+          onEnd: () => {
+            if (currentPhaseIndex < TOTAL_PHASES - 1) {
+              setIsReadyToContinue(true);
+            } else {
+              // BOSS DEFEATED -> BECOMES BEST FRIEND!
+              setIsBossFriendly(true);
+              setIsGameComplete(true);
+              soundManager.play('celebration');
+              voiceService.speakVietnamese('Tuyệt vời! Boss Khủng Long đã trở thành bạn thân của bé!');
+            }
+          },
+        });
+      },
+    });
+  };
+
   const handleChooseOption = (opt: { label: string; icon: string; isCorrect: boolean }) => {
     if (isPhaseCompleted || isReadyToContinue) return;
-
     if (opt.isCorrect) {
-      // PHASE PASSED!
-      setIsPhaseCompleted(true);
-      soundManager.play('star_burst');
-      soundManager.play('correct');
-
-      const earned = 4;
-      setStarsEarned((prev) => prev + earned);
-      if (onStarsAwarded) onStarsAwarded(earned);
-
-      const praise = `Giỏi quá! Bé đã vượt qua ${currentPhase.skillName}!`;
-      setPraiseVi(praise);
-
-      voiceService.speakWord(opt.label, {
-        onEnd: () => {
-          voiceService.speakVietnamese(praise, {
-            onEnd: () => {
-              if (currentPhaseIndex < TOTAL_PHASES - 1) {
-                setIsReadyToContinue(true);
-              } else {
-                // BOSS DEFEATED -> BECOMES BEST FRIEND!
-                setIsBossFriendly(true);
-                setIsGameComplete(true);
-                soundManager.play('celebration');
-                voiceService.speakVietnamese('Tuyệt vời! Boss Khủng Long đã trở thành bạn thân của bé!');
-              }
-            },
-          });
-        },
-      });
+      completePhase(opt.label);
     } else {
-      // WRONG
       soundManager.play('wrong');
-      voiceService.speakVietnamese('Chưa chính xác, bé hãy cố lên nhé!');
+      voiceService.speakVietnamese('Chưa đúng rồi. Nghe lại manh mối rồi thử tiếp nhé!');
     }
   };
+
+  const handleSentenceTile = (word: string) => {
+    if (isPhaseCompleted || isReadyToContinue || sentenceTiles.length >= 3) return;
+    const next = [...sentenceTiles, word];
+    setSentenceTiles(next);
+    if (next.length === 3) {
+      if (next.join(' ').toLowerCase() === 'i like animals') {
+        completePhase('I like animals');
+      } else {
+        soundManager.play('wrong');
+        voiceService.speakVietnamese('Bé thử tìm từ chỉ sở thích rồi xếp lại nhé!');
+        window.setTimeout(() => setSentenceTiles([]), 650);
+      }
+    }
+  };
+
+  const trustGained = Math.min(TOTAL_PHASES, currentPhaseIndex + (isPhaseCompleted || isBossFriendly ? 1 : 0));
 
   return (
     <KidsGameWrapper
@@ -223,10 +245,22 @@ export const BossChallengeGame: React.FC<BossChallengeGameProps> = ({
           <span className="text-xs font-black text-amber-950 bg-white/95 px-4 py-1 rounded-full mt-3 border border-amber-300 shadow-md">
             {isBossFriendly ? '❤️ Bạn Khủng Long Tri Thức ❤️' : 'Boss Tri Thức Đang Thử Thách Bé!'}
           </span>
+          <div className="mt-3 flex items-center gap-1.5 rounded-full border border-rose-200 bg-white/90 px-3 py-1.5" role="status" aria-label={`${trustGained} trên ${TOTAL_PHASES} trái tim tình bạn đã sáng`}>
+            <span className="mr-1 text-[10px] font-black text-slate-700">TÌNH BẠN</span>
+            {Array.from({ length: TOTAL_PHASES }).map((_, index) => {
+              const isEarned = index < trustGained;
+              return <Heart key={index} className={`h-4 w-4 ${isEarned ? 'fill-rose-500 text-rose-600' : 'fill-slate-100 text-slate-300'}`} aria-hidden="true" />;
+            })}
+          </div>
         </div>
 
-        {/* 3 Challenge Answers at Bottom */}
-        <div className="grid grid-cols-3 gap-3 sm:gap-6 w-full max-w-xl mx-auto z-10">
+        {/* Each phase uses its own action: phase three builds a sentence with word tiles. */}
+        {currentPhaseIndex === 2 ? <div className="z-10 mx-auto w-full max-w-xl rounded-3xl border-2 border-white/80 bg-white/90 p-4 shadow-xl">
+          <div className="mb-3 flex min-h-12 flex-wrap items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50 p-2" aria-live="polite">
+            {sentenceTiles.length ? sentenceTiles.map((word, index) => <button key={`${word}-${index}`} type="button" onClick={() => setSentenceTiles((previous) => previous.filter((_, i) => i !== index))} className="min-h-10 rounded-xl bg-white px-3 font-black text-slate-900 shadow">{word}</button>) : <span className="text-xs font-bold text-slate-500">Câu sẽ hiện ở đây</span>}
+          </div>
+          <div className="grid grid-cols-3 gap-2">{['animals', 'See', 'I', 'moon', 'like', 'sleep'].map((word, index) => <button key={`${word}-${index}`} type="button" disabled={isPhaseCompleted} onClick={() => handleSentenceTile(word)} className="min-h-12 rounded-xl border-2 border-indigo-200 bg-white px-2 font-black text-indigo-950 shadow-[0_3px_0_#d7def0] transition hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50">{word}</button>)}</div>
+        </div> : <div className="grid w-full max-w-xl grid-cols-3 gap-3 sm:gap-6">
           {currentPhase.options.map((opt, idx) => (
             <button
               key={idx}
@@ -240,7 +274,7 @@ export const BossChallengeGame: React.FC<BossChallengeGameProps> = ({
               </span>
             </button>
           ))}
-        </div>
+        </div>}
       </div>
     </KidsGameWrapper>
   );

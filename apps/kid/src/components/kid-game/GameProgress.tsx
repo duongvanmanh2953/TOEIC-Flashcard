@@ -21,12 +21,12 @@ export const GameProgress: React.FC<GameProgressProps> = memo(({
   const percentage = Math.min(100, Math.max(0, (current / Math.max(1, total)) * 100));
 
   return (
-    <div className={`flex items-center gap-2.5 ${className}`}>
+    <div className={`flex items-center gap-1.5 ${className}`} role="progressbar" aria-label="Tiến độ trò chơi" aria-valuemin={0} aria-valuemax={total} aria-valuenow={Math.min(current, total)}>
       {/* Track */}
-      <div className="relative w-28 sm:w-44 md:w-56 h-3 sm:h-3.5 rounded-full bg-slate-900/10 dark:bg-white/15 p-0.5 overflow-hidden backdrop-blur-xs border border-white/20">
+      <div className="relative w-12 sm:w-36 md:w-48 h-3.5 rounded-full bg-slate-900/10 p-0.5 overflow-hidden border border-slate-300/60">
         {/* Fill bar */}
         <div
-          className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-teal-400 to-amber-400 transition-[width] duration-300 ease-out shadow-[0_0_12px_rgba(52,211,153,0.6)]"
+          className="h-full rounded-full bg-emerald-500 transition-[width] duration-300 ease-out motion-reduce:transition-none"
           style={{
             width: `${percentage}%`,
             willChange: 'width',
@@ -36,7 +36,7 @@ export const GameProgress: React.FC<GameProgressProps> = memo(({
 
       {/* Label count */}
       {showText && (
-        <span className="text-xs sm:text-sm font-black font-mono tracking-tight text-slate-700 dark:text-white/90 select-none whitespace-nowrap">
+        <span className="text-[10px] sm:text-xs font-black tracking-tight text-slate-800 select-none whitespace-nowrap">
           {current}/{total}
         </span>
       )}

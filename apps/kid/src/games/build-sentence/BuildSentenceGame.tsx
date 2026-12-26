@@ -109,7 +109,7 @@ export const BuildSentenceGame: React.FC<BuildSentenceGameProps> = ({
         soundManager.play('wrong');
         voiceService.speakVietnamese('Thứ tự câu chưa đúng, bé thử lại nhé!');
         setTimeout(() => {
-          setAvailableWords(challenge.words.sort(() => Math.random() - 0.5));
+          setAvailableWords([...challenge.words].sort(() => Math.random() - 0.5));
           setPlacedWords([]);
         }, 1000);
       }

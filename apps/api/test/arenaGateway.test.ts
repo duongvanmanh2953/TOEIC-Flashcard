@@ -28,7 +28,8 @@ describe('Arena gateway clocks', () => {
     const updateMany = vi.fn().mockResolvedValue({ count: 1 });
     const gateway = new GamesGateway(
       { roomManager, persistGameResults, prisma: { customGameRoom: { updateMany } } } as unknown as ConstructorParameters<typeof GamesGateway>[0],
-      null!, null!, null!, null!,
+      null!, { getLiveStatus: () => ({ provider: 'TIKTOK_LIVE', status: 'CONNECTED' }),
+        disconnectRoomLive: vi.fn().mockResolvedValue(undefined) } as any, null!, null!, null!,
     );
     const emit = vi.fn();
     gateway.server = { to: () => ({ emit }) } as unknown as typeof gateway.server;
@@ -69,12 +70,12 @@ describe('Arena gateway clocks', () => {
       gateway.handleHostEndGame(socket, { roomCode: room.roomCode });
       expect(events('game_finished')).toHaveLength(1);
       expect(persistGameResults).toHaveBeenCalledExactlyOnceWith(room.roomCode);
-      expect(updateMany).toHaveBeenCalledTimes(1);
+      expect(updateMany.mock.calls.filter(([query]) => query.data.status === 'COMPLETED')).toHaveLength(1);
 
       const result = events('game_finished')[0][1];
       expect(result).toMatchObject({
-        durationMs: 60000, playedRounds: 2, totalParticipants: 5,
-        inAppRanking: [{ userId: host.userId, score: 0, isConnected: false, rank: 1 }],
+        durationMs: 60000, playedRounds: 2, totalParticipants: 4,
+        inAppRanking: [],
         commenterRanking: [
           { userId: 'tt_alice', rank: 1, score: 50, correctCount: 2, speedPlacements: 2 },
           { userId: 'tt_bob', rank: 2, score: 50, correctCount: 2, speedPlacements: 2 },
@@ -84,7 +85,7 @@ describe('Arena gateway clocks', () => {
       });
       expect(comment('late', 'late')).toBeNull();
       roomManager.addPlayer(room.roomCode, 'late', 'Late join', '', 'late-socket');
-      expect(gateway['getFinalResult'](room)).toEqual(result);
+      expect(gateway['getFinalResult'](room)).toEqual({ ...result, autoNextMatchAt: undefined });
     } finally {
       gateway.onModuleDestroy();
       vi.useRealTimers();

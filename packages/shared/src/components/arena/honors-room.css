@@ -206,6 +206,26 @@
 .honors-standings-scroll thead {position:sticky;top:0;z-index:1;background:var(--color-surface-elevated);}
 .honors-standings-scroll tbody tr {height:62px;}
 .honors-standings-scroll :is(th,td) {overflow-wrap:anywhere;}
+.honors-standings .honors-ranking-search {background:var(--surface-2);}
+.honors-standings .honors-ranking-search input {min-width:0;flex:1;border:0;outline:0;background:transparent;color:var(--honors-ink);font:inherit;font-size:.875rem;}
+.honors-standings .honors-ranking-search input::placeholder {color:var(--honors-muted);}
+.honors-standings .honors-ranking-search button {display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:6px;color:var(--honors-muted);}
+.honors-standings-scroll tbody tr:not([aria-hidden="true"]) {height:64px;}
+.honors-standings-scroll tbody th {height:64px;padding-block:6px;}
+.honors-ranking-player {display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:10px;width:100%;height:50px;}
+.honors-ranking-player > button {display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;}
+.honors-ranking-player-info {display:flex;min-width:0;flex-direction:column;justify-content:center;gap:2px;}
+.honors-ranking-player-info > span:first-child {min-width:0;white-space:nowrap;overflow:hidden;}
+.honors-ranking-player-info > span:first-child > span:first-child {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.honors-ranking-player-meta {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2;}
+.honors-standings-scroll tbody td:last-child {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.honors-standings-scroll tbody tr.honors-current-player {background:linear-gradient(90deg,color-mix(in srgb,var(--honors-gold) 18%,transparent),color-mix(in srgb,var(--honors-gold) 7%,transparent));box-shadow:inset 3px 0 var(--honors-gold),inset 0 1px color-mix(in srgb,var(--honors-gold) 42%,transparent),inset 0 -1px color-mix(in srgb,var(--honors-gold) 42%,transparent);}
+.honors-standings-scroll tbody tr.honors-current-player:hover {background:linear-gradient(90deg,color-mix(in srgb,var(--honors-gold) 25%,transparent),color-mix(in srgb,var(--honors-gold) 10%,transparent));}
+.honors-you-badge {flex:none;border:1px solid color-mix(in srgb,var(--honors-gold) 62%,transparent);border-radius:999px;background:color-mix(in srgb,var(--honors-gold) 15%,transparent);padding:1px 6px;color:var(--honors-gold);font-size:10px;font-weight:800;line-height:1.4;}
+.honors-standings .honors-podium > li {align-items:center;}
+.honors-standings .honors-podium-player-avatar {position:absolute;z-index:4;inset-inline-start:50%;bottom:16%;display:grid;place-items:center;width:46%;height:auto;aspect-ratio:1;flex:none;transform:translateX(-50%);}
+.honors-standings .honors-podium > li > .honors-name {display:block;width:100%;min-height:2.4em;line-height:1.2;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;}
+.honors-standings .honors-podium > li > .honors-score {display:block;width:100%;min-height:1.35em;white-space:nowrap;}
 @media(min-width:1024px) {
   .honors-standings:is([data-category="games"],[data-category="tiktok"]) .honors-board-layout {
     grid-template:"podium personal" auto "ranking ranking" auto / minmax(0,1.18fr) minmax(0,1fr);
@@ -241,6 +261,8 @@
   .honors-standings .honors-ranking-panel td { padding-inline:6px; }
   .honors-standings .honors-ranking-panel th:first-child { width:44px; }
   .honors-standings .honors-ranking-panel th:last-child { width:25%; }
+  .honors-ranking-player {grid-template-columns:38px minmax(0,1fr);gap:7px;}
+  .honors-ranking-player > button {width:38px;height:38px;min-width:38px;min-height:38px;}
   .honors-podium-stage {--podium-art-height:190px;height:300px;}
   .honors-podium .honors-portrait {width:clamp(58px,18vw,78px);}
   .honors-podium .honors-name {font-size:12px;}
@@ -357,4 +379,189 @@
   .honors-podium-stage { min-height:190px; }
   .honors-podium .honors-name {font-size:clamp(7px,2vw,9px);}
   .honors-podium .honors-score {font-size:clamp(7px,1.8vw,9px);}
+}
+
+/* Align each overlay with the three medallion centers in the 1536×1024 artwork. */
+.honors-standings .honors-podium > [data-place] .honors-podium-player-avatar {
+  inset-inline-start: 50%;
+  bottom: 17%;
+  width: 50%;
+  transform: translateX(-50%);
+}
+.honors-standings .honors-podium > [data-place] > .honors-name {
+  inset-inline-start: 50%;
+  bottom: 15%;
+  width: 90%;
+  min-height: 2.2em;
+  line-height: 1.1;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  transform: translateX(-50%);
+}
+.honors-standings .honors-podium > [data-place] > .honors-score {
+  inset-inline-start: 50%;
+  bottom: 8%;
+  width: 90%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform: translateX(var(--podium-slot-shift, 0%));
+}
+.honors-standings .honors-podium > [data-place] { --podium-slot-shift: -50%; }
+
+/* Honors leaderboard sizing and readable list surface. */
+.honors-standings .honors-podium-stage {
+  width: min(100%, 760px);
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 3 / 2;
+  margin-inline: auto;
+}
+.honors-standings .honors-podium-stage .honors-podium-art {
+  height: 100%;
+  inset: 0;
+  width: 100%;
+  max-width: 760px;
+  object-fit: contain;
+  transform: none;
+  transform-origin: 50% 100%;
+  animation: none;
+}
+.honors-standings .honors-podium-player-avatar { width: clamp(50px, 11vw, 82px); }
+.honors-standings .honors-podium > [data-place="1"] .honors-podium-player-avatar { width: clamp(50px, 11vw, 82px); }
+.honors-standings .honors-podium > [data-place="2"] .honors-podium-player-avatar,
+.honors-standings .honors-podium > [data-place="3"] .honors-podium-player-avatar { width: clamp(50px, 11vw, 82px); }
+.honors-standings .honors-podium > [data-place] > .honors-name,
+.honors-standings .honors-podium > [data-place] > .honors-score { padding-inline: 8px; }
+.honors-standings .honors-ranking-panel {
+  position: relative;
+  isolation: isolate;
+  border-radius: 0 !important;
+  background-color: var(--honors-panel);
+  background-image:
+    radial-gradient(ellipse at 12% 0%, color-mix(in srgb, var(--honors-gold) 10%, transparent), transparent 48%),
+    repeating-linear-gradient(135deg, transparent 0 22px, color-mix(in srgb, var(--honors-gold) 3%, transparent) 22px 23px);
+}
+.honors-standings-scroll {
+  max-height: min(66vh, 680px);
+  min-height: 260px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--honors-gold) 46%, var(--honors-line)) transparent;
+}
+.honors-standings-scroll tbody th { padding-inline-start: 8px; }
+.honors-ranking-player { padding-inline: 5px; grid-template-columns: 38px minmax(0,1fr); gap: 8px; }
+.honors-ranking-player > button { width: 38px; height: 38px; min-width: 38px; min-height: 38px; overflow: hidden; }
+.honors-ranking-player > button > * { width: 34px !important; height: 34px !important; }
+.honors-standings[data-has-fixed-me="true"] { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+.honors-fixed-me {
+  position: fixed;
+  z-index: 50;
+  inset-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(640px, calc(100% - 24px));
+  min-height: 64px;
+  margin-inline: auto;
+  padding: 8px 14px;
+  border: 1px solid color-mix(in srgb, var(--honors-gold) 56%, var(--honors-line));
+  border-radius: 12px;
+  color: var(--honors-ink);
+  background: color-mix(in srgb, var(--honors-panel) 94%, transparent);
+  box-shadow: 0 12px 36px rgb(0 0 0 / 24%);
+  backdrop-filter: blur(18px);
+}
+.honors-fixed-me-rank { color: var(--honors-gold); font-weight: 900; font-variant-numeric: tabular-nums; }
+.honors-fixed-me .honors-avatar-frame { display: none; }
+.honors-fixed-me-name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.honors-fixed-me-name b { margin-inline-start: 5px; color: var(--honors-gold); font-size: .7rem; }
+.honors-fixed-me > strong { color: var(--honors-gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 639px) {
+  .honors-standings .honors-podium-player-avatar,
+  .honors-standings .honors-podium > [data-place] .honors-podium-player-avatar { width: clamp(46px, 13vw, 64px); }
+  .honors-standings-scroll { max-height: 62vh; min-height: 0; }
+}
+@keyframes honors-podium-depth-in {
+  from {
+    height: clamp(145px, 12vw, 175px);
+    opacity: .62;
+    transform: translateX(-50%) scaleY(.82);
+  }
+  to {
+    height: clamp(190px, 17vw, 230px);
+    opacity: 1;
+    transform: translateX(-50%) scaleY(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .honors-standings .honors-podium-stage .honors-podium-art { animation: none; }
+}
+
+/* Coordinates are relative to the artwork, including its transparent margins. */
+.honors-podium-stage.award-stage {
+  width: min(100%, 760px);
+  height: auto;
+  min-height: 0;
+  margin-inline: auto;
+  aspect-ratio: 3 / 2;
+  container-type: inline-size;
+}
+.award-stage .award-places { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; }
+.award-places > li { --center: 50%; --eye: 65.2%; --diameter: 14.6%; }
+.award-places > [data-place="2"] { --center: 20.8%; --eye: 71.2%; --diameter: 13.7%; }
+.award-places > [data-place="3"] { --center: 79.8%; --eye: 71.2%; --diameter: 13.7%; }
+.award-stage .award-places .honors-podium-player-avatar {
+  inset: var(--eye) auto auto var(--center);
+  width: var(--diameter);
+  transform: translate(-50%, -50%);
+  border: 0;
+  box-shadow: none;
+}
+.award-places .honors-podium-player-avatar img { position: absolute; inset: 0; border-radius: 50%; }
+.award-caption {
+  position: absolute;
+  top: 84.4%;
+  left: var(--center);
+  transform: translateX(-50%);
+  width: 27%;
+  display: grid;
+  justify-items: stretch;
+  text-align: center;
+  font-size: clamp(10px, 2.65cqw, 18px);
+  line-height: 1.12;
+  color: #23190f;
+}
+.award-caption :is(.honors-name,.honors-score) {
+  color: inherit;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-size: inherit;
+  line-height: inherit;
+}
+.award-caption .honors-score { font-size: .9em; font-variant-numeric: tabular-nums; }
+
+/* Keep the two caption lines inside each podium's engraved label area. */
+.award-stage .award-caption {
+  width: 24%;
+  gap: clamp(2px, .5cqw, 4px);
+  padding-inline: 2px;
+  line-height: 1.25;
+}
+.award-stage .award-caption .honors-name {
+  min-width: 0;
+  font-size: clamp(9px, 1.8cqw, 13px);
+  line-height: 1.25;
+  font-weight: 700;
+}
+.award-stage .award-caption .honors-score {
+  min-width: 0;
+  font-size: clamp(9px, 1.65cqw, 12px);
+  line-height: 1.25;
+  font-weight: 700;
 }

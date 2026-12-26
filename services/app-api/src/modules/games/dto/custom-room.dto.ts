@@ -3,6 +3,9 @@ import { IsString, IsNotEmpty, IsOptional, IsEnum, IsBoolean, IsInt, Min, Max, I
 import { GameModeType, RoomVisibility, QuestionSourceType } from '@prisma/client';
 
 export class CreateCustomRoomDto {
+  @IsOptional() @IsInt() @Min(0) @Max(8640000000000000) startsAt?: number;
+  @IsOptional() @IsInt() @Min(0) @Max(8640000000000000) endsAt?: number;
+
   @IsString()
   @IsNotEmpty()
   title: string;
@@ -98,6 +101,9 @@ export class InviteRoomPlayerDto {
 }
 
 export class UpdateCustomRoomDto {
+  @IsOptional() @IsEnum(QuestionSourceType) sourceType?: QuestionSourceType;
+  @IsOptional() @IsString() sourceId?: string | null;
+
   @IsString()
   @IsOptional()
   title?: string;
@@ -118,12 +124,18 @@ export class UpdateCustomRoomDto {
   @IsOptional()
   password?: string;
 
+  @IsOptional() @IsInt() @Min(0) @Max(8_640_000_000_000_000)
+  startsAt?: number | null;
+
+  @IsOptional() @IsInt() @Min(0) @Max(8_640_000_000_000_000)
+  endsAt?: number | null;
+
   @IsString()
   @IsOptional()
   difficulty?: string;
 
   @IsInt()
-  @Min(5)
+  @Min(1)
   @Max(50)
   @IsOptional()
   questionCount?: number;

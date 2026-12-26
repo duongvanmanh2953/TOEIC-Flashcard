@@ -118,8 +118,8 @@ export const MountainClimbGame: React.FC<MountainClimbGameProps> = ({
       currentRound={currentStep}
       totalRounds={TOTAL_STEPS}
       starsEarned={starsEarned}
-      instructionEn={`Climb to: ${currentTarget.word.toUpperCase()}!`}
-      instructionVi={`Vượt trạm để leo lên: ${currentTarget.viMeaning}`}
+      instructionEn={`Choose the word that means ${currentTarget.viMeaning}`}
+      instructionVi={`Chọn từ tiếng Anh có nghĩa là “${currentTarget.viMeaning}” để leo tiếp!`}
       onExit={onExit}
       onNextGame={onNextGame}
       onPlayAgain={() => {
@@ -133,21 +133,22 @@ export const MountainClimbGame: React.FC<MountainClimbGameProps> = ({
       isReadyToContinue={isReadyToContinue}
       onContinueRound={handleContinueRound}
       praiseVi={praiseVi}
-      onReplayAudio={() => voiceService.speakWord(currentTarget.word)}
+      onReplayAudio={() => voiceService.speakVietnamese(currentTarget.viMeaning)}
     >
       <div className="relative w-full aspect-[800/520] max-h-[65vh] mx-auto rounded-3xl overflow-hidden bg-gradient-to-b from-sky-300 via-indigo-100 to-emerald-100 select-none flex flex-col justify-between p-6">
         {/* Mountain Silhouette in Background */}
-        <div className="absolute inset-0 pointer-events-none opacity-25">
-          <polygon points="400,60 120,520 680,520" fill="#475569" />
-          <polygon points="400,60 320,160 480,160" fill="#ffffff" opacity="0.8" />
-        </div>
+        <svg className="absolute inset-0 h-full w-full pointer-events-none" viewBox="0 0 800 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <path d="M0 455 225 190 335 315 485 90 800 455v65H0z" fill="#526F82" opacity=".18" />
+          <path d="m390 240 95-150 92 145-61-35-32 38-31-28z" fill="#fff" opacity=".78" />
+          <path d="M0 455 225 190 335 315 485 90 800 455" fill="none" stroke="#fff" strokeWidth="5" strokeDasharray="10 14" opacity=".7" />
+        </svg>
 
         {/* Header Checkpoint Altitude Indicator */}
         <div className="text-center z-10">
           <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-white/90 border-2 border-indigo-300 shadow-md">
             <span className="text-2xl animate-bounce">🏔️</span>
             <span className="text-sm sm:text-base font-black text-slate-900">
-              TRẠM {currentStep}/5: <span className="text-indigo-700 underline">{CHECKPOINT_NAMES[currentStep - 1]}</span> ({currentTarget.word})
+              TRẠM {currentStep}/5: <span className="text-indigo-700 underline">{CHECKPOINT_NAMES[currentStep - 1]}</span>
             </span>
           </div>
         </div>
@@ -209,9 +210,6 @@ export const MountainClimbGame: React.FC<MountainClimbGameProps> = ({
                 </div>
                 <span className="text-xs sm:text-sm font-black text-slate-900">
                   {opt.word}
-                </span>
-                <span className="text-[10px] text-slate-500 font-semibold">
-                  ({opt.viMeaning})
                 </span>
               </button>
             );

@@ -138,8 +138,8 @@ export const MagicCastleGame: React.FC<MagicCastleGameProps> = ({
       currentRound={currentRoomIndex + 1}
       totalRounds={TOTAL_ROOMS}
       starsEarned={starsEarned}
-      instructionEn={`Spell: "${currentRoom.secretSentenceEn}"`}
-      instructionVi={`Mật mã: "${currentRoom.secretSentenceVi}"`}
+      instructionEn={`Listen to the spell, then choose the matching sentence.`}
+      instructionVi="Nghe câu thần chú rồi chọn câu giống hệt để mở cửa nhé!"
       onExit={onExit}
       onNextGame={onNextGame}
       onPlayAgain={() => {

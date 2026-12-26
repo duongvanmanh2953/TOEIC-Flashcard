@@ -130,7 +130,8 @@ interface HallOfFameProps {
   currentUserId?: string;
   error?: string;
   onLeave: () => void;
-  onPlayAgain?: () => void;
+  onStay?: () => void;
+  onReopenRoom?: () => void;
   onNextMatch?: () => void;
   soundEnabled?: boolean;
   onToggleSound?: () => void;
@@ -138,8 +139,16 @@ interface HallOfFameProps {
 }
 
 export function HallOfFame({
-  result, roomCode, matchName, live = false, currentUserId, error, onLeave, onPlayAgain, onNextMatch, soundEnabled, onToggleSound, history,
+  result, roomCode, matchName, live = false, currentUserId, error, onLeave, onStay, onReopenRoom, onNextMatch, soundEnabled, onToggleSound, history,
 }: HallOfFameProps) {
+  const [nextSeconds, setNextSeconds] = useState<number | null>(null);
+  useEffect(() => {
+    if (!result?.autoNextMatchAt) { setNextSeconds(null); return; }
+    const update = () => setNextSeconds(Math.max(0, Math.ceil((result.autoNextMatchAt! - Date.now()) / 1000)));
+    update();
+    const timer = window.setInterval(update, 250);
+    return () => window.clearInterval(timer);
+  }, [result?.autoNextMatchAt]);
   const arena = result?.inAppRanking ?? result?.ranking ?? EMPTY;
   const tiktok = result?.commenterRanking ?? EMPTY;
   const [podiumCategory, setPodiumCategory] = useState<'arena' | 'tiktok'>();
@@ -219,7 +228,7 @@ export function HallOfFame({
   ].filter(({ value }) => value !== undefined) : [];
 
   return (
-    <main className="hof honors-room min-h-full w-full" aria-labelledby="hof-title" data-revealing={revealing && hasWinner}>
+    <main className="hof honors-room min-h-full w-full" aria-labelledby="hof-title" data-live={live} data-revealing={revealing && hasWinner}>
       {hasWinner && <FireworksLayer active={celebrating} onLargeBurst={playBurst} />}
       <div className="hof-inner">
         <header className="hof-header">
@@ -231,9 +240,11 @@ export function HallOfFame({
         </header>
         <div className="hof-title">
           <h1 className="honors-title" id="hof-title">{examStats ? 'Kết quả bài thi' : 'Bảng Vàng'}</h1>
+          {nextSeconds !== null && <p className="hof-next-live" role="status">{nextSeconds > 0 ? `Bộ câu hỏi mới sau ${nextSeconds}s` : 'Đang chuẩn bị bộ câu hỏi mới…'}<span>Điểm phòng được giữ và cộng dồn</span></p>}
         </div>
         {result ? (
           <>
+            {error && <p className="hof-empty" role="alert">{error}</p>}
             {examStats && (
               <dl className="hof-stats quiz-exam-summary" aria-label="Kết quả của bạn">
                 <div><dt>Điểm</dt><dd>{examStats.points}</dd></div>
@@ -285,10 +296,10 @@ export function HallOfFame({
         <footer className="hof-actions">
           {reviewHistory?.length ? <button type="button" onClick={() => setModal('review')}><BookOpen size={17} /> Xem lại đáp án</button> : null}
           {ownPlayer && history?.length ? <button type="button" onClick={() => setModal('reconciliation')}><ShieldCheck size={17} /> Đối soát điểm</button> : null}
-          <button type="button" onClick={onLeave}>Về sảnh</button>
-          {(onNextMatch || onPlayAgain) && (
-            <button type="button" onClick={onNextMatch ?? onPlayAgain}>{onNextMatch ? 'Trận kế tiếp' : 'Tạo trận mới'}</button>
-          )}
+          <button type="button" onClick={onLeave}>Thoát phòng</button>
+          {onNextMatch && onStay && <button type="button" onClick={onStay}>Ở lại phòng</button>}
+          {onNextMatch && <button type="button" onClick={onNextMatch}>Trận kế tiếp</button>}
+          {onReopenRoom && <button type="button" onClick={onReopenRoom}>Mở lại phòng</button>}
         </footer>
       </div>
       {modal === 'review' && <QuestionReviewModal isOpen onClose={closeModal} history={reviewHistory} totalRounds={result?.playedRounds} />}

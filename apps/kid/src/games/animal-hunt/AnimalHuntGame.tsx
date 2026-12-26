@@ -225,13 +225,7 @@ export const AnimalHuntGame: React.FC<AnimalHuntGameProps> = ({
             </div>
 
             <div className="flex items-center gap-1.5 text-xs sm:text-sm font-black">
-              <span>Đang tìm bạn:</span>
-              <span className="text-emerald-700 uppercase underline text-sm sm:text-base">
-                "{currentTarget.animalWord}"
-              </span>
-              <span className="text-slate-600 font-bold hidden sm:inline">
-                ({currentTarget.animalVi})
-              </span>
+              <span>Nghe tên bạn thú rồi khám phá các chỗ trốn</span>
             </div>
 
             <Volume2 className="w-4 h-4 text-emerald-600 animate-pulse ml-1" />
@@ -244,11 +238,13 @@ export const AnimalHuntGame: React.FC<AnimalHuntGameProps> = ({
           const isRevealed = discoveredSpot?.id === spot.id;
 
           return (
-            <div
+            <button
               key={spot.id}
+              type="button"
+              aria-label={`Khám phá ${spot.coverName}`}
               style={{ left: `${spot.xPercent}%`, top: `${spot.yPercent}%` }}
               onClick={() => handleSpotClick(spot)}
-              className="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer z-10 group"
+              className="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer z-10 group bg-transparent border-0 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300 rounded-2xl"
             >
               {isRevealed ? (
                 // Animal Emerges with 3D Celebration Bounce!
@@ -280,7 +276,7 @@ export const AnimalHuntGame: React.FC<AnimalHuntGameProps> = ({
                   </span>
                 </div>
               )}
-            </div>
+            </button>
           );
         })}
 

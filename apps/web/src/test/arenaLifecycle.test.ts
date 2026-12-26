@@ -148,6 +148,10 @@ describe('Arena server scoring and live round analytics', () => {
     expect(room.liveOptionVotes).toEqual({ A: 4, B: 1 });
     expect(room.questionCommentAwards?.get(1)?.map(({ displayName, points }) => [displayName, points]))
       .toEqual([['Minh', 30], ['Hà', 20], ['Mai', 15]]);
+    expect(manager.getCommenterLeaderboard(room.roomCode).every(player => player.score === 0)).toBe(true);
+    room.status = 'ROUND_SUMMARY';
+    manager.settleLiveRound(room);
+    manager.settleLiveRound(room);
     expect(manager.getCommenterLeaderboard(room.roomCode).slice(0, 3).map(({ rank, score }) => [rank, score]))
       .toEqual([[1, 30], [2, 20], [3, 15]]);
     expect(manager.getInAppLeaderboard(room.roomCode)).toHaveLength(0);
@@ -164,6 +168,9 @@ describe('Arena server scoring and live round analytics', () => {
     expect(comment('Tú', 'A')?.score).toBe(11);
     vi.advanceTimersByTime(9000);
     expect(comment('Lâm', 'A')).toBeNull();
+    room.status = 'ROUND_SUMMARY';
+    manager.settleLiveRound(room);
+    manager.settleLiveRound(room);
     expect(manager.getCommenterLeaderboard(room.roomCode).map(player => player.score)).toEqual([19, 16, 11, 11]);
   });
 
@@ -187,10 +194,14 @@ describe('Arena server scoring and live round analytics', () => {
     expect(comment('An', 'B')).toBeNull();
     expect(room.liveOptionVotes).toEqual({ A: 1 });
     room.status = 'ROUND_SUMMARY';
+    manager.settleLiveRound(room);
     manager.startRound(room.roomCode);
     expect(room.liveOptionVotes).toEqual({});
     expect(comment('Mai', 'A', 'old')?.status).toBe('duplicate');
     expect(comment('Mai', 'A', 'new')?.status).toBe('accepted');
+    expect(manager.getCommenterLeaderboard(room.roomCode)[0].score).toBe(30);
+    room.status = 'ROUND_SUMMARY';
+    manager.settleLiveRound(room);
     expect(manager.getCommenterLeaderboard(room.roomCode)[0].score).toBe(60);
   });
 

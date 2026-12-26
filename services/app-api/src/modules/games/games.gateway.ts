@@ -55,6 +55,7 @@ export class GamesGateway
   private lastScheduledDay?: string;
   private finalResults = new WeakMap<GameRoom, ReturnType<GamesGateway['buildFinalResult']>>();
   private roomTimers = new Map<string, NodeJS.Timeout>();
+  private liveSettlements = new WeakMap<GameRoom, Promise<unknown>>();
 
   constructor(
     private readonly gamesService: GamesService,
@@ -106,12 +107,12 @@ export class GamesGateway
         round: room.currentRound,
         accepted,
         answer: accepted ? (result as any).answer : (event.parsedOption || undefined),
-        scoreAdded: accepted ? (result as any).score : undefined,
+        scoreAdded: undefined,
         liveOptionVotes: accepted ? room.liveOptionVotes : undefined,
-        liveTop3: accepted ? room.questionCommentAwards?.get(room.currentRound) : undefined,
+        liveTop3: undefined,
         commenterRanking,
         roundAnswerCount: room.roundAnswerCount,
-        correctCommentersCount: room.correctCommentersCount ?? 0,
+        correctCommentersCount: undefined,
       };
       const { commenterRanking: _ranking, liveTop3: _winners, liveOptionVotes: _votes, ...entry } = comment;
       room.recentComments = [entry, ...(room.recentComments ?? []).slice(0, 49)];
@@ -300,7 +301,7 @@ export class GamesGateway
           round: room.currentRound,
           isLiveMode: room.isLiveMode,
           liveOptionVotes: room.liveOptionVotes ?? {},
-          liveTop3: room.questionCommentAwards?.get(room.currentRound) ?? [],
+          liveTop3: this.visibleLiveAwards(room),
           totalRounds: room.totalRounds,
           question: this.publicQuestion(room.currentQuestion),
           durationSec: room.roundDurationSec,
@@ -321,7 +322,7 @@ export class GamesGateway
           round: room.currentRound,
           isLiveMode: room.isLiveMode,
           liveOptionVotes: room.liveOptionVotes ?? {},
-          liveTop3: room.questionCommentAwards?.get(room.currentRound) ?? [],
+          liveTop3: this.visibleLiveAwards(room),
           totalRounds: room.totalRounds,
           question: this.publicQuestion(room.currentQuestion),
           durationSec: room.roundDurationSec,
@@ -600,7 +601,7 @@ export class GamesGateway
           round: room.currentRound,
           isLiveMode: room.isLiveMode,
           liveOptionVotes: room.liveOptionVotes ?? {},
-          liveTop3: room.questionCommentAwards?.get(room.currentRound) ?? [],
+          liveTop3: this.visibleLiveAwards(room),
           totalRounds: room.totalRounds,
           question: {
             id: room.currentQuestion.id,
@@ -634,7 +635,7 @@ export class GamesGateway
           round: room.currentRound,
           isLiveMode: room.isLiveMode,
           liveOptionVotes: room.liveOptionVotes ?? {},
-          liveTop3: room.questionCommentAwards?.get(room.currentRound) ?? [],
+          liveTop3: this.visibleLiveAwards(room),
           totalRounds: room.totalRounds,
           question: this.publicQuestion(room.currentQuestion),
           durationSec: room.roundDurationSec,
@@ -815,8 +816,27 @@ export class GamesGateway
       clearTimeout(this.roomTimers.get(roundTimerKey)!);
       this.roomTimers.delete(roundTimerKey);
     }
+    const room = this.gamesService.roomManager.getRoom(code);
+    if (room) room.liveAutoContinueAt = undefined;
+    this.clearTimer(`continue_${code}`);
+    if (room?.status === 'FINISHED' && room.isLiveMode) {
+      this.finalResults.delete(room);
+      this.server.to(`game_room_${code}`).emit('live_match_auto_stopped');
+      void this.liveIntegration.disconnectRoomLive(code);
+    }
     this.finishGame(code);
     return { status: 'finished' };
+  }
+
+  @SubscribeMessage('room:host_next_live_match')
+  async handleNextLiveMatch(@ConnectedSocket() client: Socket, @MessageBody() data: { roomCode: string }) {
+    const code = data.roomCode.toUpperCase();
+    if (!this.isHost(client, code)) return this.hostDenied();
+    const room = this.gamesService.roomManager.getRoom(code);
+    if (!room?.isLiveMode || room.status !== 'FINISHED' || !room.liveAutoContinueAt) return { status: 'ignored' };
+    this.clearTimer(`continue_${code}`);
+    await this.continueLiveMatch(room);
+    return { status: 'continued' };
   }
 
   /**
@@ -1266,6 +1286,11 @@ export class GamesGateway
     return this.gamesService.roomManager.getCommenterLeaderboard(code).map(player => this.publicStanding(player));
   }
 
+  private visibleLiveAwards(room: GameRoom) {
+    return room.status === 'IN_ROUND' || room.status === 'PAUSED'
+      ? [] : room.questionCommentAwards?.get(room.currentRound) ?? [];
+  }
+
   private getRoundReveal(room: GameRoom) {
     const question = room.currentQuestion;
     const correctOptionIndex = question?.correctOptionIndex;
@@ -1283,7 +1308,7 @@ export class GamesGateway
       serverTime: Date.now(),
       summaryEndsAt: room.summaryEndsAt,
       liveOptionVotes: room.liveOptionVotes ?? {},
-      liveTop3: room.questionCommentAwards?.get(room.currentRound) ?? [],
+      liveTop3: this.visibleLiveAwards(room),
     };
   }
 
@@ -1293,9 +1318,9 @@ export class GamesGateway
     this.clearTimer(`round_${roomCode}`);
 
     room.status = 'ROUND_SUMMARY';
+    this.gamesService.roomManager.settleLiveRound(room);
     const liveTimings: [LiveQuizPhase, number][] = [
-      ['reveal', room.quizSettings?.revealSec ?? 5],
-      ['chart', room.quizSettings?.chartSec ?? 4],
+      ['reveal', 5],
       ['ranking', room.quizSettings?.rankingSec ?? 5],
     ];
     const summaryDurationMs = room.isLiveMode
@@ -1330,7 +1355,7 @@ export class GamesGateway
     const next = () => {
       this.roomTimers.delete(summaryKey);
       if (room.status !== 'ROUND_SUMMARY') return;
-      if (room.currentRound >= room.totalRounds) void this.finishGame(roomCode);
+      if (room.currentRound >= room.totalRounds) void this.finishGame(roomCode, true);
       else this.startNextRound(roomCode);
     };
     if (!room.isLiveMode) {
@@ -1434,14 +1459,17 @@ export class GamesGateway
     return { status: 'submitted' };
   }
 
-  private async finishGame(roomCode: string) {
+  private async finishGame(roomCode: string, continueLive = false) {
     const code = roomCode.toUpperCase();
     const room = this.gamesService.roomManager.getRoom(code);
     if (!room || room.status === 'FINISHED') return;
 
+    this.gamesService.roomManager.settleLiveRound(room);
     if (room.exam) this.gamesService.roomManager.gradeExam(room);
     room.status = 'FINISHED';
     room.finishedAt = Date.now();
+    room.liveAutoContinueAt = continueLive && room.isLiveMode && (!room.quizSettings?.endsAt || room.quizSettings.endsAt > Date.now())
+      ? room.finishedAt + 10000 : undefined;
     this.clearTimer(`start_${code}`);
     this.clearTimer(`round_${code}`);
     this.clearTimer(`summary_${code}`);
@@ -1451,7 +1479,7 @@ export class GamesGateway
       Array.from(room.players.values(), player => [player.userId, this.getBattleHistory(room, player)]),
     );
     this.server.to(`game_room_${code}`).emit('game_finished', final);
-    const writes = await Promise.allSettled([
+    const settlement = Promise.allSettled([
       this.gamesService.prisma.customGameRoom.updateMany({
         where: { roomCode: code, hostUserId: room.hostUserId ?? '' },
         data: {
@@ -1460,11 +1488,79 @@ export class GamesGateway
         },
       }),
       this.gamesService.persistGameResults(code),
-      ...(room.isLiveMode ? [this.liveIntegration.disconnectRoomLive(code)] : []),
+      ...(room.isLiveMode && !room.liveAutoContinueAt ? [this.liveIntegration.disconnectRoomLive(code)] : []),
     ]);
+    this.liveSettlements.set(room, settlement);
+    const writes = await settlement;
+    this.liveSettlements.delete(room);
     for (const write of writes) {
       if (write.status === 'rejected') this.logger.error(`Could not persist result for room ${code}`, write.reason);
     }
+    if (room.liveAutoContinueAt) {
+      this.roomTimers.set(`continue_${code}`, setTimeout(() => {
+        this.roomTimers.delete(`continue_${code}`);
+        void this.continueLiveMatch(room).catch(error => this.logger.error(`Could not continue Live room ${code}`, error));
+      }, Math.max(0, (room.liveAutoContinueAt ?? Date.now()) - Date.now())));
+    }
+  }
+
+  private async continueLiveMatch(room: GameRoom) {
+    if (this.liveSettlements.has(room)) await this.liveSettlements.get(room);
+    if (!room.liveAutoContinueAt || this.gamesService.roomManager.getRoom(room.roomCode) !== room || room.status !== 'FINISHED'
+      || (room.quizSettings?.endsAt && room.quizSettings.endsAt <= Date.now())) return;
+    const used = room.usedLiveQuestionIds ??= new Set<string>();
+    room.questions.forEach(question => used.add(question.id));
+    const count = room.totalRounds;
+    // Rotate within the configured language and mode, drawing from the full preset bank.
+    const candidates = await this.questionProvider.getQuestionsForRoom('SYSTEM_PRESET', undefined,
+      Math.max(100, count * 3), room.gameMode, room.languageId);
+    let fresh = candidates.filter(question => !used.has(question.id));
+    if (fresh.length < count) {
+      const previous = new Set(room.questions.map(question => question.id));
+      used.clear();
+      fresh = candidates.filter(question => !previous.has(question.id));
+    }
+    if (!fresh.length) {
+      this.server.to(`game_room_${room.roomCode}`).emit('match_waiting_for_public_game', {
+        message: 'Chưa có bộ câu hỏi mới. Chủ phòng có thể bắt đầu lại sau.',
+      });
+      return;
+    }
+    if (!room.liveAutoContinueAt || this.gamesService.roomManager.getRoom(room.roomCode) !== room || room.status !== 'FINISHED'
+      || (room.quizSettings?.endsAt && room.quizSettings.endsAt <= Date.now())) return;
+    room.liveMatchBaseline = new Map(Array.from(room.players.values(), player => [player.userId, {
+      score: player.score, correctCount: player.correctCount, speedPlacements: player.speedPlacements ?? 0,
+    }]));
+    room.questions = fresh.slice(0, count);
+    room.totalRounds = room.questions.length;
+    room.currentRound = 0;
+    room.currentQuestion = undefined;
+    room.finishedAt = undefined;
+    room.matchStartedAt = undefined;
+    room.settledLiveRound = undefined;
+    room.questionCommentAwards = new Map();
+    room.pendingLiveScores = new Map();
+    room.liveAcceptedEvents = new Set();
+    room.recentComments = [];
+    room.livePhase = undefined;
+    room.summaryEndsAt = undefined;
+    for (const player of room.players.values()) {
+      player.lastAnsweredRound = -1;
+      player.roundScore = 0;
+      player.answeredCount = 0;
+      player.lastAnswerEvaluation = undefined;
+    }
+    this.finalResults.delete(room);
+    room.liveAutoContinueAt = undefined;
+    room.status = 'STARTING';
+    void this.gamesService.prisma.customGameRoom.updateMany({
+      where: { roomCode: room.roomCode, hostUserId: room.hostUserId ?? '' },
+      data: { status: 'IN_PROGRESS', currentRound: 0, startedAt: new Date(), finishedAt: null },
+    }).catch(error => this.logger.error(`Could not persist next Live match for ${room.roomCode}`, error));
+    this.server.to(`game_room_${room.roomCode}`).emit('live_match_restarted', {
+      roomCode: room.roomCode, totalRounds: room.totalRounds, commenterRanking: this.getLiveRanking(room.roomCode),
+    });
+    this.startNextRound(room.roomCode);
   }
 
   private getFinalResult(room: GameRoom) {
@@ -1523,6 +1619,7 @@ export class GamesGateway
         third: inAppRanking[2] || null,
       },
       celebrationDurationSec: room.scheduled ? 20 : 0,
+      autoNextMatchAt: room.liveAutoContinueAt,
     };
 
   }

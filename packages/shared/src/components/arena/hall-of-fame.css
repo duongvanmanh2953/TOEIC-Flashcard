@@ -211,3 +211,24 @@
 @media(min-width:641px) {
   .hof .honors-podium > :not([data-place="1"]) .honors-portrait > div {width:72px!important;height:72px!important;}
 }
+
+.hof .hof-next-live { display: grid; gap: 4px; color: var(--hof-text); }
+.hof .hof-next-live > span { font-size: 12px; font-weight: 400; color: var(--hof-muted); }
+@media (max-width: 740px) {
+  .hof[data-live="true"] { height: 100%; min-height: 0; overflow: auto; }
+  .hof[data-live="true"] .hof-inner { padding: 0 8px 12px; }
+  .hof[data-live="true"] .hof-header { min-height: 48px; flex-wrap: nowrap; }
+  .hof[data-live="true"] .hof-brand b,
+  .hof[data-live="true"] .hof-match,
+  .hof[data-live="true"] .hof-status { display: none; }
+  .hof[data-live="true"] .hof-title { padding: 8px 0 0; }
+  .hof[data-live="true"] .hof-title h1 { font-size: 28px; }
+  .hof[data-live="true"] .hof-stage { width: min(100%, calc((100dvh - 300px) * 1.5)); margin-block-end: 4px; }
+  .hof[data-live="true"] .hof-recap-grid { display: none; }
+  .hof[data-live="true"] .hof-ranking > header { min-height: 32px; }
+  .hof[data-live="true"] .hof-table-scroll { height: 134px; }
+  .hof[data-live="true"] .hof-ranking :is(td,th) { padding-block: 4px; }
+  .hof[data-live="true"] .hof-handle { display: none; }
+  .hof[data-live="true"] .hof-actions { flex-wrap: wrap; gap: 4px; }
+  .hof[data-live="true"] .hof-actions button { flex: 1 1 auto; font-size: 12px; padding-inline: 8px; }
+}

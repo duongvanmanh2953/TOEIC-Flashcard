@@ -110,3 +110,8 @@
 .tournament-connector h2 {font-weight:750;}
 .tournament-bar > div > span,.tournament-bar button {white-space:nowrap;}
 .tournament-identity h1 {text-wrap:balance;}
+
+.tournament-preview { margin: 16px 0; padding: 12px 16px; border-inline-start: 3px solid var(--t-accent); background: var(--t-ground); border-radius: 4px; overflow-wrap: anywhere; }
+.tournament-preview small, .tournament-preview strong { display: block; }
+.tournament-preview small { margin-bottom: 6px; color: var(--t-muted); }
+.tournament-preview p { margin: 4px 0 0; line-height: 1.5; }

@@ -44,8 +44,8 @@ export const GameResult: React.FC<GameResultProps> = memo(({
   const starCount = Math.min(3, Math.max(1, starsEarned));
 
   return (
-    <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-slate-950/45 backdrop-blur-md animate-fadeIn select-none">
-      <div className="relative w-full max-w-md rounded-[32px] bg-gradient-to-b from-white via-[#FFFDF7] to-[#F7F3EA] p-6 sm:p-8 text-center shadow-2xl border-4 border-amber-300 animate-scaleUp">
+    <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-[#163349]/70 backdrop-blur-sm animate-fadeIn select-none" role="dialog" aria-modal="true" aria-labelledby="kids-game-result-title">
+      <div className="relative w-full max-w-md rounded-[32px] bg-[#FFFDF7] p-6 sm:p-8 text-center shadow-2xl border-4 border-amber-300 animate-scaleUp">
         {/* Top Floating Trophy / Mascot */}
         <div className="relative w-28 h-28 mx-auto -mt-16 sm:-mt-20 mb-3 flex items-center justify-center filter drop-shadow-[0_12px_24px_rgba(245,158,11,0.4)]">
           <div className="absolute inset-0 rounded-full bg-amber-400/20 blur-xl animate-pulse" />
@@ -57,7 +57,7 @@ export const GameResult: React.FC<GameResultProps> = memo(({
         </div>
 
         {/* Title */}
-        <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-1 flex items-center justify-center gap-1.5">
+        <h2 id="kids-game-result-title" className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-1 flex items-center justify-center gap-1.5">
           <span>{title}</span>
           <Sparkles className="w-6 h-6 text-amber-500 animate-pulse" />
         </h2>
@@ -89,14 +89,18 @@ export const GameResult: React.FC<GameResultProps> = memo(({
         </div>
 
         {/* Score & Accuracy Card */}
-        <div className="grid grid-cols-2 gap-3 my-5 p-3 rounded-2xl bg-amber-50/80 border border-amber-200">
+        <div className="grid grid-cols-3 gap-2 my-5 p-3 rounded-2xl bg-amber-50/80 border border-amber-200">
           <div>
-            <span className="text-xs font-bold text-amber-800">Điểm số</span>
-            <p className="text-2xl font-black text-amber-950">{score}/{total}</p>
+            <span className="text-xs font-bold text-amber-800">Điểm con đạt</span>
+            <p className="text-2xl font-black text-amber-950">{score}</p>
+          </div>
+          <div>
+            <span className="text-xs font-bold text-amber-800">Vòng con đã chơi</span>
+            <p className="text-2xl font-black text-emerald-700">{total} 🎈</p>
           </div>
           <div>
             <span className="text-xs font-bold text-amber-800">Chuỗi đúng</span>
-            <p className="text-2xl font-black text-emerald-600">{streak} 🔥</p>
+            <p className="text-2xl font-black text-rose-700">{streak} 🔥</p>
           </div>
         </div>
 

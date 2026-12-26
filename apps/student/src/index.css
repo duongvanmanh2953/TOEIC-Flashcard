@@ -2701,3 +2701,9 @@ html.ultra-efficient-mode canvas {
   animation: shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
+/* Keep keyboard focus visible on every editable field, including fields with reset utilities. */
+:is(input, textarea, select):focus-visible {
+  outline: 2px solid var(--primary-hover, #4f46e5) !important;
+  outline-offset: 2px;
+}
+

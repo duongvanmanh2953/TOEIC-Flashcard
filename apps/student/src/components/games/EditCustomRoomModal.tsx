@@ -47,6 +47,11 @@ const ROUND_DURATION_OPTIONS: SelectOption<number>[] = [
   { value: 15, label: '15s (Tối đa)' },
 ];
 
+const QUESTION_COUNT_OPTIONS: SelectOption<number>[] = [
+  { value: 5, label: '5 câu' }, { value: 10, label: '10 câu' }, { value: 15, label: '15 câu' },
+  { value: 20, label: '20 câu' }, { value: 25, label: '25 câu' }, { value: 30, label: '30 câu' },
+];
+
 const MAX_PLAYERS_OPTIONS: SelectOption<number>[] = [
   { value: 2, label: '2 người (1v1)' },
   { value: 4, label: '4 người (Nhóm nhỏ)' },
@@ -77,6 +82,7 @@ export const EditCustomRoomModal: React.FC<EditCustomRoomModalProps> = ({
   const [gameMode, setGameMode] = useState('CLASSIC_QUIZ');
   const [difficulty, setDifficulty] = useState('INTERMEDIATE');
   const [roundDurationSec, setRoundDurationSec] = useState(15);
+  const [questionCount, setQuestionCount] = useState(10);
   const [maxPlayers, setMaxPlayers] = useState(8);
   const [visibility, setVisibility] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC');
   const [hasPassword, setHasPassword] = useState(false);
@@ -98,6 +104,7 @@ export const EditCustomRoomModal: React.FC<EditCustomRoomModalProps> = ({
       setGameMode(room.gameMode || 'CLASSIC_QUIZ');
       setDifficulty(room.difficulty || 'INTERMEDIATE');
       setRoundDurationSec(room.roundDurationSec || 15);
+      setQuestionCount(room.questionCount || 10);
       setMaxPlayers(room.maxPlayers || 8);
       setVisibility(room.visibility || 'PUBLIC');
       setHasPassword(Boolean(room.hasPassword));
@@ -136,6 +143,7 @@ export const EditCustomRoomModal: React.FC<EditCustomRoomModalProps> = ({
         gameMode,
         difficulty,
         roundDurationSec,
+        questionCount,
         maxPlayers,
         visibility,
         penaltyForWrong,
@@ -176,7 +184,7 @@ export const EditCustomRoomModal: React.FC<EditCustomRoomModalProps> = ({
               <span>Chỉnh sửa phòng #{room.roomCode}</span>
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Cập nhật thông số và chế độ trước khi bắt đầu trận
+              Cập nhật thông tin và cấu hình phòng
             </p>
           </div>
 
@@ -228,47 +236,34 @@ export const EditCustomRoomModal: React.FC<EditCustomRoomModalProps> = ({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label htmlFor="room-starts-at" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">Thời gian bắt đầu</label>
-              <input id="room-starts-at" type="datetime-local" value={startsAt} onChange={event => setStartsAt(event.target.value)} className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
+              <input id="room-starts-at" type="datetime-local" value={startsAt} onChange={event => setStartsAt(event.target.value)} className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
             </div>
             <div>
               <label htmlFor="room-ends-at" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">Thời gian kết thúc</label>
-              <input id="room-ends-at" type="datetime-local" value={endsAt} onChange={event => setEndsAt(event.target.value)} className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
+              <input id="room-ends-at" type="datetime-local" value={endsAt} onChange={event => setEndsAt(event.target.value)} className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <CustomSelect label="Số câu hỏi" value={questionCount} onChange={setQuestionCount} size="sm"
+              options={QUESTION_COUNT_OPTIONS}
+              buttonClassName="min-h-10 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white" />
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
                 Chế độ thi đấu
               </label>
-              <select
-                value={gameMode}
-                onChange={(e) => setGameMode(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
-              >
-                {GAME_MODES.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
+              <CustomSelect label="" value={gameMode} onChange={setGameMode} size="sm"
+                options={GAME_MODES.map(mode => ({ value: mode.id, label: mode.name }))}
+                buttonClassName="min-h-10 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white" />
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
                 Thời gian mỗi câu
               </label>
-              <select
-                value={roundDurationSec}
-                onChange={(e) => setRoundDurationSec(Number(e.target.value))}
-                className="w-full h-10 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
-              >
-                {ROUND_DURATION_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+              <CustomSelect label="" value={roundDurationSec} onChange={setRoundDurationSec} size="sm"
+                options={ROUND_DURATION_OPTIONS}
+                buttonClassName="min-h-10 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white" />
             </div>
           </div>
 
@@ -277,17 +272,9 @@ export const EditCustomRoomModal: React.FC<EditCustomRoomModalProps> = ({
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
                 Độ khó
               </label>
-              <select
-                value={difficulty}
-                onChange={(e) => setDifficulty(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
-              >
-                {DIFFICULTY_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+              <CustomSelect label="" value={difficulty} onChange={setDifficulty} size="sm"
+                options={DIFFICULTY_OPTIONS}
+                buttonClassName="min-h-10 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white" />
             </div>
 
             {!room.isLiveMode && (
@@ -295,17 +282,9 @@ export const EditCustomRoomModal: React.FC<EditCustomRoomModalProps> = ({
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
                   Người chơi tối đa
                 </label>
-                <select
-                  value={maxPlayers}
-                  onChange={(e) => setMaxPlayers(Number(e.target.value))}
-                  className="w-full h-10 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
-                >
-                  {MAX_PLAYERS_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                <CustomSelect label="" value={maxPlayers} onChange={setMaxPlayers} size="sm"
+                  options={MAX_PLAYERS_OPTIONS}
+                  buttonClassName="min-h-10 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white" />
               </div>
             )}
           </div>

@@ -101,6 +101,7 @@ export interface ChampionshipResult {
   totalValidComments?: number;
   durationMs?: number;
   celebrationDurationSec?: number;
+  autoNextMatchAt?: number;
 }
 
 export interface GalleryStanding {

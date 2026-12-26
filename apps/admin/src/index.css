@@ -2319,3 +2319,9 @@ a.card-brand-effect {
 .btn-gold-glowing:active {
   transform: scale(0.97) !important;
 }
+
+/* Keep keyboard focus visible on every editable field, including fields with reset utilities. */
+:is(input, textarea, select):focus-visible {
+  outline: 2px solid var(--primary-hover, #4f46e5) !important;
+  outline-offset: 2px;
+}

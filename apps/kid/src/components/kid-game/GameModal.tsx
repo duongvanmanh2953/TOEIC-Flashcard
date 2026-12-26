@@ -31,13 +31,14 @@ export const GameModal: React.FC<GameModalProps> = memo(({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-950/45 backdrop-blur-md animate-fadeIn select-none">
+    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-[#163349]/70 backdrop-blur-sm animate-fadeIn select-none" role="dialog" aria-modal="true" aria-labelledby="kids-game-dialog-title">
       <div className="relative w-full max-w-sm rounded-[28px] bg-white p-6 text-center shadow-2xl border-4 border-amber-200 animate-scaleUp">
         {/* Close Button */}
         <button
           type="button"
           onClick={onCancel}
-          className="absolute top-4 right-4 p-2 rounded-full text-slate-400 hover:bg-slate-100 active:scale-95 transition-all"
+          className="absolute top-4 right-4 min-w-11 min-h-11 flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300"
+          aria-label="Đóng hộp thoại"
         >
           <X className="w-5 h-5" />
         </button>
@@ -52,7 +53,7 @@ export const GameModal: React.FC<GameModalProps> = memo(({
         </div>
 
         {/* Title & Description */}
-        <h3 className="text-xl font-black text-slate-900 mb-1 tracking-tight">
+        <h3 id="kids-game-dialog-title" className="text-xl font-black text-slate-900 mb-1 tracking-tight">
           {title}
         </h3>
         {description && (

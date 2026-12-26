@@ -196,13 +196,7 @@ export const WordPopGame: React.FC<WordPopGameProps> = ({
             </div>
 
             <div className="flex items-center gap-1.5">
-              <span>BẮN NỔ BÓNG:</span>
-              <span className="text-sky-700 underline uppercase tracking-wide font-black">
-                "{targetWord.word.toUpperCase()}"
-              </span>
-              <span className="text-slate-600 font-bold hidden sm:inline">
-                ({targetWord.viMeaning})
-              </span>
+              <span>NGHE TỪ BÍ MẬT RỒI TÌM BÓNG</span>
             </div>
 
             <span className="ml-1 text-xs font-black text-sky-700 bg-sky-100 px-2 py-0.5 rounded-full">
@@ -224,10 +218,12 @@ export const WordPopGame: React.FC<WordPopGameProps> = ({
             if (bubble.isPopped && !isPopping) return null;
 
             return (
-              <div
+              <button
                 key={bubble.id}
+                type="button"
                 onClick={() => handlePopBubble(bubble)}
-                className={`relative flex flex-col items-center cursor-pointer select-none group transition-all duration-300 ${
+                aria-label={`Bong bóng có từ ${bubble.word}`}
+                className={`relative flex flex-col items-center cursor-pointer select-none group transition-all duration-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300 rounded-full ${
                   isPopping
                     ? 'animate-bubble-squash-pop scale-125 z-30 pointer-events-none'
                     : 'hover:scale-110 hover:-translate-y-2 active:scale-95'
@@ -271,7 +267,7 @@ export const WordPopGame: React.FC<WordPopGameProps> = ({
                     <Sparkles className="w-16 h-16 text-amber-300 drop-shadow-lg" />
                   </div>
                 )}
-              </div>
+              </button>
             );
           })}
         </div>

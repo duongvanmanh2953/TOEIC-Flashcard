@@ -65,6 +65,11 @@ export const DressCharacterGame: React.FC<DressCharacterGameProps> = ({
     initRound(1);
   }, [initRound]);
 
+  useEffect(() => {
+    const promptTimer = window.setTimeout(() => voiceService.speakWord(currentTarget.labelEn), 350);
+    return () => window.clearTimeout(promptTimer);
+  }, [currentRound, currentTarget]);
+
   const handleContinueRound = () => {
     soundManager.play('pop');
     if (currentRound < TOTAL_ROUNDS) {
@@ -126,7 +131,7 @@ export const DressCharacterGame: React.FC<DressCharacterGameProps> = ({
       totalRounds={TOTAL_ROUNDS}
       starsEarned={starsEarned}
       instructionEn={`Put on the ${currentTarget.labelEn}!`}
-      instructionVi={`Bé hãy chọn: ${currentTarget.labelVi}`}
+      instructionVi="Nghe từ rồi chọn món đồ phù hợp để mặc cho gấu nhé!"
       onExit={onExit}
       onNextGame={onNextGame}
       onPlayAgain={() => {
@@ -149,7 +154,7 @@ export const DressCharacterGame: React.FC<DressCharacterGameProps> = ({
           <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-white/95 border-2 border-rose-300 shadow-md">
             <span className="text-2xl animate-bounce">👗</span>
             <span className="text-sm sm:text-base font-black text-slate-900">
-              MẶC ĐỒ: <span className="text-rose-600 underline">{currentTarget.labelEn.toUpperCase()}</span> ({currentTarget.labelVi})
+              Nghe Vivi đọc rồi chọn món đồ cho gấu!
             </span>
           </div>
         </div>

@@ -32,12 +32,19 @@ describe('TikTok tournament flow', () => {
     expect(screen.getByRole('button', { name: 'Bắt đầu Live' })).toBeTruthy();
   });
 
-  it('reports whether a real comment arrives during the connection check', () => {
-    const { rerender } = render(<TournamentLobby {...waitingRoom} status="CONNECTED" commentCount={0} form={connectorForm} />);
+  it('reports the server comment-check status', () => {
+    const onTestComments = vi.fn();
+    const lobby = (commentTestStatus: 'idle' | 'pending' | 'received') => (
+      <TournamentLobby {...waitingRoom} status="CONNECTED" form={connectorForm}
+        onTestComments={onTestComments} commentTestStatus={commentTestStatus} />
+    );
+    const { rerender } = render(lobby('idle'));
     fireEvent.click(screen.getByRole('button', { name: 'Kiểm tra bình luận' }));
-    expect(screen.getByText(/Đang nghe thử bình luận/)).toBeTruthy();
-    rerender(<TournamentLobby {...waitingRoom} status="CONNECTED" commentCount={1} form={connectorForm} />);
-    expect(screen.getByText(/Đã nhận được bình luận Live/)).toBeTruthy();
+    expect(onTestComments).toHaveBeenCalledTimes(1);
+    rerender(lobby('pending'));
+    expect(screen.getByText(/Gửi một bình luận trên kênh TikTok/)).toBeTruthy();
+    rerender(lobby('received'));
+    expect(screen.getByText('Đã nhận bình luận mới.')).toBeTruthy();
   });
 
   it('waits for a server tick before showing a count or GO', () => {
@@ -62,10 +69,10 @@ describe('TikTok tournament flow', () => {
     expect(screen.queryByRole('button', { name: /Schedule/ })).toBeNull();
     rerender(<TikTokLiveView {...props} seconds={0} resultSeconds={null} />);
     expect(activity.textContent).toContain('Bình luận TikTok');
-    expect(screen.queryByRole('list', { name: 'Tỷ lệ đáp án' })).toBeNull();
+    expect(screen.getByRole('list', { name: 'Tỷ lệ đáp án' })).toBeTruthy();
 
     rerender(<TikTokLiveView {...props} seconds={0} resultSeconds={5} displayPhase="reveal" correctOptionIndex={0} />);
-    expect(activity.textContent).toContain('Top 3 phản xạ câu này');
+    expect(activity.textContent).toContain('Bình luận TikTok');
     expect(screen.getByText(/A\. Schedule/)).toBeTruthy();
 
     rerender(<TikTokLiveView {...props} seconds={0} resultSeconds={4} displayPhase="chart" correctOptionIndex={0} />);
@@ -73,7 +80,26 @@ describe('TikTok tournament flow', () => {
     expect(screen.getByText('75%')).toBeTruthy();
 
     rerender(<TikTokLiveView {...props} seconds={0} resultSeconds={5} displayPhase="ranking" />);
-    expect(screen.getByRole('heading', { name: 'Top 10 TikTok Live' })).toBeTruthy();
-    expect(screen.queryByRole('list', { name: 'Tỷ lệ đáp án' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Top 10 tích lũy' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Top phản xạ' })).toBeTruthy();
+    expect(screen.getByRole('list', { name: 'Top 3 được cộng điểm' })).toBeTruthy();
+    expect(screen.getByRole('list', { name: 'Tỷ lệ đáp án' })).toBeTruthy();
   });
+  it('uses the hall of fame podium with avatars and awarded points after every round, including round ten', () => {
+    const participants = [1, 2, 3].map(rank => ({ userId: `p${rank}`, username: `p${rank}`, rank,
+      displayName: `Người chơi ${rank}`, score: 1000 - rank * 10, avatar: `/avatar-${rank}.png` }));
+    const props = { totalRounds: 10, question: { id: 'q', prompt: 'Choose a word.', options: ['One', 'Two'] },
+      duration: 20, seconds: 0, resultSeconds: 5, participants, comments: [], votes: {}, winners: participants.map(player => ({ commenterId: player.userId, displayName: player.displayName, avatarUrl: player.avatar, rank: player.rank, points: 40 - player.rank * 10, answer: 'A' })),
+      paused: false, onLeaveRoom: vi.fn(), displayPhase: 'ranking' as const };
+    const { rerender } = render(<TikTokLiveView {...props} currentRound={1} />);
+    for (const round of [1, 10]) {
+      rerender(<TikTokLiveView {...props} currentRound={round} />);
+      const podium = screen.getByRole('list', { name: 'Top 3 được cộng điểm' });
+      expect(podium.querySelectorAll('li')).toHaveLength(3);
+      expect(podium.querySelector('img')?.getAttribute('src')).toBe('/avatar-1.png');
+      expect(podium.textContent).toContain('+30 điểm');
+      expect(screen.getByRole('heading', { name: 'Top 10 tích lũy' })).toBeTruthy();
+    }
+  });
+
 });

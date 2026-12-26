@@ -143,6 +143,11 @@ export interface GameRoom {
   remainingOnPause?: number;
   roundPausedAt?: number;
   questionCommentAwards?: Map<number, QuestionCommentAward[]>;
+  pendingLiveScores?: Map<string, { score: number; isCorrect: boolean; speedPlacement: boolean }>;
+  settledLiveRound?: number;
+  liveMatchBaseline?: Map<string, { score: number; correctCount: number; speedPlacements: number }>;
+  usedLiveQuestionIds?: Set<string>;
+  liveAutoContinueAt?: number;
 }
 
 export function roundDeadline(room: GameRoom): number {
@@ -346,6 +351,7 @@ export class GameRoomManager {
     room.recentComments = [];
     room.correctCommentersCount = 0;
     room.roundCommentCount = 0;
+    room.pendingLiveScores = new Map();
     if (!room.questionCommentAwards) {
       room.questionCommentAwards = new Map();
     }
@@ -598,7 +604,6 @@ export class GameRoomManager {
       const speedPoints = configured ?? scoreLiveResponse(place);
       score = (question.points ?? room.quizSettings?.liveBasePoints ?? 0) + speedPoints;
       if (place < 3) {
-        player.speedPlacements = (player.speedPlacements ?? 0) + 1;
         awards.push({
           commenterId,
           username,
@@ -611,17 +616,32 @@ export class GameRoomManager {
         });
         allAwards.set(room.currentRound, awards);
       }
-      player.score += score;
-      player.correctCount++;
-      player.streak++;
-      player.bestStreak = Math.max(player.bestStreak, player.streak);
       room.correctCommentersCount = (room.correctCommentersCount ?? 0) + 1;
-    } else {
-      player.streak = 0;
     }
-    player.roundScore = score;
-    this.updateRankings(room);
+    (room.pendingLiveScores ??= new Map()).set(commenterId, {
+      score, isCorrect, speedPlacement: isCorrect && (room.correctCommentersCount ?? 0) <= 3,
+    });
     return { status: 'accepted' as const, player, answer, isCorrect, score };
+  }
+
+  /** Apply each accepted answer once, only when the server reveals this round. */
+  settleLiveRound(room: GameRoom): void {
+    if (!room.isLiveMode || room.settledLiveRound === room.currentRound) return;
+    for (const [id, award] of room.pendingLiveScores ?? []) {
+      const player = room.players.get(id);
+      if (!player) continue;
+      player.score += award.score;
+      player.roundScore = award.score;
+      if (award.isCorrect) {
+        player.correctCount++;
+        player.streak++;
+        player.bestStreak = Math.max(player.bestStreak, player.streak);
+        if (award.speedPlacement) player.speedPlacements = (player.speedPlacements ?? 0) + 1;
+      } else player.streak = 0;
+    }
+    room.pendingLiveScores?.clear();
+    room.settledLiveRound = room.currentRound;
+    this.updateRankings(room);
   }
 
   updateRankings(room: GameRoom): void {
